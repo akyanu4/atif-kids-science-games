@@ -561,7 +561,7 @@ const V3=THREE.Vector3;
 const R=150;
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:devicePixelRatio<2,powerPreference:'high-performance'})}
-catch(e){$('#loading').style.cssText='position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#eafcff;font-weight:600';$('#loading').innerHTML='<div style="max-width:460px;margin:auto;padding:20px;line-height:1.5"><b style="color:#ffd23f;font-size:22px">This device can’t show 3D right now</b><br>Cell Quest needs 3D graphics (called WebGL). On a Chromebook, try restarting it. If it’s a school device, the school may have turned 3D graphics off: ask your teacher or IT to allow WebGL for this site.</div>';throw e}
+catch(e){$('#loading').style.cssText='position:fixed;inset:0;transform:none;display:grid;place-items:center;text-align:center;color:#eafcff;font-weight:600';$('#loading').innerHTML='<div style="max-width:460px;margin:auto;padding:20px;line-height:1.5"><b style="color:#ffd23f;font-size:22px">This device can’t show 3D right now</b><br>Cell Quest needs 3D graphics (called WebGL). On a Chromebook, try restarting it. If it’s a school device, the school may have turned 3D graphics off: ask your teacher or IT to allow WebGL for this site.</div>';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 
 const scene=new THREE.Scene();
