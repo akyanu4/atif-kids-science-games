@@ -290,6 +290,16 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
 .trow2{display:flex;gap:10px;justify-content:space-between;margin-top:8px}.trow2 button{font-size:14px;min-height:38px;padding:6px 12px;background:rgba(255,255,255,.06)}
 @media (max-width:700px){.tbox{flex-direction:column;align-items:center}.tguide{flex:none;width:150px;margin-bottom:-12px}.tbub{margin-bottom:0}.tbub:before,.tbub:after{left:50%;bottom:auto;top:-22px;transform:translateX(-50%) rotate(90deg)}.tbub:after{top:-14px}.tdots{display:none}}
 .tapp{display:none;margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.5);color:#ffe7a8;font-size:13px;line-height:1.35}
+#mission{pointer-events:auto;cursor:pointer;position:relative}
+#mission .mtog{display:none}
+#mission.mini .md,#mission.mini .b{display:none}
+#mission.mini h3{display:inline;margin:0}#mission.mini h3::after{content:' · '}
+#mission.mini .m{display:inline}
+#mission.mini .mtog{display:inline;color:var(--dim);font-size:11px;margin-left:6px}#mission.mini .mtog::after{content:'tap ▾'}
+@media(max-height:520px){.hudL{left:8px;top:8px;gap:5px;width:min(270px,36vw)}.hudR{right:8px;top:8px}.pill{padding:5px 9px;border-radius:12px}
+ .eLab{font-size:12px}.eBar{height:9px}.res{gap:5px}.res .pill{font-size:13px;padding:3px 8px}.res svg{width:18px;height:18px}.res .pn{display:none}
+ #mission{font-size:12px}#mission h3{font-size:12px}#mission .b{font-size:11px;margin-top:3px}#mapc{width:96px;height:96px}
+ #stick{width:112px;height:112px;left:16px;bottom:16px}#knob{left:31px;top:31px}.tb{width:70px;height:70px;font-size:15px}#bScan{width:60px;height:60px;right:100px;bottom:44px}#bBoost{right:16px;bottom:18px}}
 </style>
 </head>
 <body>
@@ -1085,13 +1095,19 @@ function toMenu(){mode='menu';L=null;$('#hud').classList.remove('on');clearItems
 function enterStep(){const s=L.def.steps[L.step];if(s&&s.enter)s.enter();updMission()}
 function updMission(){
   if(!L)return;let h;const st=L.def.steps;
-  if(L.done)h=`<h3>Level ${L.n} complete!</h3><div class="m">Free explore</div><div>Keep exploring, or press pause for the menu.</div>`;
+  if(L.done)h=`<h3>Level ${L.n} complete!</h3><div class="m">Free explore</div><div class="md">Keep exploring, or press pause for the menu.</div>`;
   else if(L.step>=st.length)h=`<h3>Final challenge</h3><div class="m">Answer the questions</div>`;
-  else{const s=st[L.step];h=`<h3>${st.length>1?`Mission ${L.step+1} of ${st.length}`:'Missions'}</h3><div class="m">${s.t}</div><div>${s.d()}</div>`}
+  else{const s=st[L.step];h=`<h3>${st.length>1?`Mission ${L.step+1} of ${st.length}`:'Missions'}</h3><div class="m">${s.t}</div><div class="md">${s.d()}</div>`}
   const f=SCAN_KEYS.filter(k=>save.found.includes(k)).length;
   if(f<7)h+=`<div class="b">Bonus: scan organelles with <kbd>E</kbd> (${f}/7)</div>`;
-  $('#mission').innerHTML=h;
+  const mi=$('#mission'),key=L.n+':'+L.step+':'+!!L.done;mi.innerHTML=h+'<span class="mtog"></span>';
+  if(mi.dataset.k!==key){mi.dataset.k=key;missionOpen()} // new mission: show it in full, then shrink on small screens
 }
+/* small screens: the mission box shrinks to its title after a few seconds; tap it to read it again */
+const smallScreen=()=>innerWidth<=760||innerHeight<=520;
+let missT=0;
+function missionOpen(){const mi=$('#mission');mi.classList.remove('mini');clearTimeout(missT);if(smallScreen())missT=setTimeout(()=>mi.classList.add('mini'),6000)}
+$('#mission').addEventListener('pointerdown',e=>{e.stopPropagation();const mi=$('#mission');if(mi.classList.contains('mini'))missionOpen();else{clearTimeout(missT);if(smallScreen())mi.classList.add('mini')}});
 function nextStep(){
   const st=L.def.steps;addXP(25);SFX.step();toast('Mission complete: '+st[L.step].t+'  +25 XP',true);
   L.step++;if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
