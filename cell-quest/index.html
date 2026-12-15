@@ -289,6 +289,7 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
 .tdots{display:flex;gap:5px;order:-1}.tdots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2)}.tdots i.on{background:var(--gold)}
 .trow2{display:flex;gap:10px;justify-content:space-between;margin-top:8px}.trow2 button{font-size:14px;min-height:38px;padding:6px 12px;background:rgba(255,255,255,.06)}
 @media (max-width:700px){.tbox{flex-direction:column;align-items:center}.tguide{flex:none;width:150px;margin-bottom:-12px}.tbub{margin-bottom:0}.tbub:before,.tbub:after{left:50%;bottom:auto;top:-22px;transform:translateX(-50%) rotate(90deg)}.tbub:after{top:-14px}.tdots{display:none}}
+.tapp{display:none;margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(255,209,102,.14);border:1px solid rgba(255,209,102,.5);color:#ffe7a8;font-size:13px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -1584,13 +1585,15 @@ function showTutorial(done){
   audio();
   if(!$('#tut')){const d=document.createElement('div');d.id='tut';d.innerHTML=`<div class="tbox"><div class="tguide">${GUIDE_SVG}</div><div class="tbub"><div class="tkick">How to play · <span id="tStep"></span></div><h2 id="tTitle"></h2><p id="tSay"></p><div id="tPic"></div>
     <div class="trow"><button id="tBack">◀ Back</button><button class="pri" id="tNext">Next ▶</button><span class="tdots" id="tDots"></span></div>
-    <div class="trow2"><button id="tVoice"></button><button id="tSkip">Skip tutorial</button></div></div></div>`;document.body.appendChild(d);
+    <div id="tApp" class="tapp"></div><div class="trow2"><button id="tVoice"></button><button id="tSkip">Skip tutorial</button></div></div></div>`;document.body.appendChild(d);
     $('#tNext').onclick=()=>tutGo(1);$('#tBack').onclick=()=>tutGo(-1);$('#tSkip').onclick=()=>tutClose();
     $('#tVoice').onclick=()=>{save.tutVoice=!tutVoiceOn();store();tutVoiceBtn();if(tutVoiceOn())tutSpeak(TUT[tut.i].say);else tutHush()};
     d.addEventListener('keydown',e=>{if(e.code==='ArrowRight'){e.preventDefault();tutGo(1)}else if(e.code==='ArrowLeft'){e.preventDefault();tutGo(-1)}else if(e.code==='Escape'){e.preventDefault();tutClose()}});}
-  tut={i:0,done,prevMode:mode};$('#tut').classList.add('on');tutVoiceBtn();tutShow();
+  tut={i:0,done,prevMode:mode};$('#tut').classList.add('on');tutVoiceBtn();tutAppTip();tutShow();
 }
 const tutVoiceOn=()=>save.tutVoice!==false&&!save.muted&&'speechSynthesis' in window;
+const INAPP=/WhatsApp|FBAN|FBAV|Instagram|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
+function tutAppTip(){const t=$('#tApp');if(!t)return;if(INAPP||!('speechSynthesis' in window)){t.innerHTML='🔇 Can’t hear Max? Links opened inside WhatsApp or other apps often can’t talk. Tap <b>⋮</b> or <b>Share</b> and choose <b>Open in Chrome</b> or <b>Open in Safari</b>.';t.style.display='block'}else t.style.display='none'}
 function tutVoiceBtn(){const b=$('#tVoice');if(!('speechSynthesis' in window)){b.style.display='none';return}b.textContent=tutVoiceOn()?'🔊 Max’s voice: on':'🔈 Max’s voice: off'}
 function tutHush(){tutSid++;try{speechSynthesis.cancel()}catch(e){}}
 let tutVoice=null;
