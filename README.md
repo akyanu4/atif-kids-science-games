@@ -1,0 +1,19 @@
+# Kids Science Games
+
+Educational science games for middle school, playable in any web browser.
+
+| Game | Path | About |
+| --- | --- | --- |
+| Cell Quest: The Microscopic Adventure | `cell-quest/` | Grade 6 3D cell-biology adventure: drive a micro-rover through an animal cell and run organelle facilities such as the mitochondria power plant. |
+
+## How it works
+
+Every game is a static page (plain HTML and JavaScript). Cell Quest loads Three.js r149 from jsDelivr and saves progress in the browser's localStorage, so no server, build step, or database is needed.
+
+## Hosting on Vercel
+
+1. Open https://vercel.com/new and import this repository.
+2. Keep the framework preset as **Other**, with no build command and no output directory.
+3. Click **Deploy**.
+
+The home page lists the games, and Cell Quest is at `/cell-quest/`. Every push to `main` redeploys the site.

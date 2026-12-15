@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cell Quest</title>
+<meta name="claude:search" content="Cell Quest is a 3D science adventure game where a student drives a tiny exploration pod inside a living animal cell. A zoom-in ride starts at a big black microscope turning the lens from 40x to 1000x on a muscle sample, then shrinking into a cell. Players steer through glowing cytoplasm, scan the nucleus, mitochondria, ribosomes and other organelles, collect glucose and answer short science challenges. It looks like a colourful microscopic world with a game HUD, mini-map and level map, similar to an educational driving and exploration game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071f2b;--panel:rgba(6,30,42,.82);--ink:#eafcff;--dim:#9cc9d4;--cyan:#38e1ff;--pink:#ff6fa8;--gold:#ffd23f;--orange:#ff8a3d;--green:#5df2a2;--violet:#9d8cff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0}
+button{font:700 16px Fredoka,Nunito,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen{position:fixed;inset:0;display:none;overflow:auto;padding:24px 16px 40px;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.screen.on{display:block}
+#menu{display:none;align-items:center;justify-content:flex-start;background:linear-gradient(90deg,rgba(4,20,30,.88) 0,rgba(4,20,30,.55) 46%,rgba(4,20,30,0) 75%)}
+#menu.on{display:flex}
+.menuBox{max-width:440px;padding:0 0 0 clamp(8px,5vw,64px)}
+.logo{font-size:clamp(44px,8vw,76px);font-weight:700;letter-spacing:.5px;color:#fff;text-shadow:0 4px 0 #0a5c73,0 0 30px rgba(56,225,255,.6)}
+.logo span{color:var(--gold)}
+.sub{font:600 20px Fredoka,sans-serif;color:var(--cyan);margin:8px 0 18px}
+.menuBox p{color:var(--dim);margin:0 0 22px;max-width:36ch}
+.mbtn{display:flex;width:100%;max-width:340px;margin:0 0 10px;text-align:left;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.16);font-size:19px;padding:12px 20px;align-items:center;justify-content:space-between}
+.mbtn:hover{background:rgba(56,225,255,.2);border-color:var(--cyan)}
+.mbtn.big{background:var(--gold);color:#3b2600;border-color:#fff3b0;font-size:23px;box-shadow:0 6px 0 #b98a00}
+.mbtn.big:hover{background:#ffe066}
+.mbtn small{font:700 13px Nunito;opacity:.8}
+.wrap{max-width:1000px;margin:0 auto;background:var(--panel);border:2px solid rgba(56,225,255,.25);border-radius:24px;padding:22px clamp(14px,3vw,30px);backdrop-filter:blur(6px)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.top h2{font-size:clamp(28px,5vw,40px);flex:1}
+.back{background:rgba(255,255,255,.12)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.card{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);border-radius:18px;padding:14px}
+.card h3{font-size:21px;margin:4px 0 6px}
+.card p{margin:4px 0;color:var(--dim);font-size:15px}
+.card ul{margin:6px 0 0;padding-left:18px;color:var(--dim);font-size:14px}
+.lv{position:relative}
+.lv .n{font:700 14px Fredoka;color:var(--cyan)}
+.lv.play{border-color:var(--gold);cursor:pointer}
+.lv.play:hover{background:rgba(255,210,63,.12)}
+.lv.lock{opacity:.55}
+.tag{display:inline-block;font:700 13px Nunito;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:8px}
+.tag.go{background:var(--gold);color:#3b2600}
+.stars{color:var(--gold);font-size:20px;letter-spacing:2px}
+.stars i{font-style:normal;color:rgba(255,255,255,.2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:16px}
+.stat{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:700 34px Fredoka;color:var(--gold)}
+.badge{display:flex;gap:12px;align-items:center}
+.badge .ic{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 22px Fredoka;background:rgba(255,255,255,.1);color:rgba(255,255,255,.35)}
+.badge.got .ic{background:radial-gradient(circle at 35% 30%,#fff7c2,var(--gold) 55%,#c98a00);color:#5a3a00;box-shadow:0 0 16px rgba(255,210,63,.5)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--dim);font-weight:700;font-size:14px}
+.chip.got{background:var(--cyan);color:#022a35}
+.sect{font:600 22px Fredoka;margin:22px 0 10px;color:var(--cyan)}
+.learn .card{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
+.learn .card svg{width:120px;height:60px;border-radius:10px}
+@media(max-width:520px){.learn .card{grid-template-columns:1fr}.learn .card svg{width:100%;height:auto}}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#hud.on{display:block}
+.hudL{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:8px;width:min(300px,48vw)}
+.pill{background:var(--panel);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:8px 12px}
+.eLab{display:flex;justify-content:space-between;font:700 14px Fredoka}
+.eBar{height:14px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+.eBar div{height:100%;width:100%;border-radius:9px;background:linear-gradient(90deg,#ff5d73,#ffd23f 35%,#5df2a2 70%);background-size:300% 100%;transition:width .2s}
+.eBar.low div{animation:blink .6s infinite alternate}
+@keyframes blink{to{opacity:.35}}
+.res{display:flex;gap:8px;flex-wrap:wrap}
+.res .pill{display:flex;align-items:center;gap:8px;font:700 17px Fredoka;padding:6px 12px}
+.res svg{width:24px;height:24px}
+.res .off{opacity:.45}
+#mission{font-size:15px}
+#mission h3{font-size:15px;color:var(--gold);margin-bottom:4px}
+#mission .m{font-weight:800}
+#mission .b{color:var(--dim);font-size:13px;margin-top:6px}
+.hudR{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#mapc{width:150px;height:150px;border-radius:50%;background:rgba(6,30,42,.75);border:3px solid rgba(255,111,168,.6)}
+#pauseB{pointer-events:auto;background:var(--panel);border:2px solid rgba(255,255,255,.2);width:48px;height:48px;padding:0;font-size:20px}
+.xp{font:700 17px Fredoka;color:var(--gold)}
+#prompt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);background:var(--gold);color:#3b2600;font:700 18px Fredoka;padding:10px 18px;border-radius:14px;display:none;white-space:nowrap;box-shadow:0 5px 0 #b98a00;pointer-events:auto;cursor:pointer}
+#prompt kbd{background:#3b2600;color:var(--gold);border-radius:6px;padding:0 7px;margin-right:6px;font-family:inherit}
+#toasts{position:fixed;pointer-events:none;z-index:5;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;width:min(440px,60vw)}
+.toast{background:rgba(6,30,42,.92);border:2px solid var(--cyan);border-radius:14px;padding:8px 14px;font-weight:800;font-size:15px;text-align:center;animation:tIn .3s ease-out}
+.toast.gold{border-color:var(--gold)}
+@keyframes tIn{from{transform:translateY(-14px);opacity:0}}
+@media(max-width:700px){#toasts{top:auto;bottom:40%;width:80vw}.hudL{width:min(250px,56vw)}#mapc{width:110px;height:110px}#mission{font-size:13px}.res .pill{font-size:15px}}
+
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none;display:none}
+#touch.on{display:block}
+#stick{position:absolute;left:24px;bottom:24px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.1);border:3px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:45px;top:45px;width:50px;height:50px;border-radius:50%;background:rgba(56,225,255,.75);box-shadow:0 0 18px var(--cyan)}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;width:84px;height:84px;font-size:17px;touch-action:none}
+#bBoost{right:24px;bottom:28px;background:rgba(255,210,63,.85);color:#3b2600}
+#bScan{right:120px;bottom:60px;background:rgba(56,225,255,.8);color:#022a35;width:70px;height:70px}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:10;display:none;place-items:center;background:rgba(2,14,20,.55);padding:16px;overflow:auto;touch-action:pan-y}
+#modal.on{display:grid}
+.mbox{width:min(600px,100%);background:#0b2e3d;border:3px solid var(--cyan);border-radius:24px;padding:20px clamp(16px,4vw,28px);box-shadow:0 20px 60px rgba(0,0,0,.5);animation:pop .25s ease-out;-webkit-user-select:text;user-select:text}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.kick{font:700 14px Fredoka;color:var(--gold);margin-bottom:4px}
+.mbox h2{font-size:clamp(26px,5vw,36px);margin-bottom:10px}
+.mbox p{margin:8px 0;font-size:17px}
+.mbox .art{margin:8px 0 10px}.mbox .art svg{display:block;width:100%;height:auto;max-height:200px;border-radius:14px}
+.fn{background:rgba(56,225,255,.12);border-left:4px solid var(--cyan);border-radius:8px;padding:8px 12px;margin:10px 0}
+.eq{font:600 18px Fredoka;background:rgba(255,210,63,.12);border-radius:10px;padding:8px 12px;text-align:center;color:var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pri{background:var(--gold);color:#3b2600;box-shadow:0 4px 0 #b98a00}
+.sec{background:rgba(255,255,255,.12)}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{text-align:left;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.15);font:700 17px Nunito;display:flex;gap:10px;align-items:center}
+.opt b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.15);font-family:Fredoka}
+.opt:hover:not(:disabled){border-color:var(--cyan)}
+.opt.no{border-color:#ff8fa3;background:rgba(255,93,115,.14);opacity:.75}
+.opt.yes{border-color:var(--green);background:rgba(93,242,162,.18)}
+.fb{border-radius:12px;padding:10px 14px;margin-top:10px;font-weight:700}
+.fb.good{background:rgba(93,242,162,.16);color:#c9ffe3}
+.fb.try{background:rgba(255,210,63,.14);color:#ffe9a6}
+.bigstars{font-size:54px;text-align:center;color:var(--gold);letter-spacing:8px}
+.bigstars i{font-style:normal;color:rgba(255,255,255,.18)}
+.small{font-size:14px;color:var(--dim)}
+kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;padding:1px 7px}
+#loading{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);color:var(--dim);font-weight:700}
+
+/* svg animation helpers */
+.a-in{animation:aIn 2.8s linear infinite}
+@keyframes aIn{0%{transform:translateY(0);opacity:0}12%{opacity:1}85%{opacity:1}100%{transform:translateY(84px);opacity:0}}
+.a-bounce{animation:aB 1.4s ease-in-out infinite}
+@keyframes aB{50%{transform:translateY(20px)}}
+.a-jig{animation:aJ 1.2s ease-in-out infinite alternate}
+@keyframes aJ{to{transform:translate(4px,-5px)}}
+.a-spin{animation:aS 8s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes aS{to{transform:rotate(360deg)}}
+.a-rise{animation:aR 2s ease-out infinite}
+@keyframes aR{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-40px);opacity:0}}
+.a-pop{animation:aP 3s ease-in-out infinite;opacity:0}
+@keyframes aP{0%,10%{opacity:0}20%,80%{opacity:1}100%{opacity:0}}
+.a-ship{animation:aSh 2.6s ease-in infinite}
+@keyframes aSh{0%{transform:translate(0,0)}100%{transform:translate(70px,-6px);opacity:0}}
+.a-shrink{animation:aK 2.4s ease-in infinite;transform-box:fill-box;transform-origin:center}
+@keyframes aK{0%{transform:scale(1)}80%,100%{transform:scale(0);opacity:0}}
+.a-dash{stroke-dasharray:8 6;animation:aD 1s linear infinite}
+@keyframes aD{to{stroke-dashoffset:-14}}
+.a-breathe{animation:aBr 2.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes aBr{from{transform:scale(.6)}to{transform:scale(1)}}
+.checks{list-style:none;padding:0;margin:8px 0;display:flex;gap:8px;flex-wrap:wrap}
+.checks li{padding:6px 12px;border-radius:99px;font-weight:800;font-size:15px}
+.checks .ok{background:rgba(93,242,162,.18);color:#c9ffe3}.checks .no{background:rgba(255,93,115,.18);color:#ffc2cc}
+.prog{height:16px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin:10px 0}
+.prog div{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#5df2a2);transition:width 2.3s linear}
+.seqlab{font:700 13px Fredoka,sans-serif;color:var(--dim);margin-top:10px}
+.seq{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap;transition:all .8s}
+.seq span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 18px Fredoka,sans-serif;color:#062a35;transition:all .6s}
+.seq span.empty{border:3px dashed rgba(255,255,255,.3)}
+.seq.fold{gap:0;transform:rotate(-6deg) scale(.9)}
+.seq.fold span{margin-left:-8px;box-shadow:0 0 14px rgba(255,255,255,.45)}
+.pal{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr));gap:8px;margin-top:12px}
+.pal button{background:rgba(255,255,255,.08);border:3px solid var(--c);display:flex;gap:8px;align-items:center;font:700 15px Nunito,sans-serif}
+.pal b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c);color:#062a35;display:grid;place-items:center;font-family:Fredoka,sans-serif}
+.shake{animation:shk .35s}
+@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.tasks{list-style:none;padding:0;margin:4px 0}
+.tasks li{padding:2px 0;font-weight:700}.tasks li.ok{color:var(--green)}
+#statPill{display:none}
+#statPill .eBar div{background:linear-gradient(90deg,#ff5d73,#ff6fa8 50%,#ffb3c7)}
+.hudbtns{display:flex;gap:8px}
+#muteB{pointer-events:auto;background:var(--panel);border:2px solid rgba(255,255,255,.2);width:48px;height:48px;padding:0;font-size:18px}
+#muteB.off{opacity:.45;text-decoration:line-through}
+.teach{margin-top:16px;background:rgba(255,255,255,.1)}
+.a-into{animation:aInto 2.4s ease-in infinite}
+@keyframes aInto{0%{transform:translateX(0);opacity:0}15%{opacity:1}100%{transform:translateX(62px);opacity:0}}
+.a-outr{animation:aOut 2.4s ease-out infinite}
+@keyframes aOut{0%{transform:translateX(0);opacity:0}20%{opacity:1}100%{transform:translateX(40px);opacity:0}}
+.a-up{animation:aUp 3s ease-in-out infinite}
+@keyframes aUp{0%{transform:translateY(0);opacity:1}60%{transform:translateY(-50px);opacity:1}75%,100%{transform:translateY(-50px);opacity:0}}
+#intro{position:fixed;inset:0;display:none;z-index:8;background:#000;touch-action:none}
+#intro.on{display:block}
+#ic{position:absolute;inset:0;width:100%;height:100%}
+#icap{position:absolute;left:50%;top:16px;transform:translateX(-50%);width:min(560px,92vw);background:rgba(6,30,42,.86);border:2px solid var(--cyan);border-radius:18px;padding:12px 18px;opacity:0}
+#icap.show{animation:capIn .5s forwards}
+@keyframes capIn{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+#icap h2{font-size:clamp(24px,4vw,34px);margin:2px 0 6px}#icap p{margin:0;font-size:16px}
+#iturn{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:var(--gold);color:#3b2600;font-size:20px;padding:14px 26px;box-shadow:0 5px 0 #b98a00;white-space:nowrap}
+#iturn.pulse{animation:tp 1s ease-in-out infinite}
+@keyframes tp{50%{transform:translateX(-50%) scale(1.08)}}
+#iskip{position:absolute;right:16px;bottom:16px;background:rgba(255,255,255,.88);color:#062a35}
+.ihint{position:absolute;left:16px;bottom:24px;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;font-size:14px;max-width:30vw}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* organelle facilities */
+#fac{position:fixed;inset:0;z-index:4;display:none;pointer-events:none;font-family:Nunito,sans-serif}
+#fac.on{display:block}
+#fac>*{pointer-events:auto}
+.ftop{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:12px;align-items:flex-start;pointer-events:none}
+.ftop>*{pointer-events:auto}
+.ftitle{background:var(--panel);border:2px solid var(--orange);border-radius:18px;padding:8px 16px}
+.ftitle h2{margin:0;font:700 clamp(20px,3vw,28px) Fredoka;color:#fff}
+.fanal{flex:1;max-width:520px;background:rgba(40,12,4,.82);border:2px dashed var(--orange);border-radius:16px;padding:8px 12px;font-size:14px;color:#ffe7d4}
+.fanal b{color:#ffd23f}
+#fExit{margin-left:auto;background:var(--panel);border:2px solid var(--cyan)}
+.fside{position:absolute;left:12px;top:96px;width:min(340px,42vw);max-height:calc(100vh - 200px);overflow:auto;background:var(--panel);border:2px solid rgba(56,225,255,.5);border-radius:20px;padding:12px 14px}
+.fmodes{display:flex;gap:6px;margin-bottom:8px}
+.fmodes button{flex:1;font-size:14px;padding:6px 8px;min-height:40px;background:rgba(255,255,255,.08);border:2px solid transparent}
+.fmodes button.on{border-color:var(--gold);background:rgba(255,210,63,.18);color:#fff}
+#fSteps{list-style:none;margin:0 0 8px;padding:0;font-size:14px}
+#fSteps li{padding:4px 6px;border-radius:10px;color:var(--dim);display:flex;gap:8px;align-items:center}
+#fSteps li i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font:700 12px Fredoka;flex:none}
+#fSteps li.now{background:rgba(255,210,63,.16);color:#fff}
+#fSteps li.now i{background:var(--gold);color:#3b2600}
+#fSteps li.done{color:#bdf5d6}
+#fSteps li.done i{background:var(--green);color:#063}
+#fExplain{font-size:15px;line-height:1.45}
+#fExplain h3{margin:4px 0;font:700 18px Fredoka;color:var(--gold)}
+#fExplain .real{background:rgba(93,242,162,.12);border-left:4px solid var(--green);padding:6px 9px;border-radius:8px;margin-top:6px;font-size:14px}
+#fAct{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#fAct .pri.pulse{animation:fpulse 1.1s infinite}
+@keyframes fpulse{50%{transform:scale(1.05);box-shadow:0 4px 0 #b98a00,0 0 0 8px rgba(255,210,63,.25)}}
+.ftap{height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden;width:100%}
+.ftap div{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff8a3d);transition:width .2s}
+.fio{position:absolute;left:50%;transform:translateX(-50%);bottom:12px;display:flex;gap:10px;align-items:center;background:var(--panel);border:2px solid rgba(56,225,255,.5);border-radius:18px;padding:8px 14px;font:600 15px Fredoka;white-space:nowrap}
+.fio .grp{display:flex;gap:10px;align-items:center}
+.fio .lab{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.fio .it{display:flex;gap:5px;align-items:center}
+.fio .it svg{width:22px;height:22px}
+.fio .it b{min-width:14px}
+.fio .it.bump{animation:pop .3s}
+.fio .arr{color:var(--gold);font-size:22px}
+#fEq{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;font-size:16px;background:rgba(6,30,42,.85)}
+#fEnergy{position:absolute;right:12px;top:96px;width:200px;background:var(--panel);border:2px solid rgba(93,242,162,.6);border-radius:16px;padding:8px 12px;font:600 14px Fredoka}
+#fEnergy .bar{height:12px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+#fEnergy .bar div{height:100%;background:linear-gradient(90deg,#5df2a2,#ffd23f);transition:width .6s}
+@media (max-width:760px){.fside{top:auto;bottom:66px;width:auto;right:12px;max-height:40vh}#fEq{display:none}.fanal{display:none}#fEnergy{top:80px;width:150px}.fio{font-size:12px;padding:5px 8px;gap:4px 8px;flex-wrap:wrap;justify-content:center;white-space:normal;width:calc(100vw - 24px)}.fio .it svg{width:16px;height:16px}.fside{bottom:96px}}
+.pill .pn{font:600 12px Nunito,sans-serif;color:var(--dim)}
+@media (max-width:560px){.pill .pn{display:none}}
+#fKey{position:absolute;right:12px;top:160px;width:200px;background:var(--panel);border:2px solid rgba(255,210,63,.45);border-radius:16px;padding:8px 12px;font:600 13px Nunito,sans-serif}
+#fKey h4{margin:0 0 4px;font:700 14px Fredoka;color:var(--gold)}
+#fKey div{display:flex;gap:8px;align-items:center;padding:2px 0}
+#fKey svg{width:20px;height:20px;flex:none}
+@media (max-width:760px){#fKey{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<section id="menu" class="screen">
+  <div class="menuBox">
+    <h1 class="logo">CELL <span>QUEST</span></h1>
+    <div class="sub">The Microscopic Adventure</div>
+    <p>Shrink down, jump into your micro-rover and explore a living animal cell. Learn what every part does by keeping the cell alive.</p>
+    <button class="mbtn big" id="bPlay">Play game <small id="playSub">Microscope, then Level 1</small></button>
+    <button class="mbtn" id="bCont">Continue adventure <small id="contSub"></small></button>
+    <button class="mbtn" id="bLevels">Level selection <small id="lvSub"></small></button>
+    <button class="mbtn" id="bAch">My science achievements <small id="achSub"></small></button>
+    <button class="mbtn" id="bDaily">Daily challenge <small id="dailySub"></small></button>
+    <button class="mbtn" id="bLearn">Learn about cells</button>
+    <button class="mbtn" id="bSound" style="max-width:200px;font-size:16px">Sound: on</button>
+  </div>
+</section>
+
+<section id="levels" class="screen"><div class="wrap">
+  <div class="top"><h2>Level map</h2><button class="back" data-back>Back</button></div>
+  <div class="grid" id="lvGrid"></div>
+  <button class="teach" id="bTeach">Teacher mode: unlock all levels</button>
+</div></section>
+
+<section id="ach" class="screen"><div class="wrap">
+  <div class="top"><h2>My science achievements</h2><button class="back" data-back>Back</button></div>
+  <div class="stats" id="achStats"></div>
+  <div class="sect">Organelles discovered</div>
+  <div class="chips" id="achOrg"></div>
+  <div class="sect">Badges</div>
+  <div class="grid" id="achBadges"></div>
+</div></section>
+
+<section id="learn" class="screen"><div class="wrap learn">
+  <div class="top"><h2>Learn about cells</h2><button class="back" data-back>Back</button></div>
+  <p>Every living thing is made of cells. An animal cell is so small that a few of them could sit side by side across the width of one human hair. Inside, many tiny parts called <b>organelles</b> each do a special job, a bit like the departments of a busy city. In the game the parts are drawn much bigger than real life so you can drive up to them.</p>
+  <div class="sect">Parts of an animal cell</div>
+  <div class="grid" id="learnGrid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))"></div>
+  <div class="sect">Animal cells and plant cells</div>
+  <div class="cmp" id="learnPlant"></div>
+</div></section>
+
+<div id="hud">
+  <div class="hudL">
+    <div class="pill"><div class="eLab"><span>Rover energy</span><span id="eTxt">100%</span></div><div class="eBar" id="eBar"><div id="eFill"></div></div></div>
+    <div class="pill" id="statPill"><div class="eLab"><span id="statLab"></span><span id="statTxt"></span></div><div class="eBar"><div id="statFill"></div></div></div>
+    <div class="res" id="res"></div>
+    <div class="pill" id="mission"></div>
+  </div>
+  <div class="hudR"><div class="hudbtns"><button id="muteB" aria-label="Sound on or off">♪</button><button id="pauseB" aria-label="Pause">II</button></div><canvas id="mapc" width="300" height="300"></canvas></div>
+  <div id="prompt"></div>
+</div>
+
+<div id="fac"><div class="ftop"><div class="ftitle"><div class="kick" id="fKick"></div><h2 id="fTitle"></h2></div><div class="fanal" id="fAnal"></div><button id="fExit">Leave ✕</button></div>
+<div class="fside"><div class="fmodes"><button data-m="discover">Discovery: watch</button><button data-m="play">Play: run it</button></div><ol id="fSteps"></ol><div id="fExplain"></div><div id="fAct"></div></div>
+<div id="fEnergy">Rover energy <span id="fEtxt"></span><div class="bar"><div id="fEbar"></div></div></div>
+<div id="fKey"></div><div class="eq" id="fEq"></div><div class="fio" id="fIO"></div></div>
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <button class="tb" id="bScan">Scan</button>
+  <button class="tb" id="bBoost">Boost</button>
+</div>
+
+<div id="intro"><canvas id="ic"></canvas><div id="icap"></div><div class="ihint">Space: turn the lens · Esc: skip</div><button id="iturn" style="display:none"></button><button id="iskip">Skip ride</button></div>
+<div id="toasts"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
+<div id="loading">Loading the cell…</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- save ---------- */
+const KEY='cellquest.v1';
+const fresh=()=>({unlocked:1,xp:0,stars:{},badges:[],found:[],asked:0,firstTry:0,muted:false,daily:{last:'',streak:0}});
+let save=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)save=Object.assign(fresh(),s)}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+
+/* ---------- sound (Web Audio, no files) ---------- */
+let AC=null,master=null,hum=null,humG=null;
+function audio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return}
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=save.muted?0:.55;master.connect(AC.destination);
+    hum=AC.createOscillator();hum.type='triangle';hum.frequency.value=60;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;humG=AC.createGain();humG.gain.value=0;hum.connect(lp);lp.connect(humG);humG.connect(master);hum.start()}catch(e){AC=null}
+}
+function tone(f,d,type,vol,slide,delay){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.03)}
+const SFX={
+ collect:()=>tone(660,.14,'sine',.18,1.6),
+ scan:()=>{tone(880,.08,'square',.06);tone(1320,.1,'square',.05,1,.08)},
+ good:()=>[523,659,784].forEach((f,i)=>tone(f,.2,'triangle',.16,1,i*.09)),
+ try:()=>tone(330,.28,'sine',.12,.8),
+ atp:()=>{tone(180,1.6,'sawtooth',.05,5);[784,988,1175,1568].forEach((f,i)=>tone(f,.22,'triangle',.12,1,1.5+i*.1))},
+ win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.35,'triangle',.16,1,i*.14)),
+ step:()=>{tone(740,.12,'triangle',.14);tone(988,.18,'triangle',.14,1,.1)},
+ bump:()=>tone(130,.22,'sine',.18,.6),
+ alarm:()=>{tone(620,.16,'square',.05);tone(460,.16,'square',.05,1,.2)},
+ full:()=>tone(220,.15,'square',.05)
+};
+function setMuted(m){save.muted=m;store();if(master)master.gain.value=m?0:.55;$('#muteB').classList.toggle('off',m);$('#bSound').textContent='Sound: '+(m?'off':'on')}
+
+/* ---------- science content ---------- */
+const HEX='<polygon points="0,-11 9.5,-5.5 9.5,5.5 0,11 -9.5,5.5 -9.5,-5.5" fill="none" stroke="#ffd23f" stroke-width="3.5"/>';
+const O2=(x,y)=>`<circle cx="${x-4.5}" cy="${y}" r="5" fill="#ff5d73"/><circle cx="${x+4.5}" cy="${y}" r="5" fill="#ff8fa3"/>`;
+const bilayer=(y1,y2,gap)=>[...Array(19)].map((_,i)=>gap&&i>=8&&i<=10?'':`<circle cx="${8+i*12.3}" cy="${y1}" r="5" fill="#ff9fb0"/><circle cx="${8+i*12.3}" cy="${y2}" r="5" fill="#ff9fb0"/><line x1="${8+i*12.3}" y1="${y1+5}" x2="${8+i*12.3}" y2="${y2-5}" stroke="#ffd1dc" stroke-width="2"/>`).join('');
+const BG='<rect width="240" height="120" fill="#0c3d52"/>';
+const dnaArt=(()=>{let s1='',s2='',r='';for(let x=10;x<=230;x+=2){const y=Math.sin(x/16)*30;s1+=(x===10?'M':'L')+x+' '+(60+y).toFixed(1);s2+=(x===10?'M':'L')+x+' '+(60-y).toFixed(1)}
+  for(let x=14;x<=226;x+=12){const y=Math.sin(x/16)*30;const c=(x/12|0)%2?['#ffd23f','#38e1ff']:['#ff6fa8','#5df2a2'];r+=`<line x1="${x}" y1="${60+y}" x2="${x}" y2="60" stroke="${c[0]}" stroke-width="4"/><line x1="${x}" y1="60" x2="${x}" y2="${60-y}" stroke="${c[1]}" stroke-width="4"/>`}
+  return `<svg viewBox="0 0 240 120">${BG}${r}<path d="${s1}" stroke="#b9adff" stroke-width="5" fill="none"/><path d="${s2}" stroke="#b9adff" stroke-width="5" fill="none"/><rect class="a-ship" x="96" y="22" width="44" height="76" rx="10" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 5"/></svg>`})();
+const ART={
+membrane:`<svg viewBox="0 0 240 120">${BG}<text x="8" y="16" fill="#9cc9d4" font-size="11">outside the cell</text><text x="8" y="114" fill="#9cc9d4" font-size="11">inside (cytoplasm)</text>${bilayer(50,72,1)}<rect x="107" y="42" width="26" height="38" rx="8" fill="#ff8a3d"/><g class="a-in"><g transform="translate(120,14) scale(.7)">${HEX}</g></g><g class="a-bounce"><circle cx="50" cy="18" r="7" fill="#7b8cff"/></g><g class="a-bounce" style="animation-delay:.7s"><circle cx="190" cy="20" r="7" fill="#7b8cff"/></g></svg>`,
+oxygen:`<svg viewBox="0 0 240 120">${BG}<text x="8" y="16" fill="#9cc9d4" font-size="11">outside</text><text x="8" y="114" fill="#9cc9d4" font-size="11">inside</text>${bilayer(50,72,0)}<g class="a-in">${O2(60,14)}</g><g class="a-in" style="animation-delay:.9s">${O2(130,14)}</g><g class="a-in" style="animation-delay:1.8s">${O2(200,14)}</g></svg>`,
+cytoplasm:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0f4b5f"/>${[...Array(26)].map((_,i)=>`<circle class="a-jig" style="animation-delay:${(i*.17).toFixed(2)}s" cx="${(i*37)%230+5}" cy="${(i*53)%110+5}" r="${2+i%3}" fill="#9ff3ff" opacity=".7"/>`).join('')}<ellipse cx="70" cy="62" rx="26" ry="12" fill="#ff8a3d" opacity=".9"/><circle cx="170" cy="58" r="22" fill="#7b6cf6"/><circle cx="120" cy="96" r="9" fill="#ff4fa8"/></svg>`,
+glucose:`<svg viewBox="0 0 240 120">${BG}<g transform="translate(70,60) scale(3)"><g class="a-spin">${HEX}</g></g><text x="130" y="52" fill="#ffd23f" font-size="22" font-family="Fredoka">C₆H₁₂O₆</text><text x="130" y="76" fill="#9cc9d4" font-size="13">a sugar from food</text></svg>`,
+nucleus:`<svg viewBox="0 0 240 120">${BG}<circle cx="120" cy="60" r="50" fill="#5b4bd6" stroke="#b9adff" stroke-width="4" stroke-dasharray="10 5"/><circle cx="142" cy="46" r="13" fill="#2e1f8f"/><path class="a-dash" d="M82 60 q10 -18 20 0 t20 0 t20 0 t20 0" stroke="#ff7ad9" stroke-width="4" fill="none"/><path class="a-dash" d="M82 60 q10 18 20 0 t20 0 t20 0 t20 0" stroke="#7af0ff" stroke-width="4" fill="none"/></svg>`,
+dna:dnaArt,
+mito:`<svg viewBox="0 0 240 120">${BG}<rect x="40" y="34" width="160" height="62" rx="31" fill="#ff7a3d"/><path d="M62 50 v30 M82 50 v30 M102 50 v30 M122 50 v30 M142 50 v30 M162 50 v30 M182 50 v30" stroke="#ffd166" stroke-width="7" stroke-linecap="round"/>${[0,1,2].map(i=>`<text class="a-rise" style="animation-delay:${i*.65}s" x="${80+i*40}" y="32" fill="#5df2a2" font-family="Fredoka" font-size="16">ATP</text>`).join('')}</svg>`,
+resp:`<svg viewBox="0 0 240 120">${BG}<rect x="78" y="40" width="84" height="50" rx="25" fill="#ff7a3d"/><path d="M94 52v26M107 52v26M120 52v26M133 52v26M146 52v26" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/><g class="a-into"><g transform="translate(18,52) scale(.6)">${HEX}</g></g><g class="a-into" style="animation-delay:1.2s">${O2(20,80)}</g><g class="a-outr"><text x="168" y="58" fill="#d6e4ea" font-size="13" font-family="Fredoka">CO₂</text></g><g class="a-outr" style="animation-delay:1.2s"><text x="168" y="86" fill="#7af0ff" font-size="13" font-family="Fredoka">H₂O</text></g>${[0,1,2].map(i=>`<text class="a-rise" style="animation-delay:${i*.7}s" x="${92+i*22}" y="36" fill="#5df2a2" font-family="Fredoka" font-size="14">ATP</text>`).join('')}<text x="8" y="14" fill="#9cc9d4" font-size="10">in: glucose + oxygen</text><text x="150" y="114" fill="#9cc9d4" font-size="10">out: CO₂ + water</text></svg>`,
+ribo:`<svg viewBox="0 0 240 120">${BG}<ellipse cx="70" cy="48" rx="34" ry="22" fill="#3fd1a0"/><ellipse cx="70" cy="80" rx="26" ry="16" fill="#25a77b"/>${[0,1,2,3,4,5].map(i=>`<circle class="a-pop" style="animation-delay:${i*.35}s" cx="${112+i*20}" cy="${62+(i%2?-8:8)}" r="8" fill="${['#ffd23f','#ff6fa8','#38e1ff','#9d8cff','#ff8a3d','#5df2a2'][i]}"/>`).join('')}</svg>`,
+amino:`<svg viewBox="0 0 240 120">${BG}${[0,1,2,3,4,5,6].map(i=>`<circle class="a-jig" style="animation-delay:${i*.2}s" cx="${30+i*30}" cy="${50+(i%2?14:-6)}" r="11" fill="${['#ffd23f','#ff6fa8','#38e1ff','#9d8cff'][i%4]}"/>`).join('')}<text x="20" y="108" fill="#9cc9d4" font-size="13">20 kinds of amino acids build every protein</text></svg>`,
+er:`<svg viewBox="0 0 240 120">${BG}${[28,52,76,100].map(y=>`<path d="M10 ${y} C60 ${y-16} 90 ${y+16} 140 ${y} S220 ${y-14} 232 ${y}" stroke="#4fb6ff" stroke-width="9" fill="none" opacity=".85"/>`).join('')}<circle r="6" fill="#ffd23f"><animateMotion dur="3s" repeatCount="indefinite" path="M10 52 C60 36 90 68 140 52 S220 38 232 52"/></circle><circle r="6" fill="#ff6fa8"><animateMotion dur="3.6s" repeatCount="indefinite" path="M10 100 C60 84 90 116 140 100 S220 86 232 100"/></circle></svg>`,
+golgi:`<svg viewBox="0 0 240 120">${BG}${[0,1,2,3,4].map(i=>`<path d="M${50+i*4} ${30+i*14} Q110 ${14+i*14} ${170-i*4} ${30+i*14}" stroke="#ffc94a" stroke-width="9" fill="none" stroke-linecap="round"/>`).join('')}<g class="a-ship"><circle cx="176" cy="34" r="9" fill="#ffe58a"/><circle cx="176" cy="34" r="4" fill="#ff6fa8"/></g><g class="a-ship" style="animation-delay:1.3s"><circle cx="170" cy="86" r="9" fill="#ffe58a"/><circle cx="170" cy="86" r="4" fill="#38e1ff"/></g></svg>`,
+exo:`<svg viewBox="0 0 240 120">${BG}<text x="8" y="16" fill="#9cc9d4" font-size="11">outside the cell</text>${bilayer(40,58,1)}<g class="a-up"><circle cx="120" cy="104" r="14" fill="none" stroke="#ff9fb0" stroke-width="5"/><circle cx="116" cy="102" r="3" fill="#ffe58a"/><circle cx="124" cy="107" r="3" fill="#38e1ff"/></g>${[0,1,2].map(i=>`<circle class="a-pop" style="animation-delay:${1.6+i*.2}s" cx="${108+i*12}" cy="${22-i%2*6}" r="4" fill="#ffe58a"/>`).join('')}</svg>`,
+lyso:`<svg viewBox="0 0 240 120">${BG}<circle cx="120" cy="60" r="48" fill="#ff4fa8" opacity=".85"/><rect class="a-shrink" x="96" y="44" width="22" height="16" fill="#8a7a6a"/><rect class="a-shrink" style="animation-delay:.8s" x="126" y="64" width="18" height="18" fill="#6d6d6d"/><polygon class="a-shrink" style="animation-delay:1.6s" points="104,72 118,70 112,86" fill="#9a8a5a"/>${[0,1,2,3,4].map(i=>`<circle class="a-jig" style="animation-delay:${i*.2}s" cx="${92+i*14}" cy="${36+(i%2)*50}" r="4" fill="#fff0f7"/>`).join('')}</svg>`,
+vacuole:`<svg viewBox="0 0 240 120">${BG}<circle cx="120" cy="60" r="46" fill="none" stroke="#bff1ff" stroke-width="4"/><circle class="a-breathe" cx="120" cy="60" r="42" fill="#9fe8ff" opacity=".45"/><circle cx="108" cy="52" r="6" fill="#ffd23f"/><circle cx="132" cy="70" r="5" fill="#5df2a2"/></svg>`,
+alarm:`<svg viewBox="0 0 240 120">${BG}<circle class="a-breathe" cx="120" cy="60" r="44" fill="#ff5d73" opacity=".35"/><circle cx="120" cy="60" r="30" fill="#ff9fb3"/><text x="120" y="72" text-anchor="middle" fill="#3b0010" font-size="34" font-family="Fredoka">!</text>${[0,1,2,3].map(i=>`<circle class="a-jig" style="animation-delay:${i*.3}s" cx="${40+i*55}" cy="${20+(i%2)*80}" r="7" fill="${['#ffd23f','#b08968','#38e1ff','#5df2a2'][i]}"/>`).join('')}</svg>`
+};
+
+const Q={
+membrane:{q:'What is the main job of the cell membrane?',o:['Make energy for the cell','Control what goes in and out of the cell','Store the cell’s DNA','Break down waste'],a:1,e:['Making energy is the job of the mitochondria. The membrane is the cell’s border.','Yes! The membrane is a thin, flexible border. It lets useful things like glucose and oxygen in, lets waste out, and keeps many other things out.','DNA is kept inside the nucleus, not in the membrane.','Breaking down waste is the lysosomes’ job. The membrane guards the border.']},
+cytoplasm:{q:'What is the cytoplasm?',o:['A hard shell around the cell','The jelly-like fluid that fills the cell, with the organelles floating in it','The cell’s DNA','Empty space with nothing in it'],a:1,e:['The cell has no hard shell. Animal cells are wrapped only in a soft membrane. (Plant cells add a stiff cell wall.)','Exactly! Cytoplasm is a jelly-like fluid, mostly water. The organelles float in it and many of the cell’s chemical reactions happen there.','DNA is stored in the nucleus. The cytoplasm surrounds it.','The cytoplasm is packed! It is full of water, molecules and organelles.']},
+glucose:{q:'Why does the cell collect glucose?',o:['It is a sugar the cell uses as fuel to make energy','It is the cell’s set of instructions','It is what the membrane is made of','It is waste the cell has to throw out'],a:0,e:['Right! Glucose is a sugar that comes from the food you eat. Mitochondria use glucose and oxygen to make ATP, the energy the cell can actually use.','The instructions are stored in DNA, inside the nucleus.','The membrane is made mostly of fats called lipids, plus proteins.','Glucose is valuable fuel, not waste.']},
+nucleus:{q:'What does the nucleus hold?',o:['Extra water','DNA, the cell’s instructions','Glucose for later','Broken cell parts'],a:1,e:['Water is stored in vacuoles and found all through the cytoplasm.','Yes! The nucleus holds DNA, which carries the instructions for making proteins and running the cell.','Glucose is fuel that the mitochondria use. The nucleus holds instructions.','Broken parts go to lysosomes to be recycled.']},
+mito:{q:'Why are mitochondria called the powerhouse of the cell?',o:['They store DNA','They produce ATP energy','They make proteins','They destroy waste'],a:1,e:['The cell’s DNA is stored in the nucleus.','Correct! Mitochondria use glucose and oxygen to produce most of the ATP the cell uses for energy.','Proteins are built by ribosomes.','Lysosomes break down waste.']},
+ribo:{q:'What do ribosomes build?',o:['Proteins','DNA','Glucose','Cell membranes'],a:0,e:['Yes! Ribosomes follow instructions that come from DNA and join amino acids together, one by one, to build proteins.','DNA is copied inside the nucleus, not by ribosomes.','Animal cells get glucose from food. (Plant cells make it in chloroplasts.)','Ribosomes build proteins. Some of those proteins end up in membranes, but ribosomes do not build the membrane itself.']},
+er:{q:'What does the endoplasmic reticulum (ER) do?',o:['Breaks down waste','Helps make proteins and lipids and moves them through the cell','Stores the cell’s DNA','Lets oxygen into the cell'],a:1,e:['That is the lysosomes’ job.','Right! The ER is a folded network of membranes. Rough ER, covered in ribosomes, helps make proteins. Smooth ER makes lipids (fats). Both act like a transport network.','DNA stays in the nucleus. The ER is connected to the nucleus, though!','Oxygen passes through the cell membrane.']},
+golgi:{q:'The Golgi apparatus is most like the cell’s…',o:['Power plant','Post office: it packages proteins and ships them','Trash truck','Library of instructions'],a:1,e:['The power plants are the mitochondria.','Yes! The Golgi changes, sorts and packages proteins into little bubbles called vesicles, then ships them where they are needed.','Lysosomes are the clean-up crew.','The instructions (DNA) are kept in the nucleus.']},
+lyso:{q:'What happens inside a lysosome?',o:['Waste and worn-out parts are broken down so materials can be reused','DNA is copied','ATP is made','Proteins are packaged'],a:0,e:['Correct! Lysosomes hold enzymes that digest waste, worn-out parts and invaders, and the useful pieces get recycled.','DNA is copied in the nucleus.','ATP is made mostly in the mitochondria.','The Golgi apparatus packages proteins.']},
+vacuole:{q:'What is a vacuole’s main job?',o:['Storing water, food and waste','Building proteins','Controlling the cell','Making energy'],a:0,e:['Yes! Vacuoles are storage sacs. Animal cells have small ones; plant cells have one large central vacuole.','Ribosomes build proteins.','The nucleus is the control center.','Mitochondria make most of the cell’s ATP energy.']},
+resp:{q:'What does a mitochondrion need to make ATP?',o:['Sunlight and water','Glucose and oxygen','DNA and proteins','Waste and carbon dioxide'],a:1,e:['Sunlight is used by chloroplasts in plant cells to make sugar, not by mitochondria.','Yes! Glucose + oxygen → carbon dioxide + water + ATP. You did exactly this when you docked.','DNA holds instructions and proteins do jobs, but neither is the fuel.','Carbon dioxide is what comes out, not what goes in.']},
+fmDo:{q:'What does a mitochondrion do?',o:['Makes electricity for the cell','Transfers energy from glucose into ATP the cell can use','Stores the cell’s DNA','Packages proteins for shipping'],a:1,e:['That’s the analogy talking! A mitochondrion is <i>like</i> a power plant, but cells don’t run on electricity. They run on ATP.','Yes! Cellular respiration moves energy from glucose into ATP, the cell’s usable energy carrier.','DNA is kept mostly in the nucleus, the cell’s control center.','Packaging and shipping is the Golgi apparatus’s job.']},
+fmIn:{q:'Which materials go INTO the mitochondria power plant?',o:['Carbon dioxide and water','Sunlight and water','Glucose and oxygen','Amino acids and DNA'],a:2,e:['Those come OUT of the power plant as leftovers.','Sunlight is used by chloroplasts in plant cells, not by mitochondria.','Correct! Glucose is the fuel and oxygen is needed to finish breaking it down.','Amino acids are used by ribosomes to build proteins.']},
+fmOut:{q:'What does the mitochondria power plant produce?',o:['ATP, plus carbon dioxide and water','Glucose and oxygen','Electricity and heat only','New DNA'],a:0,e:['Right! Glucose + oxygen → carbon dioxide + water + ATP. (Some energy is also lost as heat, which helps keep you warm.)','Those are the inputs, the things that go in.','No electricity here! The useful product is ATP. Some energy does escape as heat, though.','DNA is copied in the nucleus, not made by mitochondria.']},
+atp:{q:'What is ATP?',o:['A kind of sugar','A molecule that carries energy the cell can use','A waste gas','A part of the cell membrane'],a:1,e:['Glucose is the sugar. ATP is made from the energy released when glucose is broken down.','Correct! ATP is like a charged battery: the cell spends it to power movement, building and transport.','The waste gas is carbon dioxide.','The membrane is made of lipids and proteins.']},
+protein:{q:'What are proteins built from?',o:['Glucose','Amino acids','Oxygen','ATP'],a:1,e:['Glucose is fuel. Proteins are chains of a different building block.','Yes! Ribosomes join amino acids into long chains, and the chains fold into proteins.','Oxygen is used to make ATP, not proteins.','ATP powers the building, but it isn’t the building block.']},
+protjob:{q:'Why does a cell need proteins?',o:['They do most of the cell’s work and build its parts','They are only stored for later','They are the cell’s fuel','They make the cell glow'],a:0,e:['Correct! Proteins speed up reactions, carry things, build structures and send signals.','Cells use proteins all the time. They aren’t just stored.','Cells get most of their fuel from glucose.','No glowing needed. Proteins do jobs like carrying and building.']},
+dna:{q:'What does DNA contain?',o:['Energy for the cell','Instructions for building proteins and running the cell','Food for the ribosomes','Waste the cell must remove'],a:1,e:['Energy comes from ATP. DNA holds information.','Yes! Each gene in DNA holds the instructions for one protein.','Ribosomes use amino acids, not DNA, as building blocks.','DNA is precious. The cell protects it inside the nucleus.']},
+mrna:{q:'Why does a copy of a gene (mRNA) leave the nucleus?',o:['So the ribosomes can read it and build a protein','So it can be recycled','To make ATP','To repair the membrane'],a:0,e:['Correct! The DNA stays safe in the nucleus and the mRNA copy carries the instructions out to the ribosomes.','The copy is needed, not waste.','ATP is made in mitochondria.','The mRNA carries instructions for proteins.']},
+recycle:{q:'What happens to the useful pieces after a lysosome breaks something down?',o:['They are thrown away','They are reused to build new parts','They turn into DNA','They become oxygen'],a:1,e:['Cells are great recyclers. Useful pieces are kept.','Yes! Amino acids and other pieces are reused, just like you collected recycled amino acids.','DNA is not made from waste in this way.','Oxygen comes in from outside the cell.']},
+exo:{q:'How do packaged proteins leave the cell?',o:['They squeeze through the nucleus','A vesicle joins the cell membrane and releases them','The lysosome pushes them out','They dissolve into the cytoplasm'],a:1,e:['The nucleus isn’t a doorway to the outside.','Correct! This is called exocytosis. The vesicle’s membrane merges with the cell membrane.','Lysosomes break things down. They don’t ship them.','They need a vesicle to cross the membrane.']},
+which:{q:'The cell is full of broken, worn-out parts. Which organelle helps most?',o:['Golgi apparatus','Lysosome','Nucleus','Vacuole'],a:1,e:['The Golgi packages new proteins.','Yes! Lysosomes digest worn-out parts so the pieces can be reused.','The nucleus holds the instructions.','Vacuoles store things, but lysosomes break them down.']},
+f1:{q:'Your rover needs energy. Where do you take glucose and oxygen?',o:['Golgi apparatus','Mitochondrion','Lysosome','Nucleus'],a:1,e:['The Golgi packages proteins.','Correct! Mitochondria turn glucose and oxygen into ATP.','Lysosomes recycle waste.','The nucleus stores DNA.']},
+f2:{q:'Which organelle joins amino acids into proteins?',o:['Ribosome','Vacuole','Mitochondrion','Cell membrane'],a:0,e:['Yes! Ribosomes are the protein factories.','Vacuoles store things.','Mitochondria make ATP.','The membrane controls what goes in and out.']},
+f3:{q:'Where is most of the cell’s DNA kept?',o:['Cytoplasm','Lysosome','Nucleus','Golgi apparatus'],a:2,e:['The cytoplasm surrounds the nucleus.','Lysosomes hold digestive enzymes.','Correct! The nucleus is the control center.','The Golgi packages proteins.']},
+f4:{q:'A new protein must be packaged and shipped. Where does it go after the ER?',o:['Golgi apparatus','Mitochondrion','Nucleus','Lysosome'],a:0,e:['Yes! The Golgi is the packaging and shipping center.','Mitochondria make ATP.','The nucleus stores DNA.','Lysosomes break things down.']},
+f5:{q:'Which part decides what enters and leaves the cell?',o:['Nucleus','Cell membrane','Ribosome','Cytoplasm'],a:1,e:['The nucleus controls activities using DNA, but the membrane is the border.','Correct! The membrane is selectively permeable.','Ribosomes build proteins.','The cytoplasm is the fluid inside.']},
+f6:{q:'Which part does a plant cell have that an animal cell does not?',o:['Mitochondria','Nucleus','Chloroplasts','Ribosomes'],a:2,e:['Both plant and animal cells have mitochondria.','Both have a nucleus.','Yes! Chloroplasts use sunlight to make sugar by photosynthesis. Plant cells also have a cell wall and a large central vacuole.','Both have ribosomes.']}
+};
+
+const ORG={
+membrane:{name:'Cell membrane',fn:'The outer border of the cell. It controls what enters and leaves.',kid:'Think of it as a smart security gate. Protein channels let glucose in and waste out; tiny molecules like oxygen slip straight through; many other things are kept out.',lvl:1},
+cytoplasm:{name:'Cytoplasm',fn:'The jelly-like fluid that fills the cell. The organelles float in it.',kid:'It is mostly water mixed with salts and other molecules, and it is where many of the cell’s chemical reactions happen.',lvl:1},
+nucleus:{name:'Nucleus',fn:'The control center. It holds DNA, the instructions for the cell.',kid:'Like a library full of instruction manuals. Copies of instructions (mRNA) leave through pores in the nucleus so the ribosomes can use them.',lvl:4},
+mito:{name:'Mitochondrion',fn:'The energy station. It uses glucose and oxygen to make ATP.',kid:'ATP is a molecule that carries energy the cell can actually use, like a charged battery. Cells that work hard, like muscle cells, have lots of mitochondria.',lvl:2},
+ribo:{name:'Ribosomes',fn:'Protein factories. They join amino acids together to build proteins.',kid:'Ribosomes are some of the tiniest parts of the cell, so here they are shown much bigger. Some float free; others sit on the rough ER.',lvl:3},
+er:{name:'Endoplasmic reticulum',fn:'A folded network of membranes that makes and moves proteins and lipids.',kid:'Rough ER is dotted with ribosomes and helps make proteins. Smooth ER makes fats called lipids. Together they work like a road system.',lvl:6},
+golgi:{name:'Golgi apparatus',fn:'The packaging and shipping center for proteins.',kid:'It changes and sorts proteins, wraps them in tiny bubbles called vesicles and sends them where they are needed, like a post office.',lvl:6},
+lyso:{name:'Lysosome',fn:'The recycling center. Its enzymes break down waste and worn-out parts.',kid:'Lysosomes digest old parts and germs so the useful pieces can be reused.',lvl:5},
+vacuole:{name:'Vacuole',fn:'A storage sac for water, food and waste.',kid:'Animal cells have several small vacuoles. Plant cells have one large central vacuole that helps keep the plant firm.',lvl:7}
+};
+const SCAN_KEYS=['nucleus','mito','ribo','er','golgi','lyso','vacuole'];
+
+const LEVELS=[
+{t:'Welcome to the Cell',g:['Learn to drive your rover','Explore the cytoplasm','Find the cell membrane','Collect glucose']},
+{t:'Find the Powerhouse',g:['Discover mitochondria','Collect oxygen and glucose','Generate ATP','Recharge your rover']},
+{t:'Protein Factory',g:['Find ribosomes','Collect amino acids','Produce proteins']},
+{t:'The Control Center',g:['Enter the nucleus','Discover DNA','Carry instructions to the ribosomes']},
+{t:'Waste Management',g:['Find lysosomes','Clean up cellular waste','Recycle damaged parts']},
+{t:'Cellular Transport',g:['Explore the endoplasmic reticulum','Carry proteins to the Golgi apparatus','Ship them out of the cell']},
+{t:'Save the Cell',g:['Help several organelles at once','Manage energy and resources','Beat the 5-minute clock']},
+{t:'Cell Master Challenge',g:['Full-cell survival mission','Use every organelle','Final science challenge']}
+];
+
+const BADGES=[
+{id:'explorer',n:'Cell Explorer',d:'Complete Level 1',ic:'1'},
+{id:'spotter',n:'Organelle Spotter',d:'Scan all 7 organelles in the cell',ic:'7'},
+{id:'quick',n:'Sharp Scientist',d:'Answer every challenge in Level 1 right on the first try',ic:'A'},
+{id:'energy',n:'Energy Explorer',d:'Make your first ATP at a mitochondrion',ic:'E'},
+{id:'mito',n:'Mitochondria Master',d:'Earn 3 stars in Level 2',ic:'M'},
+{id:'protein',n:'Protein Engineer',d:'Build a protein at a ribosome',ic:'P'},
+{id:'dna',n:'DNA Detective',d:'Discover DNA in the nucleus',ic:'D'},
+{id:'recycler',n:'Recycling Hero',d:'Complete Level 5',ic:'R'},
+{id:'courier',n:'Golgi Courier',d:'Ship proteins out of the cell',ic:'G'},
+{id:'guardian',n:'Cell Guardian',d:'Save the cell in Level 7',ic:'S'},
+{id:'streak',n:'Daily Scientist',d:'Finish the daily challenge 3 days in a row',ic:'3'},
+{id:'plant',n:'Power Plant Operator',d:'Run the mitochondria power plant and answer its 3 questions',ic:'⚡'},
+{id:'champ',n:'Cell Biology Champion',d:'Complete the Cell Master Challenge',ic:'C'}
+];
+function giveBadge(id){if(save.badges.includes(id))return false;save.badges.push(id);store();const b=BADGES.find(x=>x.id===id);toast('Badge earned: '+b.n+'!',true);SFX.win();return true}
+
+/* ---------- UI screens ---------- */
+let mode='menu';
+const screens=['menu','levels','ach','learn'];
+function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id));if(id==='levels')renderLevels();if(id==='ach')renderAch();if(id==='learn')renderLearn();if(id==='menu')renderMenu()}
+function hideScreens(){screens.forEach(s=>$('#'+s).classList.remove('on'))}
+const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+const nextLevel=()=>{for(let n=1;n<=save.unlocked;n++)if(!save.stars[n])return n;return save.unlocked};
+function renderMenu(){
+  $('#bCont').style.display=save.xp>0?'':'none';
+  $('#contSub').textContent='Level '+nextLevel();
+  $('#lvSub').textContent=Object.keys(save.stars).length+' of 8 done';
+  $('#achSub').textContent=save.badges.length+' badges';
+  $('#dailySub').textContent=save.daily.last===today()?'Done today · streak '+save.daily.streak:'Ready! +50 XP';
+  setMuted(save.muted);
+}
+function renderLevels(){
+  $('#lvGrid').innerHTML=LEVELS.map((Lv,i)=>{const n=i+1,st=save.stars[n]||0,open=n<=save.unlocked;
+    const tag=open?(st?'<span class="tag go">Play again</span>':'<span class="tag go">Play</span>'):'<span class="tag">Finish Level '+(n-1)+' to unlock</span>';
+    return `<div class="card lv ${open?'play':'lock'}" ${open?`data-lv="${n}" tabindex="0" role="button"`:''}><div class="n">LEVEL ${n}</div><h3>${Lv.t}</h3><div class="stars">${starStr(st)}</div><ul>${Lv.g.map(x=>'<li>'+x+'</li>').join('')}</ul>${tag}</div>`}).join('');
+  $('#bTeach').style.display=save.unlocked>=8?'none':'';
+}
+function renderAch(){
+  const lv=Object.keys(save.stars).length, sc=save.asked?Math.round(100*save.firstTry/save.asked):0;
+  const totalStars=Object.values(save.stars).reduce((a,b)=>a+b,0);
+  $('#achStats').innerHTML=[[save.xp,'XP earned'],[totalStars+' / 24','Stars'],[lv+' / 8','Levels complete'],[save.asked?sc+'%':'–','Science knowledge score (right first time)'],[save.found.length+' / 7','Organelles scanned'],[save.daily.streak||0,'Daily challenge streak']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
+  $('#achOrg').innerHTML=SCAN_KEYS.map(k=>`<span class="chip ${save.found.includes(k)?'got':''}">${save.found.includes(k)?ORG[k].name:'???'}</span>`).join('');
+  $('#achBadges').innerHTML=BADGES.map(b=>{const g=save.badges.includes(b.id);return `<div class="card badge ${g?'got':''}"><div class="ic">${b.ic}</div><div><h3 style="font-size:18px">${b.n}</h3><p>${b.d}</p></div></div>`}).join('');
+}
+function renderLearn(){
+  $('#learnGrid').innerHTML=Object.keys(ORG).map(k=>{const o=ORG[k];return `<div class="card">${ART[k]}<div><h3>${o.name}</h3><p><b style="color:#eafcff">${o.fn}</b></p><p>${o.kid}</p></div></div>`}).join('')+
+   `<div class="card">${ART.resp}<div><h3>Cellular respiration</h3><p><b style="color:#eafcff">Glucose + Oxygen → Carbon dioxide + Water + ATP</b></p><p>Mitochondria release the energy stored in glucose and save it in ATP, the molecule cells spend to do work. The first step happens in the cytoplasm; mitochondria finish the job and make most of the ATP.</p></div></div>`+
+   `<div class="card">${ART.dna}<div><h3>DNA and genes</h3><p><b style="color:#eafcff">DNA is the cell’s instruction book, shaped like a twisted ladder.</b></p><p>A gene is the instruction for one protein. A copy (mRNA) carries it to the ribosomes, which join amino acids in the right order.</p></div></div>`;
+  $('#learnPlant').innerHTML=[
+   ['Both have','Cell membrane, cytoplasm, nucleus, mitochondria, ribosomes, endoplasmic reticulum and Golgi apparatus. Plant cells need ATP too, so they have mitochondria as well.'],
+   ['Only plant cells have','<b>A cell wall:</b> a stiff layer outside the membrane that gives support.<br><b>Chloroplasts:</b> they use sunlight, water and carbon dioxide to make sugar (glucose) by photosynthesis.<br><b>A large central vacuole:</b> stores water and keeps the plant firm.'],
+   ['Animal cells usually have','Small vacuoles, many lysosomes and no cell wall, so they can have many shapes. Animals get glucose from the food they eat instead of making it.']
+  ].map(([h,p])=>`<div class="card" style="display:block"><h3>${h}</h3><p>${p}</p></div>`).join('');
+}
+$$('[data-back]').forEach(b=>b.onclick=()=>show('menu'));
+$('#bLevels').onclick=()=>show('levels');
+$('#bAch').onclick=()=>show('ach');
+$('#bLearn').onclick=()=>show('learn');
+$('#bCont').onclick=()=>startLevel(nextLevel());
+$('#bDaily').onclick=()=>{audio();startDaily()};
+$('#bSound').onclick=()=>{audio();setMuted(!save.muted)};
+$('#muteB').onclick=()=>{audio();setMuted(!save.muted)};
+$('#bTeach').onclick=()=>{save.unlocked=8;store();renderLevels();toast('All 8 levels unlocked.')};
+$('#lvGrid').addEventListener('click',e=>{const c=e.target.closest('[data-lv]');if(c)startLevel(+c.dataset.lv)});
+$('#lvGrid').addEventListener('keydown',e=>{const c=e.target.closest('[data-lv]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();startLevel(+c.dataset.lv)}});
+addEventListener('pointerdown',audio,{once:true});
+
+/* ---------- modal ---------- */
+let modalReturn=null;
+function openModal(html,after){$('#mbox').innerHTML=html;$('#modal').classList.add('on');$('#modal').scrollTop=0;modalReturn=after||null;if(mode==='play')mode='modal';const f=$('#mbox button');if(f)f.focus({preventScroll:true})}
+function closeModal(){$('#modal').classList.remove('on');if(mode==='modal')mode='play';const fn=modalReturn;modalReturn=null;resetKeys();if(fn)fn()}
+function bindClose(){const b=$('#mbox [data-close]');if(b){b.onclick=closeModal;b.focus({preventScroll:true})}}
+function card({kick,title,body,art,btn='Continue',extra=''},after){
+  openModal(`<div class="kick">${kick||''}</div><h2>${title}</h2>${art?`<div class="art">${ART[art]||art}</div>`:''}${body}<div class="row"><button class="pri" data-close>${btn}</button>${extra}</div>`,after);
+  bindClose();
+}
+let dailyRun=null;
+function quiz(key,after){
+  const d=Q[key];let first=true;SFX.scan();
+  openModal(`<div class="kick">Science challenge</div><h2 style="font-size:clamp(22px,4.4vw,30px)">${d.q}</h2><div class="opts">${d.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b>${o}</button>`).join('')}</div><div id="fb"></div><div class="row" id="qrow"></div>`,null);
+  const opts=$$('#mbox .opt');
+  opts.forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;
+    if(i===d.a){
+      opts.forEach(x=>x.disabled=true);b.classList.add('yes');SFX.good();
+      const gain=first?30:10,ctx=dailyRun||L;save.asked++;if(first)save.firstTry++;
+      if(ctx){ctx.xp+=gain;ctx.qTotal++;if(first)ctx.qFirst++}
+      store();hudXP();
+      $('#fb').innerHTML=`<div class="fb good">${d.e[i]} <span style="color:#ffd23f">+${gain} XP</span></div>`;
+      $('#qrow').innerHTML='<button class="pri" data-close>Continue</button>';
+      modalReturn=after||null;bindClose();
+    }else{
+      first=false;b.classList.add('no');b.disabled=true;SFX.try();
+      $('#fb').innerHTML=`<div class="fb try">Not quite, and that’s how scientists learn! ${d.e[i]} Have another go.</div>`;
+    }
+  });
+}
+const chain=(keys,done)=>keys.length?quiz(keys[0],()=>chain(keys.slice(1),done)):done();
+$('#modal').addEventListener('keydown',e=>{const n='1234'.indexOf(e.key);if(n>=0){const b=$$('#mbox .opt')[n];if(b&&!b.disabled)b.click()}});
+
+/* ---------- daily challenge ---------- */
+function today(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dailyKeys(){let h=7;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const ks=Object.keys(Q),out=[];while(out.length<3){h=(h*1103515245+12345)>>>0;const k=ks[(h>>>8)%ks.length];if(!out.includes(k))out.push(k)}return out}
+function startDaily(){
+  const done=save.daily.last===today();
+  dailyRun={xp:0,qFirst:0,qTotal:0};
+  card({kick:'Daily challenge · '+new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}),title:'3 quick questions',art:'cytoplasm',body:`<p>A new set of cell questions every day. ${done?'You already finished today’s set, so this is practice. Come back tomorrow for more XP!':'Finish them for <b>+50 XP</b> and keep your streak going.'}</p><p class="small">Current streak: ${save.daily.streak||0} day${save.daily.streak===1?'':'s'}</p>`,btn:'Start',extra:'<button class="sec" id="dNo">Not now</button>'},()=>chain(dailyKeys(),endDaily));
+  $('#dNo').onclick=()=>{modalReturn=null;dailyRun=null;closeModal()};
+}
+function endDaily(){
+  const r=dailyRun;dailyRun=null;let msg='';
+  if(save.daily.last!==today()){const y=new Date();y.setDate(y.getDate()-1);save.daily.streak=save.daily.last===today(y)?save.daily.streak+1:1;save.daily.last=today();const gain=50+r.xp;save.xp+=gain;store();msg=`<p style="text-align:center"><b style="color:#ffd23f;font-size:24px">+${gain} XP</b></p><p style="text-align:center">Streak: ${save.daily.streak} day${save.daily.streak>1?'s':''}</p>`;if(save.daily.streak>=3)giveBadge('streak')}
+  else msg='<p style="text-align:center">Practice round done. New questions arrive tomorrow!</p>';
+  SFX.win();
+  card({kick:'Daily challenge',title:r.qFirst===3?'Perfect score!':'Challenge complete',body:`<div class="bigstars">${starStr(r.qFirst)}</div>${msg}`,btn:'Back to menu'},()=>renderMenu());
+}
+
+/* ---------- toasts ---------- */
+function toast(t,gold){const d=document.createElement('div');d.className='toast'+(gold?' gold':'');d.textContent=t;$('#toasts').appendChild(d);setTimeout(()=>d.remove(),3400);while($('#toasts').children.length>3)$('#toasts').firstChild.remove()}
+
+/* ---------- 3D world ---------- */
+if(!window.THREE){$('#loading').textContent='The 3D engine could not load. Check the internet connection and reload.';throw new Error('three missing')}
+const V3=THREE.Vector3;
+const R=150;
+const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:devicePixelRatio<2,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+
+const scene=new THREE.Scene();
+const FOG=0x0d4258;
+scene.background=new THREE.Color(FOG);
+scene.fog=new THREE.FogExp2(FOG,0.0078);
+const camera=new THREE.PerspectiveCamera(62,1,0.5,700);
+scene.add(new THREE.HemisphereLight(0xc4f6ff,0x4a2060,1.05));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(40,90,30);scene.add(sun);
+
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const mat=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.3,metalness:.05},o||{}));
+const gloss=(c,o)=>{o=Object.assign({color:c,roughness:.22,metalness:.1,envMapIntensity:1.3},o||{});delete o.clearcoat;delete o.clearcoatRoughness;return new THREE.MeshStandardMaterial(o)};
+const ambientFx=[];
+/* soft studio-style reflections so organelles look glossy */
+{const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),sg=new THREE.SphereGeometry(10,32,16),pa=sg.attributes.position,c=new THREE.Color(),cols=[];
+ for(let i=0;i<pa.count;i++){const y=pa.getY(i)/10;c.setHSL(.53-y*.08,.75,.12+.22*Math.max(0,y));cols.push(c.r,c.g,c.b)}
+ sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+ [[0xffffff,[3,8,4],2.2,5],[0xff8fc8,[-7,3,-5],1.8,3],[0x6ff0ff,[6,-1,-6],1.6,3],[0xffd27a,[-3,-3,7],1.2,2]].forEach(([col,p,r,k])=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,8),new THREE.MeshBasicMaterial({color:new THREE.Color(col).multiplyScalar(k)}));m.position.set(...p);es.add(m)});
+ scene.environment=pm.fromScene(es,.02).texture;pm.dispose()}
+/* procedural textures */
+function noiseTex(w,h,base,spots,bump){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,w,h);
+ spots.forEach(([col,n,r0,r1,a])=>{g.fillStyle=col;for(let i=0;i<n;i++){const x=Math.random()*w,y=Math.random()*h,r=rnd(r0,r1);g.globalAlpha=a*Math.random();g.beginPath();g.arc(x,y,r,0,7);g.fill();if(x<r1){g.beginPath();g.arc(x+w,y,r,0,7);g.fill()}if(x>w-r1){g.beginPath();g.arc(x-w,y,r,0,7);g.fill()}}});
+ g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(!bump)t.encoding=THREE.sRGBEncoding;return t}
+function stripeTex(n,light,dark){const c=document.createElement('canvas');c.width=256;c.height=16;const g=c.getContext('2d');for(let i=0;i<n;i++){const gr=g.createLinearGradient(i*256/n,0,(i+1)*256/n,0);gr.addColorStop(0,dark);gr.addColorStop(.5,light);gr.addColorStop(1,dark);g.fillStyle=gr;g.fillRect(i*256/n,0,256/n,16)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const randUnit=()=>{const v=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1));return v.lengthSq()<1e-4?new V3(0,1,0):v.normalize()};
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
+const GLOW=glowTex();
+const glowSprite=(color,size,op)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:GLOW,color,transparent:true,opacity:op||.7,blending:THREE.AdditiveBlending,depthWrite:false}));s.scale.set(size,size,1);return s};
+
+const solids=[];   // {p,r,key}
+const scans=[];    // {key,p,r,label}
+function label(text,color){
+  const c=document.createElement('canvas');c.width=512;c.height=128;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,fog:false,sizeAttenuation:false}));
+  s.material.map.encoding=THREE.sRGBEncoding;s.scale.set(.2,.05,1);s.renderOrder=5;s.userData.draw=(t,col)=>{const g=c.getContext('2d');g.clearRect(0,0,512,128);g.font='600 54px Fredoka, Nunito, sans-serif';const w=Math.min(500,g.measureText(t).width+50);g.fillStyle='rgba(6,30,42,.82)';g.beginPath();g.roundRect?g.roundRect(256-w/2,22,w,84,40):g.rect(256-w/2,22,w,84);g.fill();g.strokeStyle=col;g.lineWidth=5;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,66);s.material.map.needsUpdate=true};
+  s.userData.draw(text,color);scene.add(s);return s;
+}
+function addScan(key,p,r,h){const lb=label('?','#ffd23f');lb.position.copy(p).add(new V3(0,h,0));scans.push({key,p:p.clone(),r,label:lb});}
+function setLabels(){scans.forEach(s=>{const f=save.found.includes(s.key);s.label.userData.draw(f?ORG[s.key].name:'?',f?'#38e1ff':'#ffd23f')})}
+
+/* membrane */
+const memMat=new THREE.MeshStandardMaterial({color:0xff9fb3,emissive:0x8a2c52,emissiveIntensity:.55,side:THREE.BackSide,transparent:true,opacity:.6,roughness:.85});
+const membrane=new THREE.Mesh(new THREE.SphereGeometry(R,64,40),memMat);scene.add(membrane);
+{const n=7000,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const v=randUnit().multiplyScalar(i%2?R-1.2:R-3.6);pos.set([v.x,v.y,v.z],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ membrane.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffd1dc,size:1.7,map:GLOW,transparent:true,depthWrite:false,opacity:.9})));}
+const channels=[];
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2,d=new V3(Math.sin(a),0,Math.cos(a));
+  const ch=new THREE.Mesh(new THREE.TorusGeometry(3.2,1.1,8,20),mat(0xff8a3d,{emissive:0xff6a00,emissiveIntensity:.7}));
+  ch.position.copy(d).multiplyScalar(R-2.5);ch.lookAt(0,0,0);scene.add(ch);channels.push(d)}
+
+/* cytoplasm particles + cytoskeleton */
+const drift=new THREE.Group();scene.add(drift);
+{const n=2600,pos=new Float32Array(n*3),col=new Float32Array(n*3),c=new THREE.Color();
+ for(let i=0;i<n;i++){const v=randUnit().multiplyScalar(Math.cbrt(Math.random())*(R-6));pos.set([v.x,v.y,v.z],i*3);c.setHSL(rnd(.45,.58),.9,rnd(.6,.85));col.set([c.r,c.g,c.b],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+ drift.add(new THREE.Points(g,new THREE.PointsMaterial({size:.9,map:GLOW,vertexColors:true,transparent:true,depthWrite:false,opacity:.8,blending:THREE.AdditiveBlending})));
+ const m=380,p2=new Float32Array(m*3);for(let i=0;i<m;i++){const v=randUnit().multiplyScalar(Math.cbrt(Math.random())*(R-10));p2.set([v.x,v.y,v.z],i*3)}
+ const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.BufferAttribute(p2,3));
+ drift.add(new THREE.Points(g2,new THREE.PointsMaterial({size:2.6,map:GLOW,color:0x7af0ff,transparent:true,depthWrite:false,opacity:.55,blending:THREE.AdditiveBlending})));
+ const fm=new THREE.MeshBasicMaterial({color:0x4fc8ff,transparent:true,opacity:.28,depthWrite:false});
+ for(let i=0;i<34;i++){const a=randUnit().multiplyScalar(R-6),b=randUnit().multiplyScalar(R-6);a.y*=.5;b.y*=.5;const m=a.clone().add(b).multiplyScalar(.5).add(randUnit().multiplyScalar(28));
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,m,b]),40,i%3?.22:.4,5),fm))}
+ const m3=900,p3=new Float32Array(m3*3);for(let i=0;i<m3;i++){const v=randUnit().multiplyScalar(Math.cbrt(Math.random())*(R-8));p3.set([v.x,v.y*.7,v.z],i*3)}
+ const g3=new THREE.BufferGeometry();g3.setAttribute('position',new THREE.BufferAttribute(p3,3));
+ drift.add(new THREE.Points(g3,new THREE.PointsMaterial({size:.7,map:GLOW,color:0xffb8e0,transparent:true,depthWrite:false,opacity:.85,blending:THREE.AdditiveBlending})));}
+
+/* nucleus, with DNA helix and pore gate */
+const NUC=new V3(0,3,-15),GATE=new V3(0,0,9),GOLGI=new V3(64,2,-58);
+const NUC_TEX=noiseTex(512,256,'#8f86f0',[['#5a46d6',260,6,26,.5],['#c4b8ff',220,3,14,.55],['#3b2aa8',120,2,6,.6],['#e7e0ff',160,1,3,.7]]);
+const NUC_BUMP=noiseTex(512,256,'#808080',[['#000',300,4,18,.35],['#fff',300,2,10,.4]],true);
+const nucMat=gloss(0xffffff,{map:NUC_TEX,bumpMap:NUC_BUMP,bumpScale:.9,emissive:0x3a2bb0,emissiveIntensity:.35,transparent:true,opacity:.7,roughness:.4});
+const chromatin=new THREE.Group(),helix=new THREE.Group(),gateG=new THREE.Group();
+const GENES=[];let nucPores=null;
+{const g=new THREE.Group();g.position.copy(NUC);
+ g.add(new THREE.Mesh(new THREE.SphereGeometry(24,48,32),nucMat));
+ const nl=new THREE.Mesh(new THREE.SphereGeometry(6,24,16),mat(0x2e1f8f,{emissive:0x5b2bd6,emissiveIntensity:.7}));nl.position.set(-9,9,-9);g.add(nl);
+ const pores=nucPores=new THREE.InstancedMesh(new THREE.TorusGeometry(1.1,.38,6,12),mat(0xd9ceff,{emissive:0x8d6cff,emissiveIntensity:.8}),110),d=new THREE.Object3D();
+ for(let i=0;i<110;i++){const v=randUnit();d.position.copy(v).multiplyScalar(24.1);d.lookAt(v.multiplyScalar(40));d.updateMatrix();pores.setMatrixAt(i,d.matrix)}g.add(pores);
+ const cm=mat(0xff7ad9,{emissive:0xd02a9a,emissiveIntensity:.8});
+ for(let k=0;k<6;k++){const pts=[];for(let i=0;i<9;i++){const v=randUnit().multiplyScalar(rnd(6,18));v.y=Math.abs(v.y)+5;pts.push(v)}chromatin.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),70,.5,6),cm))}
+ g.add(chromatin);
+ // DNA double helix (zoomed-in stretch)
+ const N=64,sg=new THREE.SphereGeometry(.55,8,6),bm=mat(0xc9b8ff,{emissive:0x7d5cff,emissiveIntensity:.8});
+ const beads=new THREE.InstancedMesh(sg,bm,N*2),rungs=[];
+ for(let i=0;i<N;i++){const x=-13+26*i/(N-1),a=i*.42;
+  d.position.set(x,Math.cos(a)*2.4,Math.sin(a)*2.4);d.scale.setScalar(1);d.updateMatrix();beads.setMatrixAt(i*2,d.matrix);
+  d.position.set(x,-Math.cos(a)*2.4,-Math.sin(a)*2.4);d.updateMatrix();beads.setMatrixAt(i*2+1,d.matrix);
+  if(i%2===0)rungs.push([x,a])}
+ helix.add(beads);
+ const rc=[0xffd23f,0x38e1ff,0xff6fa8,0x5df2a2];
+ rungs.forEach(([x,a],j)=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,4.8,5),mat(rc[j%4],{emissive:rc[j%4],emissiveIntensity:.5}));r.position.set(x,0,0);r.rotation.x=a+Math.PI/2;helix.add(r)});
+ helix.position.set(0,-2,4);g.add(helix);
+ const halo=glowSprite(0x8d6cff,78,.22);g.add(halo);
+ const nl2=glowSprite(0xc04dff,22,.5);nl2.position.copy(nl.position);g.add(nl2);
+ scene.add(g);solids.push({p:NUC,r:25.5,key:'nucleus'});addScan('nucleus',NUC,30,30);
+ [-8,0,8].forEach(x=>GENES.push(new V3(NUC.x+x,1,NUC.z+4)));
+ // pore gate
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.6,10,32),mat(0x7af0ff,{emissive:0x38e1ff,emissiveIntensity:1}));gateG.add(ring);gateG.add(glowSprite(0x7af0ff,12,.45));
+ gateG.position.copy(GATE).add(new V3(0,1,1));gateG.visible=false;scene.add(gateG);}
+
+/* endoplasmic reticulum */
+let ER_DOCK=null;
+{const ER_RIB=stripeTex(8,'#ffffff','#404040');ER_RIB.repeat.set(14,1);const erMat=gloss(0x5cc0ff,{emissive:0x1b6fc4,emissiveIntensity:.4,transparent:true,opacity:.78,side:THREE.DoubleSide,bumpMap:ER_RIB,bumpScale:1.2}),pts=[],mids=[];
+ const starts=[.6,1.1,.3,2.2,.9,1.6,2.6];
+ for(let i=0;i<7;i++){const grp=new THREE.Group();grp.position.copy(NUC).add(new V3(0,rnd(-3,5),0));grp.rotation.y=starts[i];
+  const rad=31+i*2.8,arc=Math.PI*rnd(.55,.85);
+  const m=new THREE.Mesh(new THREE.TorusGeometry(rad,.8,6,60,arc),erMat);m.rotation.x=Math.PI/2;m.scale.z=4.5;grp.add(m);scene.add(grp);grp.updateMatrixWorld(true);
+  for(let j=0;j<26;j++){const a=arc*j/25,v=new V3(rad*Math.cos(a),rad*Math.sin(a),(j%2?1:-1)*3.4);v.applyMatrix4(m.matrixWorld);pts.push(v)}
+  mids.push(new V3(rad*Math.cos(arc/2),rad*Math.sin(arc/2),0).applyMatrix4(m.matrixWorld))}
+ ER_DOCK=mids.reduce((a,b)=>a.distanceTo(GOLGI)<b.distanceTo(GOLGI)?a:b).clone();ER_DOCK.y=0;
+ addScan('er',ER_DOCK,9,12);
+ const dock=new THREE.Mesh(new THREE.TorusGeometry(3,.4,8,28),mat(0x7af0ff,{emissive:0x38a6ff,emissiveIntensity:1}));dock.position.copy(ER_DOCK).setY(-1.5);dock.rotation.x=Math.PI/2;scene.add(dock);
+ const rb=new THREE.InstancedMesh(new THREE.SphereGeometry(.55,8,6),mat(0x3fd1a0,{emissive:0x1f9c74,emissiveIntensity:.8}),pts.length),d=new THREE.Object3D();
+ pts.forEach((p,i)=>{d.position.copy(p);d.updateMatrix();rb.setMatrixAt(i,d.matrix)});scene.add(rb);}
+
+/* free ribosomes + a big ribosome cluster */
+const RIBO=new V3(-48,1,44);
+{const n=200,rb=new THREE.InstancedMesh(new THREE.SphereGeometry(.6,8,6),mat(0x3fd1a0,{emissive:0x1f9c74,emissiveIntensity:.8}),n),d=new THREE.Object3D();
+ for(let i=0;i<n;i++){d.position.copy(randUnit().multiplyScalar(rnd(35,R-15)));d.position.y=Math.sign(d.position.y||1)*Math.max(5,Math.abs(d.position.y*.6));d.updateMatrix();rb.setMatrixAt(i,d.matrix)}scene.add(rb);
+ const big=mat(0x3fd1a0,{emissive:0x1f9c74,emissiveIntensity:.7}),sm=mat(0x25a77b,{emissive:0x0f7a56,emissiveIntensity:.7});
+ for(let i=0;i<14;i++){const g=new THREE.Group();g.position.copy(RIBO).add(new V3(rnd(-5,5),rnd(-3,4),rnd(-5,5)));g.rotation.set(rnd(0,6),rnd(0,6),0);
+  const a=new THREE.Mesh(new THREE.SphereGeometry(1.15,14,10),big);a.scale.set(1.3,.9,1);g.add(a);const b=new THREE.Mesh(new THREE.SphereGeometry(.85,12,8),sm);b.position.y=-1;b.scale.set(1.2,.8,1);g.add(b);scene.add(g)}
+ addScan('ribo',RIBO,7,10);}
+
+/* mitochondria */
+const MITO=[[72,1,35],[-84,2,-18],[-64,-1,82],[98,3,-46],[-30,2,-86],[42,-2,100]].map(a=>new V3(...a));
+const mitoMeshes=[];
+{const HL=4.6,RR=4.3,X=HL+RR,prof=x=>{const q=Math.abs(x);return q<=HL?RR:Math.sqrt(Math.max(0,RR*RR-(q-HL)*(q-HL)))};
+ // half shell (open on top), built as a grid over length u and angle v
+ function shell(k,flip){const NU=40,NV=18,pos=[],idx=[];
+  for(let i=0;i<=NU;i++){const x=-X*Math.cos(Math.PI*i/NU),r=prof(x)*k;for(let j=0;j<=NV;j++){const th=Math.PI*j/NV;pos.push(x,-Math.sin(th)*r,Math.cos(th)*r)}}
+  for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const a=i*(NV+1)+j,b=a+NV+1;if(flip)idx.push(a,a+1,b,b,a+1,b+1);else idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+ const outerG=shell(1,false),innerG=shell(.86,true);
+ const rimPts=[];for(let i=0;i<=40;i++){const x=-X*Math.cos(Math.PI*i/40);rimPts.push(new V3(x,0,prof(x)*.93))}for(let i=39;i>0;i--){const x=-X*Math.cos(Math.PI*i/40);rimPts.push(new V3(x,0,-prof(x)*.93))}
+ const rimG=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts,true),120,.32,8,true);
+ // cristae: folded shelves that reach in from alternating sides
+ const crG=[];for(let i=0;i<9;i++){const x=-X*.78+i*(X*1.56/8),rho=prof(x)*.84,cut=rho*.38,top=.55,sh=new THREE.Shape(),f=i%2?1:-1;
+  sh.moveTo(-rho,top);for(let k=1;k<=6;k++){const z=-rho+(cut+rho)*k/6;sh.lineTo(z,top+(k%2?.45:0))}
+  const yb=-Math.sqrt(Math.max(0,rho*rho-cut*cut));sh.lineTo(cut,yb);
+  const a0=Math.atan2(yb,cut);for(let k=1;k<=12;k++){const an=a0+(-Math.PI-a0)*k/12;sh.lineTo(rho*Math.cos(an),rho*Math.sin(an))}
+  const g=new THREE.ExtrudeGeometry(sh,{depth:.34,bevelEnabled:true,bevelThickness:.16,bevelSize:.14,bevelSegments:2,curveSegments:4});g.translate(0,0,-.17);
+  g.rotateY(Math.PI/2);if(f<0)g.scale(1,1,-1);g.translate(x,0,0);crG.push(g)}
+ const om=gloss(0xff6a10,{emissive:0x7a2000,emissiveIntensity:.35,envMapIntensity:.7,side:THREE.DoubleSide}),im=gloss(0xc2185b,{emissive:0x7a0a3a,emissiveIntensity:.5,side:THREE.DoubleSide,roughness:.45}),
+  rm=gloss(0xff9a3a,{emissive:0xa84a00,emissiveIntensity:.4,envMapIntensity:.8}),cm=gloss(0xff5f45,{emissive:0xd0283a,emissiveIntensity:.3,roughness:.35,envMapIntensity:.6,side:THREE.DoubleSide});
+ const SP=70;
+ MITO.forEach((p,i)=>{const g=new THREE.Group();g.position.copy(p);g.rotation.y=i*1.3;
+  g.add(new THREE.Mesh(outerG,om));g.add(new THREE.Mesh(innerG,im));g.add(new THREE.Mesh(rimG,rm));crG.forEach(cg=>g.add(new THREE.Mesh(cg,cm)));
+  const sp=new Float32Array(SP*3),sv=[];for(let k=0;k<SP;k++){sp.set([rnd(-X*.8,X*.8),rnd(-2,5),rnd(-2.6,2.6)],k*3);sv.push(rnd(.8,2.2))}
+  const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  g.add(new THREE.Points(sg,new THREE.PointsMaterial({size:.55,map:GLOW,color:0xffd0ec,transparent:true,depthWrite:false,opacity:.95,blending:THREE.AdditiveBlending})));
+  ambientFx.push(dt=>{for(let k=0;k<SP;k++){let y=sp[k*3+1]+sv[k]*dt;if(y>7)y=-1.5;sp[k*3+1]=y}sg.attributes.position.needsUpdate=true});
+  const halo=glowSprite(0xff7a3d,20,.18);halo.position.y=-1;g.add(halo);
+  const gl=glowSprite(0xff9f1c,22,0);g.add(gl);g.userData.glow=gl;
+  scene.add(g);mitoMeshes.push(g);solids.push({p,r:7.8});addScan('mito',p,8.5,9)});}
+
+/* golgi */
+{const g=new THREE.Group();g.position.copy(GOLGI);g.rotation.y=-.6;
+ const gm=gloss(0xffc94a,{emissive:0xc98a00,emissiveIntensity:.45});
+ for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(8-i*.35,1.05,8,40,Math.PI*.75),gm);m.rotation.x=Math.PI/2;m.rotation.z=Math.PI*.12;m.scale.z=.55;m.position.y=-5+i*2.1;g.add(m)}
+ const vm=gloss(0xffe58a,{emissive:0xd9a400,emissiveIntensity:.5});
+ for(let i=0;i<10;i++){const v=new THREE.Mesh(new THREE.SphereGeometry(rnd(.8,1.3),12,8),vm);v.position.set(rnd(4,11),rnd(-6,6),rnd(-6,6));g.add(v)}
+ scene.add(g);solids.push({p:GOLGI,r:9.5});addScan('golgi',GOLGI,10,11);}
+
+/* lysosomes */
+const LYSO=[[26,1,58],[-56,0,8],[84,2,-6],[-14,-1,-122],[112,0,-80]].map(a=>new V3(...a));
+{const lm=gloss(0xff4fa8,{emissive:0xb0136a,emissiveIntensity:.45,transparent:true,opacity:.82}),em=mat(0xfff0f7,{emissive:0xff9ccf,emissiveIntensity:.8});
+ LYSO.forEach(p=>{const g=new THREE.Group();g.position.copy(p);g.add(new THREE.Mesh(new THREE.SphereGeometry(3.2,20,14),lm));
+  for(let i=0;i<6;i++){const e=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),em);e.position.copy(randUnit().multiplyScalar(1.8));g.add(e)}
+  scene.add(g);solids.push({p,r:3.8});addScan('lyso',p,4.5,6)});}
+
+/* vacuoles */
+const VAC=[[104,0,24],[-44,1,-112],[-112,-2,64]].map(a=>new V3(...a));
+{const vm=gloss(0x9fe8ff,{emissive:0x3aa6c4,emissiveIntensity:.3,transparent:true,opacity:.34,roughness:.05});
+ VAC.forEach((p,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(6+i,28,20),vm);m.position.copy(p);scene.add(m);solids.push({p,r:7.2+i});addScan('vacuole',p,7+i,10)});}
+
+/* ---------- rover ---------- */
+const rover=new THREE.Group();scene.add(rover);
+{const body=new THREE.Mesh(new THREE.SphereGeometry(1.6,24,16),mat(0xf2fbff,{roughness:.25,metalness:.3}));body.scale.set(1.25,.7,1.8);rover.add(body);
+ const dome=new THREE.Mesh(new THREE.SphereGeometry(1,20,14,0,Math.PI*2,0,Math.PI/2),mat(0x38e1ff,{emissive:0x0aa3c2,emissiveIntensity:.6,transparent:true,opacity:.8,roughness:.1}));dome.position.set(0,.65,.4);dome.scale.set(1,.9,1.3);rover.add(dome);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,.22,8,32),mat(0xffd23f,{emissive:0xffb000,emissiveIntensity:1}));ring.rotation.x=Math.PI/2;ring.position.y=-.2;rover.add(ring);rover.userData.ring=ring;
+ const thr=new THREE.SpriteMaterial({map:GLOW,color:0x38e1ff,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
+ [-.9,.9].forEach(x=>{const s=new THREE.Sprite(thr);s.position.set(x,0,-2.9);s.scale.set(1.6,1.6,1);rover.add(s)});rover.userData.thr=thr;
+ const lamp=glowSprite(0xfff3b0,1.4,1);lamp.position.set(0,.1,2.9);rover.add(lamp);
+ const pl=new THREE.PointLight(0x9ff3ff,1.2,26);pl.position.set(0,3,2);rover.add(pl);}
+const arrow=new THREE.Mesh(new THREE.ConeGeometry(.9,2.4,12),mat(0xffd23f,{emissive:0xffb000,emissiveIntensity:1}));arrow.rotation.x=Math.PI/2;
+const arrowG=new THREE.Group();arrowG.add(arrow);scene.add(arrowG);
+// cargo orbiting the rover
+const orbit=[];
+{const geos={waste:new THREE.DodecahedronGeometry(.55),cargo:new THREE.IcosahedronGeometry(.55,1),pkg:new THREE.SphereGeometry(.6,12,8),mrna:new THREE.TorusKnotGeometry(.45,.12,40,6)};
+ const mats={waste:mat(0x9a7b5a,{flatShading:true}),cargo:mat(0x38e1ff,{emissive:0x1597c2,emissiveIntensity:.8}),pkg:mat(0xffe58a,{emissive:0xd9a400,emissiveIntensity:.8,transparent:true,opacity:.85}),mrna:mat(0xff7ad9,{emissive:0xd02a9a,emissiveIntensity:1})};
+ for(const k in geos)for(let i=0;i<(k==='mrna'?1:3);i++){const m=new THREE.Mesh(geos[k],mats[k]);m.visible=false;scene.add(m);orbit.push({k,i,m})}}
+
+/* ---------- collectable items ---------- */
+const ITEM={
+ glucose:{geo:new THREE.TorusGeometry(1.15,.32,6,6),mat:mat(0xffd23f,{emissive:0xffa600,emissiveIntensity:.9}),c:0xffd23f,from:'channel'},
+ oxygen:{c:0xff6b81,from:'membrane'},
+ amino:{geo:new THREE.IcosahedronGeometry(.85,0),c:0x5df2a2,from:'random'},
+ waste:{geo:new THREE.DodecahedronGeometry(1.2),mat:mat(0x9a7b5a,{flatShading:true,roughness:.9}),c:0xb08968,from:'random'}
+};
+const AMINO_C=[0xffd23f,0xff6fa8,0x38e1ff,0x9d8cff].map(c=>mat(c,{emissive:c,emissiveIntensity:.6,flatShading:true}));
+const oxyMat=mat(0xff5d73,{emissive:0xd6243f,emissiveIntensity:.7}),oxyGeo=new THREE.SphereGeometry(.75,14,10);
+const items=[];
+const TAG_TXT={glucose:['Glucose (a sugar)','#ffd23f'],oxygen:['Oxygen','#ff6b81'],amino:['Amino acid','#5df2a2'],waste:['Waste','#d0b08a']},TAG_MAT={};
+function tagMat(type){if(TAG_MAT[type])return TAG_MAT[type];const [t,col]=TAG_TXT[type];const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='700 52px Fredoka, Nunito, sans-serif';const w=Math.min(500,g.measureText(t).width+50);
+ g.fillStyle='rgba(6,30,42,.85)';g.beginPath();g.roundRect?g.roundRect(256-w/2,20,w,88,40):g.rect(256-w/2,20,w,88);g.fill();g.strokeStyle=col;g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,65);
+ return TAG_MAT[type]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,sizeAttenuation:false})}
+function makeItemMesh(type){
+  let m;
+  if(type==='oxygen'){m=new THREE.Group();const a=new THREE.Mesh(oxyGeo,oxyMat),b=new THREE.Mesh(oxyGeo,oxyMat);a.position.x=-.55;b.position.x=.55;m.add(a,b)}
+  else if(type==='amino')m=new THREE.Mesh(ITEM.amino.geo,AMINO_C[Math.floor(Math.random()*4)]);
+  else{m=new THREE.Mesh(ITEM[type].geo,ITEM[type].mat);if(type==='waste')m.scale.set(rnd(.8,1.3),rnd(.6,1),rnd(.8,1.4))}
+  m.add(glowSprite(ITEM[type].c,type==='waste'?3.5:5,type==='waste'?.35:.6));
+  const tg=new THREE.Sprite(tagMat(type));tg.scale.set(.15,.0375,1);tg.position.y=2.1;tg.renderOrder=5;tg.visible=false;m.add(tg);m.userData.tag=tg;return m;
+}
+function spawnItem(type,fresh){
+  const from=ITEM[type].from;let p,v=new V3(),tr;
+  if(fresh&&from!=='random'){const d=from==='channel'?channels[Math.floor(Math.random()*channels.length)].clone():(()=>{const a=rnd(0,Math.PI*2);return new V3(Math.sin(a),0,Math.cos(a))})();
+    p=d.clone().multiplyScalar(R-4);v=d.clone().multiplyScalar(-rnd(5,8)).add(new V3(d.z,0,-d.x).multiplyScalar(rnd(-1.5,1.5)));tr=rnd(45,R-25)}
+  else{let tries=0;do{const a=rnd(0,Math.PI*2),r=rnd(30,R-18);p=new V3(Math.sin(a)*r,0,Math.cos(a)*r);tries++}while(tries<20&&solids.some(s=>Math.hypot(p.x-s.p.x,p.z-s.p.z)<s.r+3));tr=Math.hypot(p.x,p.z)}
+  const m=makeItemMesh(type);m.position.copy(p);scene.add(m);items.push({type,m,v,tr,ph:rnd(0,6)});
+}
+function clearItems(){items.forEach(g=>scene.remove(g.m));items.length=0}
+
+/* markers: beacons, genes, transport-lane rings */
+let markers=[];
+function clearMarkers(){markers.forEach(m=>scene.remove(m.g));markers=[]}
+function addMarker(kind,pos,hit,face){
+  const g=new THREE.Group();g.position.copy(pos);let r=5.5;
+  if(kind==='beacon'){const col=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,60,20,1,true),new THREE.MeshBasicMaterial({color:0x5df2a2,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));g.add(col);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,.3,8,32),mat(0x5df2a2,{emissive:0x22d47a,emissiveIntensity:1}));ring.rotation.x=Math.PI/2;g.add(ring);g.userData.spin=ring;
+    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,1),mat(0xc9ffe3,{emissive:0x5df2a2,emissiveIntensity:1}));orb.position.y=1;g.add(orb);g.userData.bob=orb}
+  else if(kind==='gene'){const ring=new THREE.Mesh(new THREE.TorusGeometry(3.4,.35,8,28),mat(0xfff27a,{emissive:0xffd23f,emissiveIntensity:1.2}));ring.rotation.y=Math.PI/2;g.add(ring);g.add(glowSprite(0xffd23f,9,.6));g.userData.spin=ring;r=4.5}
+  else if(kind==='ring'){const ring=new THREE.Mesh(new THREE.TorusGeometry(4.6,.45,10,36),mat(0x7af0ff,{emissive:0x38e1ff,emissiveIntensity:1.1}));g.add(ring);if(face)g.lookAt(face);g.userData.pulse=ring;r=5.2}
+  scene.add(g);const mk={kind,g,pos:pos.clone(),r,hit,got:false};markers.push(mk);return mk;
+}
+const nextMarker=()=>{let best=null,bd=1e9;for(const m of markers){if(m.got)continue;if(m.kind==='ring')return m.pos;const d=m.pos.distanceTo(car.pos);if(d<bd){bd=d;best=m.pos}}return best};
+
+/* effects */
+const fx=[];
+function burst(p,color){const n=26,pos=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){pos.set([p.x,p.y,p.z],i*3);vel.push(randUnit().multiplyScalar(rnd(4,12)))}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size:1.4,map:GLOW,color,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(pts);
+  fx.push({dur:.8,t:0,upd:k=>{const a=g.attributes.position;for(let j=0;j<n;j++){a.array[j*3]+=vel[j].x*.016;a.array[j*3+1]+=vel[j].y*.016;a.array[j*3+2]+=vel[j].z*.016}a.needsUpdate=true;pts.material.opacity=1-k},end:()=>{scene.remove(pts);g.dispose()}})}
+function atpFx(from,pairs){
+  const mm=mitoMeshes[MITO.findIndex(p=>p.equals(from))];
+  if(mm)fx.push({dur:2.2,t:0,upd:k=>{mm.userData.glow.material.opacity=Math.sin(k*Math.PI)*.9},end:()=>{mm.userData.glow.material.opacity=0}});
+  for(let i=0;i<8*pairs&&i<32;i++){const s=glowSprite(0x5df2a2,2.2,1);scene.add(s);const off=randUnit().multiplyScalar(3),delay=i*.05;
+    fx.push({dur:1.3+delay,t:0,upd:k=>{const u=Math.max(0,(k*(1.3+delay)-delay)/1.3);const p=from.clone().add(off).lerp(rover.position,u);p.y+=Math.sin(u*Math.PI)*6;s.position.copy(p);s.material.opacity=u>0?1:0},end:()=>scene.remove(s)})}
+  for(let i=0;i<6;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(rnd(.5,.9),10,8),new THREE.MeshStandardMaterial({color:i%2?0xd6e4ea:0x7af0ff,transparent:true,opacity:.7}));b.position.copy(from);scene.add(b);const dir=randUnit();dir.y=Math.abs(dir.y);
+    fx.push({dur:4,t:0,upd:k=>{b.position.copy(from).addScaledVector(dir,k*14);b.material.opacity=.7*(1-k)},end:()=>scene.remove(b)})}
+}
+
+/* ---------- input ---------- */
+const keys={};let joy={x:0,y:0},boostHeld=false,actPressed=false;
+const resetKeys=()=>{for(const k in keys)keys[k]=false;boostHeld=false};
+addEventListener('keydown',e=>{
+  if($('#modal').classList.contains('on')){if(e.key==='Enter'){const b=$('#mbox [data-close]');if(b){e.preventDefault();b.click()}}return}
+  if(mode==='play'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  keys[e.code]=true;
+  if(mode==='play'&&e.code==='KeyE')actPressed=true;
+  if(mode==='play'&&(e.code==='Escape'||e.code==='KeyP'))togglePause();
+  if(e.code==='KeyM')setMuted(!save.muted);
+});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',resetKeys);
+
+const cam={yaw:0,pitch:.34,dist:15};let drag=null;
+const cv=$('#c');
+cv.addEventListener('pointerdown',e=>{if(mode!=='play')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);if(e.pointerType==='touch')showTouch()});
+cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;cam.yaw-=(e.clientX-drag.x)*.006;cam.pitch=Math.min(1.25,Math.max(.06,cam.pitch+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY});
+const endDrag=e=>{if(drag&&drag.id===e.pointerId)drag=null};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('wheel',e=>{if(mode!=='play')return;cam.dist=Math.min(28,Math.max(8,cam.dist+e.deltaY*.01))},{passive:true});
+function showTouch(){$('#touch').classList.add('on')}
+if(matchMedia('(pointer:coarse)').matches)showTouch();
+{const st=$('#stick'),kn=$('#knob');let id=null;
+ const set=e=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),max=r.width/2-10;if(m>max){dx*=max/m;dy*=max/m}joy.x=dx/max;joy.y=-dy/max;kn.style.transform=`translate(${dx}px,${dy}px)`};
+ st.addEventListener('pointerdown',e=>{id=e.pointerId;st.setPointerCapture(id);set(e)});
+ st.addEventListener('pointermove',e=>{if(e.pointerId===id)set(e)});
+ const end=e=>{if(e.pointerId!==id)return;id=null;joy.x=joy.y=0;kn.style.transform=''};
+ st.addEventListener('pointerup',end);st.addEventListener('pointercancel',end);
+ const bb=$('#bBoost');bb.addEventListener('pointerdown',e=>{boostHeld=true;bb.setPointerCapture(e.pointerId)});['pointerup','pointercancel'].forEach(t=>bb.addEventListener(t,()=>boostHeld=false));
+ $('#bScan').addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play')actPressed=true});}
+$('#prompt').addEventListener('click',()=>{if(mode==='play')actPressed=true});
+
+/* ---------- pause ---------- */
+function togglePause(){
+  if(mode!=='play')return;
+  mode='paused';resetKeys();
+  openModal(`<div class="kick">Paused</div><h2>Take a breather</h2><p class="small">Level ${L.n}: ${LEVELS[L.n-1].t}</p><div class="row"><button class="pri" id="pRes">Resume</button><button class="sec" id="pRestart">Restart level</button><button class="sec" id="pSound">Sound: ${save.muted?'off':'on'}</button><button class="sec" id="pMenu">Main menu</button></div><p class="small" style="margin-top:14px">Controls: <kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> boost, drag the mouse to look around, scroll to zoom, <kbd>E</kbd> scan or use, <kbd>M</kbd> sound, <kbd>Esc</kbd> pause.</p>`,null);
+  const resume=()=>{$('#modal').classList.remove('on');mode='play';resetKeys()};
+  $('#pRes').onclick=resume;
+  $('#pRestart').onclick=()=>{$('#modal').classList.remove('on');startLevel(L.n)};
+  $('#pSound').onclick=()=>{setMuted(!save.muted);$('#pSound').textContent='Sound: '+(save.muted?'off':'on')};
+  $('#pMenu').onclick=()=>{$('#modal').classList.remove('on');toMenu()};
+}
+$('#pauseB').onclick=()=>togglePause();
+$('#modal').addEventListener('keydown',e=>{if(mode==='paused'&&(e.code==='Escape'||e.code==='KeyP')){e.preventDefault();$('#pRes').click()}});
+
+/* ---------- game state ---------- */
+let L=null;
+const car={pos:new V3(),h:Math.PI,speed:0,energy:100};
+const CAPS={glucose:8,oxygen:8,amino:15,waste:3};
+const T={
+  scan:k=>{let b=null,bd=1e9;for(const s of scans)if(s.key===k){const d=s.p.distanceTo(car.pos);if(d<bd){bd=d;b=s.p}}return b},
+  item:t=>{let b=null,bd=1e9;for(const g of items)if(g.type===t){const d=g.m.position.distanceTo(car.pos);if(d<bd){bd=d;b=g.m.position}}return b},
+  edge:()=>Math.hypot(car.pos.x,car.pos.z)>R-22?null:new V3(car.pos.x,0,car.pos.z).setLength(R)
+};
+const allFirst=()=>L.qFirst===L.qTotal;
+function needFuel(){if(L.inv.glucose>0&&L.inv.oxygen>0)return T.scan('mito');return L.inv.oxygen<=L.inv.glucose?T.item('oxygen'):T.item('glucose')}
+function needProtein(){if(L.needMRNA&&!L.mrna)return GATE;if(L.inNuc)return GATE;if(L.inv.amino>=5)return T.scan('ribo');return T.item('amino')||(L.n>=5?T.scan('lyso'):T.scan('ribo'))}
+function needRecycle(){return (L.inv.waste>=3||(L.inv.waste>0&&!T.item('waste')))?T.scan('lyso'):T.item('waste')}
+function needShip(){if(L.inv.pkg>0)return T.edge();if(L.inv.cargo>0)return GOLGI;return ER_DOCK}
+
+const BEACON_POS=[[-34,0,72],[54,0,62],[-98,0,26]];
+const SAMPLE_FACTS=[
+ ['Sample 1: mostly water','About 70 to 80 percent of a cell is water. The cytoplasm is a jelly-like fluid, so your rover glides through it like a boat through syrup.'],
+ ['Sample 2: busy chemistry','Salts, sugars and many other molecules are dissolved here. Lots of the cell’s chemical reactions happen right in the cytoplasm.'],
+ ['Sample 3: organelles float here','The cytoplasm holds the organelles, and tiny protein fibers (the cytoskeleton) act like the cell’s scaffolding. See the thin glowing lines?']];
+
+const LV={
+1:{energy:100,drain:[.16,.9],show:['glucose','oxygen'],cap:{glucose:10},spawn:{},
+ intro:{title:'You’ve been shrunk!',art:'cytoplasm',body:`<p>You are now smaller than a speck of dust, sitting in a micro-rover inside a living <b>animal cell</b>. Everything around you is busy keeping this cell alive.</p><p class="small">Real muscle cells are long fibers. To learn the basics, we\u2019ll explore a typical round animal cell that has all the main parts.</p><p>Your rover runs on energy. Driving and boosting use it up, so keep an eye on the meter.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag the mouse to look around · <kbd>E</kbd> scan · <kbd>Esc</kbd> pause. On a tablet, use the joystick and buttons.</p>`,btn:'Start driving'},
+ steps:[
+  {t:'Drive forward',d:()=>'Hold <kbd>W</kbd> or <kbd>↑</kbd> (or push the joystick up).',ok:()=>L.drove>35},
+  {t:'Steer around',d:()=>'Use <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd> to turn. Try a full circle!',ok:()=>L.turned>Math.PI*1.6},
+  {t:'Try the booster',d:()=>'Hold <kbd>Space</kbd> or the Boost button while driving. Boosting uses more energy!',ok:()=>L.boostT>1.2},
+  {t:'Explore the cytoplasm',d:()=>`Drive into the green sample beacons to test the cytoplasm. (${L.samples}/3)`,ok:()=>L.flags.cyto,target:nextMarker,
+   enter:()=>BEACON_POS.forEach(a=>addMarker('beacon',new V3(a[0],0,a[2]),m=>{burst(m.pos.clone().setY(1),0x5df2a2);L.samples++;addXP(10);SFX.collect();const [t,p]=SAMPLE_FACTS[L.samples-1];
+     card({kick:'Cytoplasm sample '+L.samples+' of 3',title:t,art:'cytoplasm',body:`<p>${p}</p>`},()=>{if(L.samples>=3)quiz('cytoplasm',()=>{L.flags.cyto=true})})}))},
+  {t:'Find the cell membrane',d:()=>'Drive to the pink outer edge of the cell, then scan it with <kbd>E</kbd>.',ok:()=>L.flags.mem,target:T.edge},
+  {t:'Collect glucose',d:()=>`Gather glucose as it enters through the orange channels. (${Math.min(10,L.got.glucose)}/10)`,ok:()=>L.got.glucose>=10,target:()=>T.item('glucose'),
+   enter:()=>{L.spawn.glucose={max:14};for(let i=0;i<9;i++)spawnItem('glucose',false);card({kick:'New mission',title:'Glucose is arriving!',art:'glucose',body:`<p><b>Glucose</b> is a sugar that comes from the food you eat. Your blood carries it to your cells, and it enters through protein channels in the membrane.</p><p>Collect 10 glucose molecules. Cells use glucose <b>and oxygen</b> during <b>cellular respiration</b> to get energy. You’ll find out how in Level 2.</p>`,btn:'Let’s collect'})}}
+ ],
+ final:done=>card({kick:'Glucose collected',title:'Fuel in the tank? Not yet!',art:'mito',body:`<p>You have 10 glucose molecules, but your rover still can’t use them. Glucose holds energy, but the cell can’t spend it directly.</p><p>Inside <b>mitochondria</b>, glucose and oxygen go through <b>cellular respiration</b>:</p><div class="eq">Glucose + Oxygen → Carbon dioxide + Water + ATP (energy)</div><p><b>ATP</b> is the molecule that carries energy the cell can actually use.</p>`,btn:'Final challenge'},()=>quiz('glucose',done)),
+ stars:()=>[[allFirst(),'Every challenge right first time'],[L.scanned.size>=3,'Scanned 3 or more organelles']],
+ badges:()=>['explorer'].concat(allFirst()?['quick']:[]),
+ teaser:'Your rover can’t run on glucose directly. You’ll take glucose <i>and</i> oxygen to a mitochondrion and turn them into ATP.'},
+2:{energy:30,drain:[.3,1.15],show:['glucose','oxygen'],spawn:{glucose:{max:9},oxygen:{max:9}},
+ intro:{title:'Running on empty',art:'mito',body:`<p>Your rover is down to <b>30% energy</b>! In Level 1 you found out that glucose can’t power anything by itself.</p><p>Find a <b>mitochondrion</b>, collect <b>oxygen</b> and <b>glucose</b>, and turn them into <b>ATP</b>, the energy your rover can use.</p>`},
+ steps:[
+  {t:'Find a mitochondrion',d:()=>'Drive to one of the orange, bean-shaped organelles and scan it with <kbd>E</kbd>.',ok:()=>L.scanned.has('mito'),target:()=>T.scan('mito')},
+  {t:'Collect oxygen',d:()=>`Oxygen (red pairs) seeps in through the membrane. Collect 3. (${Math.min(3,L.got.oxygen)}/3)`,ok:()=>L.got.oxygen>=3,target:()=>T.item('oxygen'),
+   enter:()=>card({kick:'Resource',title:'Oxygen',art:'oxygen',body:'<p>You breathe in oxygen. Your lungs pass it into your blood, and your blood carries it to every cell.</p><p>Oxygen molecules are tiny, so they slip straight through the membrane, no channel needed. That’s why they appear all along the edge of the cell.</p>'})},
+  {t:'Collect glucose',d:()=>`Collect 3 glucose (yellow hexagons). (${Math.min(3,L.got.glucose)}/3)`,ok:()=>L.got.glucose>=3,target:()=>T.item('glucose')},
+  {t:'Make ATP',d:()=>'Go to a mitochondrion, press <kbd>E</kbd> to dock and start cellular respiration.',ok:()=>L.atpRuns>=1,target:()=>T.scan('mito')},
+  {t:'Recharge to 90%',d:()=>`Each glucose + oxygen pair gives +20% energy. Energy now: ${Math.round(car.energy)}%`,ok:()=>car.energy>=90,target:needFuel}
+ ],
+ final:done=>chain(['resp','atp'],done),
+ stars:()=>[[allFirst(),'Every challenge right first time'],[!L.zeroed,'Never ran out of energy']],
+ badges:st=>st===3?['mito']:[],
+ teaser:'Your energy is sorted. Next you’ll build proteins, the cell’s workers, at the ribosomes.'},
+3:{energy:70,drain:[.3,1.15],show:['glucose','oxygen','amino'],spawn:{glucose:{max:6},oxygen:{max:6},amino:{max:14}},
+ intro:{title:'The protein factory',art:'ribo',body:`<p>Proteins do most of the work in a cell: they speed up reactions, carry things, build structures and send signals.</p><p>Find the <b>ribosomes</b>, collect <b>amino acids</b> (the building blocks of proteins) and build 3 proteins. Watch your energy: you know how to recharge now!</p>`},
+ steps:[
+  {t:'Find the ribosomes',d:()=>'Look for the cluster of small green two-part blobs and scan it.',ok:()=>L.scanned.has('ribo'),target:()=>T.scan('ribo')},
+  {t:'Collect amino acids',d:()=>`Grab the colourful gem-shaped beads. Collect 5. (${Math.min(5,L.got.amino)}/5)`,ok:()=>L.got.amino>=5,target:()=>T.item('amino'),
+   enter:()=>card({kick:'Resource',title:'Amino acids',art:'amino',body:'<p>When you eat food with protein (like beans, eggs or fish), your body breaks it down into <b>amino acids</b>. Cells then use them to build their own proteins.</p><p>There are 20 kinds. The order they are joined in decides what the protein becomes.</p>'})},
+  {t:'Build a protein',d:()=>`Go back to the ribosomes and press <kbd>E</kbd>. Amino acids: ${L.inv.amino}/5`,ok:()=>L.proteins>=1,target:needProtein},
+  {t:'Build 2 more proteins',d:()=>`Each protein needs 5 amino acids. Proteins: ${L.proteins}/3 · Amino acids: ${L.inv.amino}`,ok:()=>L.proteins>=3,target:needProtein}
+ ],
+ final:done=>chain(['protein','protjob'],done),
+ stars:()=>[[allFirst(),'Every challenge right first time'],[!L.zeroed,'Never ran out of energy']],
+ badges:()=>['protein'],
+ teaser:'Where do the protein instructions come from? Time to visit the nucleus.'},
+4:{energy:70,drain:[.3,1.15],show:['glucose','oxygen','amino'],startInv:{amino:5},spawn:{glucose:{max:6},oxygen:{max:6},amino:{max:8}},gate:true,needMRNA:true,
+ intro:{title:'The control center',art:'nucleus',body:'<p>Every protein follows an instruction. But where do the instructions come from?</p><p>Head to the <b>nucleus</b>, open a nuclear pore, find the <b>DNA</b>, and carry a copy of its instructions to the ribosomes. You already have 5 amino acids on board.</p>'},
+ steps:[
+  {t:'Open a nuclear pore',d:()=>'Drive to the glowing ring on the front of the nucleus (the big purple sphere) and press <kbd>E</kbd>.',ok:()=>L.nucOpen,target:()=>GATE},
+  {t:'Find 3 genes on the DNA',d:()=>`Drive through the pore into the nucleus and touch the glowing yellow genes. (${L.genes}/3)`,ok:()=>L.flags.dna,target:()=>L.inNuc?nextMarker():GATE,
+   enter:()=>GENES.forEach(p=>addMarker('gene',p,()=>{L.genes++;SFX.collect();addXP(10);burst(p.clone(),0xffd23f);if(L.genes>=3)dnaFound()}))},
+  {t:'Deliver the instructions',d:()=>`Carry the mRNA copy out through the pore to the ribosomes and build a protein. Amino acids: ${L.inv.amino}/5`,ok:()=>L.proteins>=1,target:needProtein}
+ ],
+ final:done=>quiz('mrna',done),
+ stars:()=>[[allFirst(),'Every challenge right first time'],[!L.zeroed,'Never ran out of energy']],
+ badges:()=>['dna'],
+ teaser:'New mission unlocked: waste is piling up in the cytoplasm, and the lysosomes need your help.'},
+5:{energy:70,drain:[.3,1.15],show:['glucose','oxygen','amino','waste'],spawn:{glucose:{max:6},oxygen:{max:6},waste:{max:10}},
+ intro:{title:'Waste management',art:'lyso',body:'<p>Uh-oh: broken proteins and worn-out bits of organelles are piling up in the cytoplasm. If waste builds up, the cell can get sick.</p><p>Find a <b>lysosome</b>, the cell’s recycling center, and clean up the mess. Your cargo hold carries 3 pieces at a time.</p>'},
+ steps:[
+  {t:'Find a lysosome',d:()=>'Lysosomes are small pink spheres. Scan one with <kbd>E</kbd>.',ok:()=>L.scanned.has('lyso'),target:()=>T.scan('lyso')},
+  {t:'Collect waste',d:()=>`Pick up the brown broken bits. (${Math.min(3,L.got.waste)}/3)`,ok:()=>L.got.waste>=3,target:()=>T.item('waste')},
+  {t:'Recycle at a lysosome',d:()=>'Take the waste to a lysosome and press <kbd>E</kbd>.',ok:()=>L.recycled>=3,target:needRecycle},
+  {t:'Clean up the cell',d:()=>`Recycle 6 pieces in total. (${L.recycled}/6)`,ok:()=>L.recycled>=6,target:needRecycle}
+ ],
+ final:done=>quiz('recycle',done),
+ stars:()=>[[allFirst(),'Every challenge right first time'],[!L.zeroed,'Never ran out of energy']],
+ badges:()=>['recycler'],
+ teaser:'Next, follow new proteins along the ER to the Golgi apparatus and ship them out.'},
+6:{energy:70,drain:[.3,1.15],show:['glucose','oxygen','cargo','pkg'],spawn:{glucose:{max:6},oxygen:{max:6}},
+ intro:{title:'Cellular transport',art:'er',body:'<p>New proteins have to travel to the right place. The <b>endoplasmic reticulum</b> (ER) and the <b>Golgi apparatus</b> work together like a factory road and a post office.</p><p>Load proteins at the rough ER, follow the transport lane, package them at the Golgi and ship them out of the cell.</p>'},
+ steps:[
+  {t:'Find the ER',d:()=>'The ER is the folded blue network wrapped around the nucleus. Scan its loading dock (the glowing blue ring).',ok:()=>L.scanned.has('er'),target:()=>ER_DOCK},
+  {t:'Load new proteins',d:()=>'Press <kbd>E</kbd> at the ER loading dock.',ok:()=>L.inv.cargo>0||L.packed>0,target:()=>ER_DOCK},
+  {t:'Follow the transport lane',d:()=>`Fly through the glowing rings in order. (${L.rings}/4)`,ok:()=>L.rings>=4||L.packed>0,target:nextMarker,enter:makeLane},
+  {t:'Package at the Golgi',d:()=>'Scan the Golgi apparatus (gold stack), then press <kbd>E</kbd> again to sort and package.',ok:()=>L.packed>0,target:()=>GOLGI},
+  {t:'Ship the vesicles',d:()=>'Drive to the cell membrane and press <kbd>E</kbd>.',ok:()=>L.shipped>0,target:T.edge}
+ ],
+ final:done=>quiz('exo',done),
+ stars:()=>[[allFirst(),'Every challenge right first time'],[!L.zeroed,'Never ran out of energy']],
+ badges:()=>['courier'],
+ teaser:'The cell is in trouble! Next you’ll use everything you know, against the clock.'},
+7:{energy:45,drain:[.3,1.15],timer:300,show:['glucose','oxygen','amino','waste','cargo','pkg'],spawn:{glucose:{max:8},oxygen:{max:8},amino:{max:10},waste:{max:8}},
+ intro:{title:'Save the cell!',art:'alarm',body:'<p>Alarm! The cell is under stress and several organelles need you at once. You have <b>5 minutes</b>:</p><ul><li>Make ATP 2 times</li><li>Build 1 protein</li><li>Recycle 3 waste</li><li>Ship 1 vesicle</li></ul><p class="small">If the clock runs out, keep going. You can still finish, just with fewer stars.</p>',btn:'Go!'},
+ tasks:[{t:'Make ATP 2 times',p:()=>`(${Math.min(2,L.atpRuns)}/2)`,ok:()=>L.atpRuns>=2,target:needFuel},{t:'Build 1 protein',ok:()=>L.proteins>=1,target:needProtein},{t:'Recycle 3 waste',p:()=>`(${Math.min(3,L.recycled)}/3)`,ok:()=>L.recycled>=3,target:needRecycle},{t:'Ship 1 vesicle',ok:()=>L.shipped>=1,target:needShip}],
+ final:done=>quiz('which',done),
+ stars:()=>[[!L.late,'Finished before time ran out'],[!L.zeroed,'Never ran out of energy']],
+ badges:()=>['guardian'],
+ teaser:'One last challenge: keep the whole cell alive and prove you’re a Cell Master.'},
+8:{energy:60,drain:[.3,1.15],health:true,gate:true,needMRNA:true,show:['glucose','oxygen','amino','waste','cargo','pkg'],spawn:{glucose:{max:9},oxygen:{max:9},amino:{max:12},waste:{max:9}},
+ intro:{title:'Cell Master Challenge',art:'alarm',body:'<p>The cell’s health is slowly dropping. Every job you finish gives it a boost. Use every organelle you know:</p><ul><li>Get instructions from the nucleus</li><li>Make ATP 3 times</li><li>Build 2 proteins</li><li>Recycle 4 waste</li><li>Ship 2 vesicles</li></ul><p>Then face the final science challenge!</p>',btn:'Begin'},
+ tasks:[{t:'Get instructions from the nucleus',ok:()=>L.mrna,target:()=>GATE},{t:'Make ATP 3 times',p:()=>`(${Math.min(3,L.atpRuns)}/3)`,ok:()=>L.atpRuns>=3,target:needFuel},{t:'Build 2 proteins',p:()=>`(${Math.min(2,L.proteins)}/2)`,ok:()=>L.proteins>=2,target:needProtein},{t:'Recycle 4 waste',p:()=>`(${Math.min(4,L.recycled)}/4)`,ok:()=>L.recycled>=4,target:needRecycle},{t:'Ship 2 vesicles',p:()=>`(${Math.min(2,L.shipped)}/2)`,ok:()=>L.shipped>=2,target:needShip}],
+ final:done=>{card({kick:'Final science challenge',title:'Six questions, one Cell Master',art:'cytoplasm',body:'<p>The cell is stable. Now show what you know about every organelle you used.</p>',btn:'Start'},()=>{const before=L.qFirst;chain(['f1','f2','f3','f4','f5','f6'],()=>{L.examScore=L.qFirst-before;done()})})},
+ stars:()=>[[!L.hurt,'Kept the cell healthy the whole time'],[L.examScore>=5,'5 or more final answers right first time']],
+ badges:()=>['champ']}
+};
+for(const n in LV){const d=LV[n];d.n=+n;if(d.tasks)d.steps=[{t:n==='7'?'Save the cell':'Keep the cell alive',d:()=>'<ul class="tasks">'+d.tasks.map(x=>`<li class="${x.ok()?'ok':''}">${x.ok()?'✓':'○'} ${x.t} ${x.p&&!x.ok()?x.p():''}</li>`).join('')+'</ul>',ok:()=>d.tasks.every(x=>x.ok()),target:()=>{const x=d.tasks.find(x=>!x.ok());return x?x.target():null}}]}
+
+/* ---------- level flow ---------- */
+const RES_ICON={
+ glucose:'<svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="none" stroke="#ffd23f" stroke-width="3"/></svg>',
+ oxygen:'<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="6" fill="#ff5d73"/><circle cx="16" cy="12" r="6" fill="#ff8fa3"/></svg>',
+ amino:'<svg viewBox="0 0 24 24"><circle cx="5" cy="14" r="4" fill="#ffd23f"/><circle cx="12" cy="9" r="4" fill="#ff6fa8"/><circle cx="19" cy="14" r="4" fill="#38e1ff"/></svg>',
+ waste:'<svg viewBox="0 0 24 24"><polygon points="4,8 11,3 20,7 19,17 10,21 4,15" fill="#9a7b5a"/></svg>',
+ cargo:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#38e1ff"/><path d="M7 12c2-4 8-4 10 0" stroke="#062a35" stroke-width="2" fill="none"/></svg>',
+ pkg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#ffe58a" stroke-width="3"/><circle cx="12" cy="12" r="3.5" fill="#ff6fa8"/></svg>'};
+const RES_SHORT={glucose:'Glucose (sugar)',oxygen:'Oxygen',amino:'Amino acids',waste:'Waste',cargo:'Proteins',pkg:'Vesicles'};
+const RES_NAME={glucose:'Glucose',oxygen:'Oxygen',amino:'Amino acids',waste:'Waste (hold: 3)',cargo:'New proteins',pkg:'Vesicles'};
+function buildRes(){$('#res').innerHTML=L.def.show.map(k=>`<div class="pill" title="${RES_NAME[k]}">${RES_ICON[k]}<small class="pn">${RES_SHORT[k]}</small><span id="r_${k}">0</span></div>`).join('')+'<div class="pill xp" id="xpTxt">0 XP</div>'}
+function hudInv(){if(!L)return;L.def.show.forEach(k=>{const e=$('#r_'+k);if(e)e.textContent=L.inv[k]})}
+function hudXP(){const e=$('#xpTxt');if(e)e.textContent=(save.xp+(L?L.xp:0))+' XP'}
+function addXP(n){L.xp+=n;hudXP()}
+function hudEnergy(){const e=Math.round(car.energy);$('#eTxt').textContent=e+'%';$('#eFill').style.width=e+'%';$('#eFill').style.backgroundPosition=e+'% 0';$('#eBar').classList.toggle('low',e<25)}
+
+function startLevel(n){
+  if(n>save.unlocked)return;
+  audio();
+  const def=LV[n];
+  hideScreens();$('#modal').classList.remove('on');$('#hud').classList.add('on');dailyRun=null;
+  car.pos.set(0,0,112);car.h=Math.PI;car.speed=0;car.energy=def.energy;cam.yaw=0;cam.pitch=.34;
+  L={n,def,step:0,inv:{glucose:0,oxygen:0,amino:0,waste:0,cargo:0,pkg:0},got:{glucose:0,oxygen:0,amino:0,waste:0},
+    atpRuns:0,proteins:0,recycled:0,packed:0,shipped:0,scanned:new Set(),flags:{},xp:0,qFirst:0,qTotal:0,examScore:0,
+    done:false,zeroed:false,lowWarned:false,zeroWarned:false,memWarn:0,fullWarn:0,spawnT:0,
+    spawn:JSON.parse(JSON.stringify(def.spawn)),cap:Object.assign({},CAPS,def.cap||{}),
+    nucOpen:false,inNuc:false,mrna:false,needMRNA:!!def.needMRNA,genes:0,rings:0,samples:0,
+    timeLeft:def.timer||0,late:false,health:100,hurt:false,taskDone:[],mt:0,drove:0,turned:0,boostT:0};
+  Object.assign(L.inv,def.startInv||{});
+  SCAN_KEYS.forEach(k=>{if(n>=7||(save.found.includes(k)&&ORG[k].lvl<n))L.scanned.add(k)});
+  clearItems();clearMarkers();
+  for(const k in L.spawn)for(let i=0;i<Math.ceil(L.spawn[k].max*.7);i++)spawnItem(k,false);
+  setLabels();chromatin.visible=n!==4;gateG.visible=!!def.gate;nucMat.opacity=.7;nucPores.visible=true;
+  buildRes();hudInv();hudXP();hudEnergy();updMission();
+  $('#statPill').style.display=def.timer||def.health?'block':'none';
+  mode='play';
+  card({kick:`Level ${n} · ${LEVELS[n-1].t}`,title:def.intro.title,art:def.intro.art,body:def.intro.body,btn:def.intro.btn||'Start mission'},()=>{if(def.timer||def.health)SFX.alarm();enterStep()});
+}
+function toMenu(){mode='menu';L=null;$('#hud').classList.remove('on');clearItems();clearMarkers();gateG.visible=false;arrowG.visible=false;orbit.forEach(o=>o.m.visible=false);if(humG)humG.gain.value=0;show('menu')}
+function enterStep(){const s=L.def.steps[L.step];if(s&&s.enter)s.enter();updMission()}
+function updMission(){
+  if(!L)return;let h;const st=L.def.steps;
+  if(L.done)h=`<h3>Level ${L.n} complete!</h3><div class="m">Free explore</div><div>Keep exploring, or press pause for the menu.</div>`;
+  else if(L.step>=st.length)h=`<h3>Final challenge</h3><div class="m">Answer the questions</div>`;
+  else{const s=st[L.step];h=`<h3>${st.length>1?`Mission ${L.step+1} of ${st.length}`:'Missions'}</h3><div class="m">${s.t}</div><div>${s.d()}</div>`}
+  const f=SCAN_KEYS.filter(k=>save.found.includes(k)).length;
+  if(f<7)h+=`<div class="b">Bonus: scan organelles with <kbd>E</kbd> (${f}/7)</div>`;
+  $('#mission').innerHTML=h;
+}
+function nextStep(){
+  const st=L.def.steps;addXP(25);SFX.step();toast('Mission complete: '+st[L.step].t+'  +25 XP',true);
+  L.step++;if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
+}
+function finishLevel(){
+  const def=L.def;L.done=true;
+  const extra=def.stars(),stars=1+extra.filter(x=>x[0]).length;
+  L.xp+=100+25*stars;
+  const earned=(def.badges?def.badges(stars):[]).filter(id=>!save.badges.includes(id));
+  earned.forEach(id=>save.badges.push(id));
+  save.stars[L.n]=Math.max(save.stars[L.n]||0,stars);save.unlocked=Math.max(save.unlocked,Math.min(8,L.n+1));
+  const gained=L.xp;save.xp+=gained;L.xp=0;store();hudXP();updMission();SFX.win();
+  const nx=L.n<8?L.n+1:0;
+  card({kick:`Level ${L.n} complete`,title:L.n===8?'You are a Cell Master!':'Mission accomplished!',
+    body:`<div class="bigstars">${starStr(stars)}</div><p class="small" style="text-align:center">★ Finished the level${extra.map(x=>` &nbsp; ${x[0]?'★':'☆'} ${x[1]}`).join('')}</p>
+    <p style="text-align:center"><b style="color:#ffd23f;font-size:24px">+${gained} XP</b>${earned.length?'<br>New badge: <b>'+earned.map(id=>BADGES.find(b=>b.id===id).n).join(', ')+'</b>':''}</p>
+    ${nx?`<div class="fn"><b>Next: Level ${nx}, ${LEVELS[nx-1].t}.</b> ${def.teaser||''}</div>`:'<div class="fn">You finished every level and kept a whole cell alive. Next up: a plant cell expansion with a cell wall, chloroplasts and a big central vacuole.</div>'}`,
+    btn:nx?'Next level':'Keep exploring',extra:`${nx?'<button class="sec" id="dStay">Keep exploring</button>':''}<button class="sec" id="dMenu">Main menu</button>`},nx?()=>startLevel(nx):null);
+  if(nx)$('#dStay').onclick=()=>{modalReturn=null;closeModal()};
+  $('#dMenu').onclick=()=>{modalReturn=null;$('#modal').classList.remove('on');toMenu()};
+}
+
+/* ---------- interactions ---------- */
+function scanMembrane(){
+  SFX.scan();
+  card({kick:'Discovery',title:'The cell membrane',art:'membrane',
+   body:`<div class="fn"><b>Function:</b> ${ORG.membrane.fn}</div><p>${ORG.membrane.kid}</p><p>Watch the animation: glucose (yellow) gets in through an orange protein channel, while the blue molecules bounce off. Scientists say the membrane is <b>selectively permeable</b>.</p>`},
+   ()=>quiz('membrane',()=>{addXP(15);L.flags.mem=true}));
+}
+function scanOrganelle(s){
+  const k=s.key,o=ORG[k],firstEver=!save.found.includes(k),firstHere=!L.scanned.has(k);
+  L.scanned.add(k);SFX.scan();
+  if(firstEver){save.found.push(k);store();setLabels()}
+  if(firstHere){addXP(15);toast('Discovered: '+o.name+'  +15 XP')}
+  updMission();
+  card({kick:firstEver?'New discovery':'Scan result',title:o.name,art:k,body:`<div class="fn"><b>Function:</b> ${o.fn}</div><p>${o.kid}</p>${o.lvl>L.n?`<p class="small">You’ll work with this organelle in Level ${o.lvl}: ${LEVELS[o.lvl-1].t}.</p>`:''}`,btn:firstHere?'Take the challenge':'Close'},
+    firstHere?()=>quiz(k,()=>{if(SCAN_KEYS.every(x=>save.found.includes(x)))giveBadge('spotter')}):null);
+}
+function dockMito(s){enterFacility('mito')}
+const AMINO=[{n:'Glycine',c:'#ffd23f',s:'G'},{n:'Alanine',c:'#ff6fa8',s:'A'},{n:'Leucine',c:'#38e1ff',s:'L'},{n:'Serine',c:'#9d8cff',s:'S'}];
+function riboFactory(){
+  if(L.needMRNA&&!L.mrna){card({kick:'Ribosome factory',title:'No instructions yet',art:'ribo',body:'<p>Ribosomes build proteins by following instructions copied from DNA. Get a copy (called <b>mRNA</b>) from the nucleus first, then come back.</p>'});return}
+  if(L.inv.amino<5){card({kick:'Ribosome factory',title:'Need more amino acids',art:'amino',body:`<p>A protein is a chain of amino acids. This one needs 5, and you have ${L.inv.amino}. Collect more of the colourful beads${L.n>=5?', or recycle waste at a lysosome to get some back':''}.</p>`});return}
+  const seq=[...Array(5)].map(()=>Math.floor(Math.random()*4));let pos=0;SFX.scan();
+  openModal(`<div class="kick">Ribosome factory</div><h2>Build a protein</h2><p>${L.mrna?'The mRNA copy from the nucleus says which amino acids to join.':'Follow the instruction.'} Add them in the right order.</p><div class="seqlab">Instruction${L.mrna?' (mRNA)':''}</div><div class="seq">${seq.map(i=>`<span style="background:${AMINO[i].c}">${AMINO[i].s}</span>`).join('')}</div><div class="seqlab">Your protein chain</div><div class="seq" id="chainRow">${seq.map(()=>'<span class="empty"></span>').join('')}</div><div class="pal">${AMINO.map((a,i)=>`<button data-a="${i}" style="--c:${a.c}"><b>${a.s}</b>${a.n}</button>`).join('')}</div><div id="rfb"></div><div class="row" id="rrow"><button class="sec" data-close>Leave</button></div>`,null);
+  bindClose();$('.pal button').focus();
+  $$('.pal button').forEach(b=>b.onclick=()=>{
+    if(pos>=5)return;const a=+b.dataset.a;
+    if(a!==seq[pos]){SFX.try();$('#rfb').innerHTML=`<div class="fb try">The instruction asks for ${AMINO[seq[pos]].n} next. Order matters: it decides the protein’s shape and job.</div>`;b.classList.add('shake');setTimeout(()=>b.classList.remove('shake'),400);return}
+    SFX.collect();const sl=$('#chainRow').children[pos];sl.className='';sl.style.background=AMINO[a].c;sl.textContent=AMINO[a].s;pos++;$('#rfb').innerHTML='';
+    if(pos===5){L.inv.amino-=5;L.proteins++;hudInv();addXP(40);SFX.good();
+      setTimeout(()=>{const r=$('#chainRow');if(r)r.classList.add('fold')},200);
+      $('.pal').remove();
+      $('#rfb').innerHTML=`<div class="fb good">Protein complete! The chain of amino acids folds into a 3D shape, and its shape decides its job. +40 XP</div><p class="small">Real proteins are usually chains of hundreds of amino acids, made from 20 different kinds.</p>`;
+      $('#rrow').innerHTML='<button class="pri" data-close>Collect protein</button>';bindClose();
+      burst(rover.position.clone(),0x38e1ff);giveBadge('protein')}
+  });
+}
+function recycle(s){
+  const w=L.inv.waste;
+  if(!w){card({kick:'Lysosome',title:'Nothing to recycle',art:'lyso',body:'<p>Collect waste (the brown broken bits floating around) and bring it here. You can carry 3 at a time.</p>'});return}
+  const am=w*2;L.inv.waste=0;L.inv.amino=Math.min(L.cap.amino,L.inv.amino+am);L.recycled+=w;hudInv();addXP(15*w);SFX.good();burst(s.p.clone(),0xff4fa8);
+  card({kick:'Lysosome',title:'Broken down and recycled!',art:'lyso',body:`<p>The lysosome’s enzymes broke ${w} piece${w>1?'s':''} of waste into small building blocks.</p><div class="fb good">Recovered ${am} amino acids for new proteins. +${15*w} XP</div><p class="small">Cells really do this! Recycling old parts saves the cell energy and materials.</p>`});
+}
+function erLoad(){
+  if(L.inv.cargo>0||L.inv.pkg>0){toast('You already have proteins on board. Take them to the Golgi!');return}
+  L.inv.cargo=3;hudInv();SFX.collect();addXP(10);
+  card({kick:'Rough endoplasmic reticulum',title:'3 new proteins loaded',art:'er',body:'<p>Ribosomes on the rough ER build proteins straight into the ER. The ER folds them and sends them on toward the Golgi apparatus, like a road network.</p>'+(L.n===6?'<p>Follow the glowing transport lane to the Golgi.</p>':'<p>Take them to the Golgi apparatus (the gold stack).</p>')});
+}
+const PROT=[{n:'Channel protein',d:'Lets glucose cross the cell’s border.',a:0},{n:'Insulin',d:'A hormone that carries a message to other cells in the body.',a:1},{n:'Receptor protein',d:'Sits in the border and catches signals from outside.',a:0},{n:'Antibody',d:'Travels in the blood and helps fight germs.',a:1},{n:'Digestive enzyme',d:'Made by cells in your mouth and gut to break down food outside the cells.',a:1}];
+const DEST=['Into the cell membrane','Outside the cell','Into the nucleus'];
+function golgiPack(){
+  if(L.inv.cargo<=0){card({kick:'Golgi apparatus',title:'Nothing to package',art:'golgi',body:`<p>The Golgi packages proteins that arrive from the ER. ${L.inv.pkg?'Your vesicles are ready: ship them at the cell membrane.':'Load proteins at the rough ER loading dock (the blue ring near the nucleus) first.'}</p>`});return}
+  const list=shuffle(PROT).slice(0,L.inv.cargo);let i=0;SFX.scan();
+  openModal(`<div class="kick">Golgi apparatus · packaging center</div><h2>Sort and package</h2><p class="small">The Golgi checks each protein, adds finishing touches and gives it an “address” so it gets to the right place.</p><div id="gbody"></div><div class="row" id="grow"></div>`,null);
+  const done=()=>{const n=list.length;L.inv.cargo=0;L.inv.pkg+=n;L.packed+=n;hudInv();addXP(20*n);SFX.good();
+    $('#gbody').innerHTML=`<div class="art">${ART.golgi}</div><div class="fb good">All ${n} proteins tagged, packaged into vesicles and ready to ship. +${20*n} XP</div><p>Vesicles are tiny bubbles made of membrane. Drive to the cell membrane and press <kbd>E</kbd> to ship them.</p>`;
+    $('#grow').innerHTML='<button class="pri" data-close>Pick up vesicles</button>';bindClose()};
+  const render=()=>{const p=list[i];
+    $('#gbody').innerHTML=`<p class="small">Protein ${i+1} of ${list.length}</p><h3 style="font-size:22px">${p.n}</h3><p>${p.d}</p><p><b>Where should the Golgi send it?</b></p><div class="opts">${DEST.map((d,j)=>`<button class="opt" data-j="${j}"><b>${'ABC'[j]}</b>${d}</button>`).join('')}</div><div id="gfb"></div>`;
+    $('#gbody .opt').focus();
+    $$('#gbody .opt').forEach(b=>b.onclick=()=>{const j=+b.dataset.j;
+      if(j!==p.a){SFX.try();b.classList.add('no');b.disabled=true;$('#gfb').innerHTML=`<div class="fb try">${j===2?'The nucleus keeps DNA. This protein isn’t needed there.':p.a===0?'This protein works <i>in</i> the cell’s border, so it gets built into the membrane.':'This protein does its job outside the cell, so it gets released.'} Try again.</div>`;return}
+      SFX.collect();addXP(5);i++;if(i<list.length)render();else done()})};
+  render();
+}
+function shipOut(){
+  const n=L.inv.pkg;L.inv.pkg=0;L.shipped+=n;hudInv();addXP(20*n);SFX.good();burst(rover.position.clone(),0xffe58a);
+  card({kick:'Shipping',title:'Vesicles delivered!',art:'exo',body:`<p>${n} vesicle${n>1?'s':''} fused with the cell membrane. Channel and receptor proteins become part of the membrane; hormones, antibodies and enzymes are released outside the cell. This is called <b>exocytosis</b>.</p><div class="fb good">+${20*n} XP</div>`});
+  giveBadge('courier');
+}
+function openPore(){
+  L.nucOpen=true;SFX.step();
+  card({kick:'Nucleus',title:'The nuclear pore opens',art:'nucleus',body:'<p>The nucleus is wrapped in a double membrane called the <b>nuclear envelope</b>. Tiny <b>pores</b> let messages in and out, while the DNA stays safely inside.</p><p>Drive inside and find the 3 glowing genes on the DNA.</p>'},
+    ()=>{if(!L.scanned.has('nucleus')){L.scanned.add('nucleus');if(!save.found.includes('nucleus')){save.found.push('nucleus');store();setLabels()}quiz('nucleus',null)}});
+}
+function dnaFound(){
+  card({kick:'DNA discovered',title:'The cell’s instruction book',art:'dna',body:'<p><b>DNA</b> holds the instructions for building proteins and running the cell. It’s shaped like a twisted ladder called a <b>double helix</b>. Each rung is a pair of chemical “letters”: A pairs with T, and C pairs with G.</p><p>A <b>gene</b> is a section of DNA with the instructions for one protein. DNA never leaves the nucleus, so the cell makes a copy of the gene, called <b>mRNA</b>, that can travel out to the ribosomes.</p><p class="small">You’re seeing a zoomed-in stretch. All the DNA in one of your cells would be about 2 metres long if you stretched it out!</p>'},
+    ()=>quiz('dna',()=>{L.mrna=true;L.flags.dna=true;addXP(25);toast('mRNA copy made! Carry it out to the ribosomes.',true);giveBadge('dna')}));
+}
+function getInstructions(){
+  L.mrna=true;SFX.step();addXP(20);
+  card({kick:'Nucleus',title:'Instructions copied',art:'dna',body:'<p>The nucleus copied a gene into <b>mRNA</b> and sent it out through a pore. Your rover is carrying it now (the pink twist).</p><p>Ribosomes will read it to build the proteins the cell needs.</p>'});
+}
+function makeLane(){
+  const pts=[];for(let i=1;i<=4;i++){const f=i/5,p=ER_DOCK.clone().lerp(GOLGI,f);const side=new V3(GOLGI.z-ER_DOCK.z,0,ER_DOCK.x-GOLGI.x).normalize();p.addScaledVector(side,Math.sin(f*Math.PI*2)*7);p.y=0;pts.push(p)}
+  pts.forEach((p,i)=>addMarker('ring',p,()=>{if(L.rings!==i)return false;L.rings++;SFX.collect();addXP(10);burst(p.clone(),0x7af0ff);if(L.rings>=4)toast('Transport lane complete!',true)},i<3?pts[i+1]:GOLGI));
+}
+function nearestScan(){let best=null,bd=1e9;for(const s of scans){const d=Math.hypot(car.pos.x-s.p.x,car.pos.z-s.p.z)-s.r;if(d<bd){bd=d;best=s}}return bd<9?best:null}
+function currentAction(rr){
+  const n=L.n;
+  if(n===1&&!L.done&&L.step===4&&rr>R-22)return{l:'Scan the cell membrane',f:scanMembrane};
+  if(L.inv.pkg>0&&rr>R-22)return{l:'Ship the vesicles out',f:shipOut};
+  if(L.def.gate&&Math.hypot(car.pos.x-GATE.x,car.pos.z-GATE.z)<9){
+    if(n===4&&!L.nucOpen)return{l:'Open the nuclear pore',f:openPore};
+    if(n===8&&!L.mrna)return{l:'Ask the nucleus for instructions',f:getInstructions};
+  }
+  if(L.inNuc)return null;
+  const s=nearestScan();if(!s)return null;
+  const k=s.key,nm=save.found.includes(k)?ORG[k].name:'this structure';
+  if(!L.scanned.has(k))return{l:'Scan '+nm,f:()=>scanOrganelle(s)};
+  if(k==='mito'&&n>=2)return{l:'Dock and make ATP',f:()=>dockMito(s)};
+  if(k==='ribo'&&n>=3)return{l:'Build a protein',f:riboFactory};
+  if(k==='lyso'&&n>=5)return{l:'Recycle waste',f:()=>recycle(s)};
+  if(k==='er'&&n>=6)return{l:'Load new proteins',f:erLoad};
+  if(k==='golgi'&&n>=6)return{l:'Package proteins',f:golgiPack};
+  return{l:'Scan '+ORG[k].name,f:()=>scanOrganelle(s)};
+}
+
+/* ---------- update ---------- */
+const tmp=new V3(),fwd=new V3();
+function update(dt){
+  const t=performance.now()/1000;
+  const thr=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
+  const steer=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-joy.x;
+  const boosting=(keys.Space||boostHeld)&&thr>.1&&car.energy>0;
+  const max=car.energy<=0?9:boosting?42:L.inNuc?14:24;
+  const target=Math.max(-.45,Math.min(1,thr))*max;
+  car.speed+=(target-car.speed)*Math.min(1,dt*(boosting?3:2.2));
+  const turn=Math.max(-1,Math.min(1,steer))*2.1*dt*(.45+.55*Math.min(1,Math.abs(car.speed)/10))*(car.speed<-.5?-1:1);
+  car.h+=turn;
+  fwd.set(Math.sin(car.h),0,Math.cos(car.h));
+  car.pos.addScaledVector(fwd,car.speed*dt);
+  const moving=Math.abs(car.speed)>1;
+  if(moving&&!L.done)car.energy=Math.max(0,car.energy-dt*(L.def.drain[0]+(boosting?L.def.drain[1]:0)));
+  if(car.speed>2)L.drove+=car.speed*dt;
+  if(moving)L.turned+=Math.abs(turn);
+  if(boosting)L.boostT+=dt;
+  // nucleus pore and inside
+  const dn=Math.hypot(car.pos.x-NUC.x,car.pos.z-NUC.z),nearGate=L.nucOpen&&Math.hypot(car.pos.x-GATE.x,car.pos.z-GATE.z)<7;
+  const wasIn=L.inNuc;L.inNuc=L.nucOpen&&dn<23.5;
+  if(L.inNuc&&!nearGate&&dn>21.5){car.pos.x=NUC.x+(car.pos.x-NUC.x)*21.5/dn;car.pos.z=NUC.z+(car.pos.z-NUC.z)*21.5/dn}
+  if(L.inNuc!==wasIn){nucMat.opacity=L.inNuc?.22:.7;nucPores.visible=!L.inNuc;toast(L.inNuc?'Inside the nucleus! Look for the glowing genes on the DNA.':'Back in the cytoplasm.')}
+  // collisions
+  for(const s of solids){if(Math.abs(s.p.y)>s.r+2)continue;if(s.key==='nucleus'&&(nearGate||L.inNuc))continue;const dx=car.pos.x-s.p.x,dz=car.pos.z-s.p.z,d=Math.hypot(dx,dz),m=s.r+2;if(d<m&&d>0){car.pos.x=s.p.x+dx/d*m;car.pos.z=s.p.z+dz/d*m;if(Math.abs(car.speed)>12)SFX.bump();car.speed*=.85}}
+  const rr=Math.hypot(car.pos.x,car.pos.z),lim=R-9;
+  if(rr>lim){car.pos.x*=lim/rr;car.pos.z*=lim/rr;if(Math.abs(car.speed)>8)SFX.bump();car.speed*=-.25;if(performance.now()-L.memWarn>8000&&!(L.n===1&&L.step===4)&&!L.inv.pkg){L.memWarn=performance.now();toast('Boing! That’s the cell membrane, the flexible outer border.')}}
+  car.pos.y=Math.sin(t*2)*.25;
+  rover.position.copy(car.pos);rover.rotation.set(0,car.h,-turn*4);
+  rover.userData.ring.rotation.z+=dt*(2+Math.abs(car.speed)*.3);
+  rover.userData.thr.color.setHex(car.energy<=0?0x7a8a90:boosting?0xffd23f:0x38e1ff);
+  // energy
+  if(car.energy<=0&&!L.done)L.zeroed=true;
+  if(car.energy>30){L.lowWarned=false;L.zeroWarned=false}
+  if(car.energy<25&&!L.lowWarned&&!L.done){L.lowWarned=true;SFX.alarm();toast(L.n===1?'Energy getting low. Go easy on the booster!':'Energy low! Bring glucose and oxygen to a mitochondrion.')}
+  if(car.energy<=0&&!L.zeroWarned&&!L.done){L.zeroWarned=true;
+    if(L.n===1)card({kick:'Backup battery on',title:'Out of energy',body:'<p>Your rover switched to its tiny backup battery, so it moves slowly but you can keep going.</p><p>Why not just use the glucose? Glucose has to be turned into <b>ATP</b> by a mitochondrion first. That’s exactly what you’ll do in Level 2.</p>',btn:'Keep going'});
+    else toast('Backup battery! Make ATP at a mitochondrion to recharge.')}
+  // camera
+  if(!drag&&moving)cam.yaw*=Math.exp(-1.6*dt);
+  const ang=car.h+Math.PI+cam.yaw,cd=cam.dist*(camera.aspect<1?1.35:1)*(L.inNuc?.75:1);
+  tmp.set(Math.sin(ang)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(ang)*Math.cos(cam.pitch)).multiplyScalar(cd).add(car.pos);tmp.y+=1.5;
+  if(tmp.length()>R-4)tmp.setLength(R-4);
+  if(L.inNuc){const v=tmp.clone().sub(NUC);if(v.length()>19.5)tmp.copy(NUC).add(v.setLength(19.5))}
+  camera.position.lerp(tmp,1-Math.exp(-7*dt));
+  camera.lookAt(car.pos.x+fwd.x*3,car.pos.y+1.2,car.pos.z+fwd.z*3);
+  camera.fov+=((boosting?72:62)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
+  // markers
+  for(const m of markers){if(m.got)continue;
+    const d=m.kind==='beacon'?Math.hypot(car.pos.x-m.pos.x,car.pos.z-m.pos.z):m.pos.distanceTo(car.pos);
+    if(d<m.r&&m.hit(m)!==false){m.got=true;m.g.visible=false;updMission()}}
+  // spawning and items
+  L.spawnT-=dt;
+  if(L.spawnT<=0){L.spawnT=1.1;for(const k in L.spawn){if(items.filter(g=>g.type===k).length<L.spawn[k].max&&Math.random()<.6)spawnItem(k,true)}}
+  for(let i=items.length-1;i>=0;i--){const g=items[i],p=g.m.position;
+    if(Math.hypot(p.x,p.z)>g.tr)p.addScaledVector(g.v,dt);else{p.x+=Math.sin(t*.5+g.ph)*dt*.6;p.z+=Math.cos(t*.4+g.ph)*dt*.6}
+    g.m.rotation.y+=dt*1.2;g.m.rotation.x=Math.sin(t+g.ph)*.5;p.y=Math.sin(t*1.3+g.ph)*.9;
+    if(p.distanceTo(car.pos)<4.2){
+      if(L.inv[g.type]>=L.cap[g.type]){if(t-L.fullWarn>4){L.fullWarn=t;SFX.full();toast(g.type==='waste'?'Cargo hold full! Drop the waste at a lysosome.':'You’re carrying as much '+RES_NAME[g.type].toLowerCase()+' as you can.')}continue}
+      scene.remove(g.m);items.splice(i,1);burst(p.clone(),ITEM[g.type].c);L.inv[g.type]++;L.got[g.type]++;addXP(3);SFX.collect();hudInv();updMission()}}
+  // timer and health
+  if(L.def.timer&&!L.done){L.timeLeft=Math.max(0,L.timeLeft-dt);if(L.timeLeft<=0&&!L.late){L.late=true;SFX.alarm();toast('Time’s up, but the cell still needs you. Finish the jobs to complete the level!')}
+    const s=Math.ceil(L.timeLeft);$('#statLab').textContent='Time left';$('#statTxt').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');$('#statFill').style.width=(L.timeLeft/L.def.timer*100)+'%'}
+  if(L.def.health&&!L.done){L.health=Math.max(0,L.health-dt/3);if(L.health<=0&&!L.hurt){L.hurt=true;SFX.alarm();toast('The cell is struggling! Finish jobs to restore its health.')}
+    $('#statLab').textContent='Cell health';$('#statTxt').textContent=Math.round(L.health)+'%';$('#statFill').style.width=L.health+'%'}
+  if(L.def.tasks&&!L.done)L.def.tasks.forEach((x,i)=>{if(!L.taskDone[i]&&x.ok()){L.taskDone[i]=true;L.health=Math.min(100,L.health+20);addXP(30);SFX.step();toast('Job done: '+x.t+'  +30 XP',true)}});
+  // mission progress
+  if(!L.done){const s=L.def.steps[L.step];if(s&&s.ok&&s.ok())nextStep()}
+  L.mt-=dt;if(L.mt<=0){L.mt=.5;updMission()}
+  // action prompt
+  const act=currentAction(rr),pr=$('#prompt');
+  if(act){pr.style.display='block';pr.innerHTML=`<kbd>E</kbd>${act.l}`}else pr.style.display='none';
+  if(actPressed){actPressed=false;if(act)act.f()}
+  // guide arrow
+  const s=L.def.steps[L.step];let tg=(!L.done&&s&&s.target)?s.target():null;
+  arrowG.visible=!!tg&&mode==='play';
+  if(tg){arrowG.position.set(car.pos.x,car.pos.y+3.6,car.pos.z);arrowG.rotation.y=Math.atan2(tg.x-car.pos.x,tg.z-car.pos.z);arrow.position.z=.6+Math.sin(t*5)*.3}
+  L.target=tg;
+  hudEnergy();
+  // carried cargo
+  orbit.forEach(o=>{const cnt=o.k==='mrna'?(L.mrna&&L.proteins<(L.n===8?2:1)?1:0):Math.min(3,L.inv[o.k]);o.m.visible=o.i<cnt;if(o.m.visible){const a=t*1.6+o.i*2.1+({waste:0,cargo:.7,pkg:1.4,mrna:.35})[o.k];o.m.position.set(car.pos.x+Math.cos(a)*3.4,car.pos.y+1.2+Math.sin(t*3+o.i)*.3,car.pos.z+Math.sin(a)*3.4);o.m.rotation.y+=dt*2}});
+  if(humG)humG.gain.value=.015+Math.min(1,Math.abs(car.speed)/42)*.05,hum.frequency.value=55+Math.abs(car.speed)*2.2;
+}
+
+/* world animation that runs in menu too */
+function ambient(dt,t){
+  drift.rotation.y+=dt*.006;drift.rotation.x=Math.sin(t*.05)*.05;
+  membrane.scale.setScalar(1+Math.sin(t*.7)*.006);
+  mitoMeshes.forEach((m,i)=>m.position.y=MITO[i].y+Math.sin(t*.8+i)*.6);
+  ambientFx.forEach(f=>f(dt,t));
+  helix.rotation.x+=dt*.25;gateG.children[0].rotation.z+=dt;
+  markers.forEach(m=>{const u=m.g.userData;if(u.spin)u.spin.rotation.z+=dt*2;if(u.bob)u.bob.position.y=1+Math.sin(t*3)*.5;if(u.pulse)u.pulse.scale.setScalar(1+Math.sin(t*4)*.06)});
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const k=Math.min(1,f.t/f.dur);f.upd(k);if(k>=1){f.end();fx.splice(i,1)}}
+  for(const it of items){const tg=it.m.userData.tag;if(tg)tg.visible=mode!=='menu'&&it.m.position.distanceTo(camera.position)<34}
+  for(const s of scans){s.label.visible=mode!=='menu'&&s.label.position.distanceTo(camera.position)<75}
+}
+
+/* minimap */
+const mc=$('#mapc'),mx=mc.getContext('2d');
+const COL={nucleus:'#9d8cff',mito:'#ff8a3d',golgi:'#ffc94a',lyso:'#ff4fa8',vacuole:'#9fe8ff',ribo:'#3fd1a0',er:'#4fb6ff'};
+const ICOL={glucose:'#ffd23f',oxygen:'#ff6b81',amino:'#5df2a2',waste:'#b08968'};
+function drawMap(){
+  const W=300,c=W/2,s=.9;mx.clearRect(0,0,W,W);mx.save();mx.beginPath();mx.arc(c,c,c-2,0,7);mx.clip();
+  const rx=-Math.cos(car.h),rz=Math.sin(car.h),fx_=Math.sin(car.h),fz=Math.cos(car.h);
+  const P=(x,z)=>{const dx=x-car.pos.x,dz=z-car.pos.z;return[c+(dx*rx+dz*rz)*s,c-(dx*fx_+dz*fz)*s]};
+  let [ox,oy]=P(0,0);mx.fillStyle='rgba(56,225,255,.08)';mx.beginPath();mx.arc(ox,oy,R*s,0,7);mx.fill();mx.strokeStyle='#ff6fa8';mx.lineWidth=6;mx.stroke();
+  for(const q of scans){const[x,y]=P(q.p.x,q.p.z);mx.fillStyle=COL[q.key];mx.beginPath();mx.arc(x,y,Math.max(5,q.r*s*.8),0,7);mx.fill()}
+  if(L&&L.def.gate){const[x,y]=P(GATE.x,GATE.z);mx.strokeStyle='#7af0ff';mx.lineWidth=4;mx.beginPath();mx.arc(x,y,8,0,7);mx.stroke()}
+  for(const m of markers){if(m.got)continue;const[x,y]=P(m.pos.x,m.pos.z);mx.fillStyle=m.kind==='gene'?'#fff27a':m.kind==='ring'?'#7af0ff':'#5df2a2';mx.beginPath();mx.arc(x,y,7,0,7);mx.fill()}
+  for(const g of items){const[x,y]=P(g.m.position.x,g.m.position.z);mx.fillStyle=ICOL[g.type];mx.fillRect(x-3.5,y-3.5,7,7)}
+  if(L&&L.target){const[x,y]=P(L.target.x,L.target.z);mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.arc(x,y,12+Math.sin(performance.now()/200)*3,0,7);mx.stroke()}
+  mx.restore();
+  mx.fillStyle='#fff';mx.beginPath();mx.moveTo(c,c-14);mx.lineTo(c+10,c+10);mx.lineTo(c,c+5);mx.lineTo(c-10,c+10);mx.closePath();mx.fill();
+}
+
+
+/* ---------- opening: the microscope, turning the lens ---------- */
+const IC=$('#ic'),ix=IC.getContext('2d');
+const BUNDLES=[];for(let y=-330;y<=330;y+=118)for(let x=-360;x<=360;x+=118){const xx=x+((y/118|0)%2?59:0);if(Math.hypot(xx,y)<320&&Math.hypot(xx+200,y-150)>150)BUNDLES.push([xx,y])}
+const NUCS=[...Array(30)].map(()=>[rnd(-900,900),Math.floor(rnd(-7,7))*70+(Math.random()<.5?-22:22)]);
+const MITOS=[...Array(18)].map((_,i)=>[-880+i*100+rnd(-20,20),rnd(120,520)]);
+function lensBG(c){ix.fillStyle=c;ix.fillRect(-2000,-2000,4000,4000)}
+const SCN=[null,
+ ()=>{lensBG('#f3d6dc');ix.fillStyle='#ffe08a';ix.beginPath();ix.arc(0,0,440,0,7);ix.fill();ix.fillStyle='#b81f35';ix.beginPath();ix.arc(0,0,400,0,7);ix.fill();
+  BUNDLES.forEach(([x,y])=>{ix.fillStyle='#e0414f';ix.strokeStyle='#ff9fb0';ix.lineWidth=8;ix.beginPath();ix.arc(x,y,54,0,7);ix.fill();ix.stroke();ix.fillStyle='rgba(255,255,255,.18)';for(let i=0;i<5;i++){ix.beginPath();ix.arc(x+Math.cos(i*1.3)*26,y+Math.sin(i*1.3)*26,9,0,7);ix.fill()}});
+  ix.fillStyle='#f5f0e6';ix.beginPath();ix.arc(-200,150,100,0,7);ix.fill();ix.fillStyle='#e0a96d';ix.beginPath();ix.arc(-200,150,50,0,7);ix.fill()},
+ ()=>{lensBG('#6d0f1e');for(let y=-840;y<=840;y+=70){ix.fillStyle=y===0?'#ef5563':'#d83c4b';ix.beginPath();ix.roundRect(-2000,y-30,4000,60,30);ix.fill();ix.strokeStyle='rgba(120,10,30,.55)';ix.lineWidth=5;ix.beginPath();for(let x=-1000;x<=1000;x+=16){ix.moveTo(x,y-26);ix.lineTo(x,y+26)}ix.stroke()}
+  ix.fillStyle='#7b6cf6';NUCS.forEach(([x,y])=>{ix.beginPath();ix.ellipse(x,y,20,7,0,0,7);ix.fill()})},
+ ()=>{lensBG('#3d0612');ix.fillStyle='#e65a66';ix.fillRect(-2000,0,4000,2000);
+  for(let x=-1000;x<=1000;x+=60){ix.fillStyle=(x/60)%2?'rgba(140,20,40,.45)':'rgba(255,190,200,.25)';ix.fillRect(x,0,30,2000)}
+  MITOS.forEach(([x,y])=>{ix.fillStyle='#ff8a3d';ix.beginPath();ix.ellipse(x,y,38,16,0,0,7);ix.fill();ix.strokeStyle='#ffd166';ix.lineWidth=4;ix.beginPath();for(let i=-2;i<=2;i++){ix.moveTo(x+i*12,y-10);ix.lineTo(x+i*12,y+10)}ix.stroke()});
+  [-600,-150,380,800].forEach(x=>{ix.fillStyle='#7b6cf6';ix.beginPath();ix.ellipse(x,60,70,28,0,0,7);ix.fill()});
+  ix.strokeStyle='#ff9fb3';ix.lineWidth=16;ix.beginPath();ix.moveTo(-2000,0);ix.lineTo(2000,0);ix.stroke()},
+ ()=>{ix.fillStyle='#3d0612';ix.fillRect(-2000,-2000,4000,2000);ix.fillStyle='#0d4258';ix.fillRect(-2000,0,4000,2000);
+  for(let x=-1000;x<=1000;x+=44){if(Math.abs(x)<60)continue;ix.strokeStyle='#ffd1dc';ix.lineWidth=5;ix.beginPath();ix.moveTo(x,-48);ix.lineTo(x,-10);ix.moveTo(x,10);ix.lineTo(x,48);ix.stroke();ix.fillStyle='#ff9fb0';ix.beginPath();ix.arc(x,-62,18,0,7);ix.arc(x,62,18,0,7);ix.fill()}
+  ix.fillStyle='#ff8a3d';ix.beginPath();ix.roundRect(-52,-90,104,180,36);ix.fill();ix.fillStyle='#0d4258';ix.beginPath();ix.roundRect(-18,-95,36,190,18);ix.fill();
+  ix.fillStyle='#9ff3ff';for(let i=0;i<40;i++){ix.globalAlpha=.6;ix.beginPath();ix.arc((i*137)%1600-800,120+(i*89)%500,4+i%3*2,0,7);ix.fill()}ix.globalAlpha=1}
+];
+const STAGES=[
+ {k:'In the lab',t:'Let’s take a closer look!',p:'Microscopes let scientists see things far too small for our eyes. On the slide is a thin slice of arm muscle.'},
+ {k:'40× magnification',t:'A slice of arm muscle',p:'Bundles of muscle wrap around a bone. Muscles pull on bones to move your body.',btn:'Turn the lens to 100×'},
+ {k:'100× magnification',t:'Muscle tissue',p:'Each bundle is packed with long muscle cells, called fibers, working together. A group of cells doing one job is a tissue.',btn:'Turn the lens to 400×'},
+ {k:'400× magnification',t:'One muscle cell',p:'Its stripes are tiny protein strands that slide together to make it squeeze. It’s packed with mitochondria, because moving takes lots of energy.',btn:'Turn the lens to 1000×'},
+ {k:'1000× magnification',t:'Too small to see!',p:'Even at 1000×, a light microscope can’t show the molecules of the cell membrane. Scientists use electron microscopes for that. We’ll do even better: shrink down and ride inside!',btn:'Shrink and dive in!'}
+];
+const EYE={x:918,y:448};
+let intro=null;
+function playIntro(done){
+  audio();mode='intro';hideScreens();$('#intro').classList.add('on');$('#modal').classList.remove('on');$('#iturn').style.display='none';
+  intro={phase:'lab',t:0,last:performance.now(),done,stage:0,z:1,zFrom:1,zTo:1,tr:1,blur:0,blurTo:0,turret:0,idle:0,fast:false};
+  rover.position.set(0,0,112);rover.rotation.set(0,Math.PI,0);
+  caption(0);requestAnimationFrame(introFrame);
+}
+function caption(i){const c=STAGES[i];$('#icap').innerHTML=`<div class="kick">${c.k}</div><h2>${c.t}</h2><p>${c.p}</p>`;$('#icap').classList.remove('show');void $('#icap').offsetWidth;$('#icap').classList.add('show')}
+function turnLens(){
+  if(!intro||intro.phase!=='scope')return;if(intro.tr<1){intro.queued=1;return}
+  intro.idle=0;$('#iturn').classList.remove('pulse');
+  if(intro.stage<3){intro.stage++;intro.zFrom=intro.z;intro.zTo=intro.stage;intro.tr=0;intro.dur=1.5;intro.blurTo=0;tone(900,.05,'square',.08);tone(700,.05,'square',.08,1,.12);tone(900,.05,'square',.08,1,.24)}
+  else if(intro.stage===3){intro.stage=4;intro.zFrom=intro.z;intro.zTo=3.25;intro.tr=0;intro.dur=1.2;intro.blurTo=14;tone(900,.05,'square',.08);tone(700,.05,'square',.08,1,.12)}
+  else{intro.phase='dive';intro.zFrom=intro.z;intro.zTo=4.65;intro.tr=0;intro.dur=2.4;intro.blurTo=0;$('#iturn').style.display='none';whoosh()}
+  $('#iturn').textContent=STAGES[Math.min(4,intro.stage)].btn||'';
+  setTimeout(()=>{if(intro&&intro.stage)caption(intro.stage)},intro.phase==='dive'?0:500);
+}
+function drawLab(w,h,k){
+  const t=intro.t;
+  ix.fillStyle='#d9f1f7';ix.fillRect(-400,-400,2400,1800);
+  ix.fillStyle='#c4e6ef';for(let x=160;x<1500;x+=260){ix.fillRect(x,250,180,220)}
+  ix.fillStyle='#eaf7fb';ix.fillRect(1260,220,160,120);ix.fillStyle='#38b6d8';[0,1,2].forEach(i=>{ix.beginPath();ix.roundRect(1280+i*48,250,30,80,10);ix.fill()});
+  ix.fillStyle='#9c6a44';ix.fillRect(-400,700,2400,40);ix.fillStyle='#7d5232';ix.fillRect(-400,740,2400,600);ix.fillStyle='#c9b8a8';ix.fillRect(-400,1000,2400,400);
+  // black microscope
+  const blk='#15191d',hi='#3a444d';
+  ix.fillStyle=blk;ix.beginPath();ix.roundRect(960,672,300,30,12);ix.fill();
+  ix.lineCap='round';ix.strokeStyle=blk;ix.lineWidth=58;ix.beginPath();ix.moveTo(1205,680);ix.lineTo(1205,560);ix.quadraticCurveTo(1200,505,1090,520);ix.stroke();
+  ix.strokeStyle=hi;ix.lineWidth=6;ix.beginPath();ix.moveTo(1226,670);ix.lineTo(1226,565);ix.stroke();
+  ix.fillStyle='#ffd23f';ix.globalAlpha=.55;ix.beginPath();ix.moveTo(1030,670);ix.lineTo(1060,670);ix.lineTo(1080,640);ix.lineTo(1010,640);ix.fill();ix.globalAlpha=1;
+  ix.fillStyle=blk;ix.beginPath();ix.roundRect(940,628,270,18,6);ix.fill();
+  ix.fillStyle='rgba(190,235,255,.9)';ix.fillRect(975,620,130,9);ix.fillStyle='#e0414f';ix.beginPath();ix.ellipse(1040,624,18,4,0,0,7);ix.fill();
+  ix.fillStyle='#555f68';ix.beginPath();ix.arc(1205,610,26,0,7);ix.fill();ix.fillStyle=hi;ix.beginPath();ix.arc(1205,610,12,0,7);ix.fill();
+  ix.save();ix.translate(1045,560);ix.rotate(t*.0);ix.fillStyle=blk;ix.beginPath();ix.ellipse(0,0,48,18,0,0,7);ix.fill();
+  [[-22,1],[0,1.3],[22,1]].forEach(([x,l])=>{ix.fillStyle=blk;ix.fillRect(x-8,6,16,36*l);ix.fillStyle='#c9d3da';ix.fillRect(x-8,10,16,5)});ix.restore();
+  ix.strokeStyle=blk;ix.lineWidth=44;ix.beginPath();ix.moveTo(1040,548);ix.lineTo(940,462);ix.stroke();
+  ix.strokeStyle=hi;ix.lineWidth=5;ix.beginPath();ix.moveTo(1050,530);ix.lineTo(955,450);ix.stroke();
+  ix.save();ix.translate(EYE.x+10,EYE.y+6);ix.rotate(-.86);ix.fillStyle=blk;ix.beginPath();ix.roundRect(-26,-30,52,44,8);ix.fill();ix.restore();
+  ix.fillStyle='#000';ix.beginPath();ix.ellipse(EYE.x,EYE.y,20,12,-.86,0,7);ix.fill();ix.strokeStyle=hi;ix.lineWidth=4;ix.stroke();
+}
+function introFrame(now){
+  if(!intro)return;
+  const I=intro,dt=Math.min(.05,(now-I.last)/1000);I.last=now;I.t+=dt*(I.fast?2.5:1);
+  const dpr=Math.min(devicePixelRatio,1.5),w=IC.width=innerWidth*dpr,h=IC.height=innerHeight*dpr,cx=w/2,cy=h/2;
+  ix.setTransform(1,0,0,1,0,0);ix.fillStyle='#000';ix.fillRect(0,0,w,h);
+  if(I.phase==='lab'){
+    const k=Math.min(w/1300,h/820)*1.6,ox=cx-1100*k,oy=cy-545*k;
+    const zt=Math.max(0,(I.t-2.2)/1.5),Z=Math.pow(70,zt*zt);
+    const ex=ox+EYE.x*k,ey=oy+EYE.y*k,tx=ex+(cx-ex)*Math.min(1,zt*1.4),ty=ey+(cy-ey)*Math.min(1,zt*1.4);
+    ix.setTransform(k*Z,0,0,k*Z,tx-EYE.x*k*Z,ty-EYE.y*k*Z);drawLab(w,h,k);
+    if(zt>=1){I.phase='scope';I.stage=1;I.z=1;I.zTo=1;I.tr=1;caption(1);const b=$('#iturn');b.textContent=STAGES[1].btn;b.style.display='';SFX.step()}
+  }else{
+    if(I.tr<1){I.tr=Math.min(1,I.tr+dt/I.dur);const e=I.tr<.5?2*I.tr*I.tr:1-Math.pow(-2*I.tr+2,2)/2;I.z=I.zFrom+(I.zTo-I.zFrom)*e;I.turret+=(I.phase==='dive'?0:dt*2.2);if(I.tr>=1&&I.queued){I.queued=0;turnLens()}}
+    const trBlur=I.tr<1&&I.phase==='scope'&&I.stage<4?Math.sin(I.tr*Math.PI)*10:0;I.blur+=(I.blurTo-I.blur)*Math.min(1,dt*3);
+    const R0=Math.min(w,h)*(I.phase==='dive'?.42+Math.pow(Math.max(0,I.z-3.25)/1.4,2)*1.2:.42),u=R0/470;
+    ix.save();ix.beginPath();ix.arc(cx,cy,R0,0,7);ix.clip();
+    ix.filter=(trBlur+I.blur)>.5?`blur(${(trBlur+I.blur)*dpr}px)`:'none';
+    for(let j=1;j<SCN.length;j++){const S=Math.pow(18,I.z-j);if(S<.02||S>80)continue;
+      ix.save();ix.translate(cx,cy);ix.scale(S*u,S*u);if(j>1){ix.beginPath();ix.arc(0,0,470,0,7);ix.clip()}SCN[j]();ix.restore()}
+    ix.filter='none';
+    const vg=ix.createRadialGradient(cx,cy,R0*.72,cx,cy,R0);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.85)');ix.fillStyle=vg;ix.fillRect(0,0,w,h);
+    ix.restore();
+    ix.strokeStyle='#2a3038';ix.lineWidth=14*dpr;ix.beginPath();ix.arc(cx,cy,R0+7*dpr,0,7);ix.stroke();
+    // turret dial
+    if(I.phase==='scope'){const tr=Math.min(w,h)*.1,tx=w-tr-28*dpr,ty=h-tr-90*dpr;
+      ix.save();ix.translate(tx,ty);ix.fillStyle='#15191d';ix.beginPath();ix.arc(0,0,tr,0,7);ix.fill();ix.strokeStyle='#3a444d';ix.lineWidth=4*dpr;ix.stroke();
+      const idx=Math.min(4,I.stage)-1,ang=-idx*Math.PI/2+(I.tr<1?(1-I.tr)*Math.PI/2:0);
+      ix.rotate(ang);['4×','10×','40×','100×'].forEach((l,i)=>{ix.save();ix.rotate(i*Math.PI/2);ix.fillStyle=i===idx?'#ffd23f':'#c9d3da';ix.fillRect(-tr*.16,-tr*.92,tr*.32,tr*.5);ix.fillStyle='#fff';ix.font=`700 ${tr*.22}px Fredoka, sans-serif`;ix.textAlign='center';ix.fillText(l,0,-tr*.18);ix.restore()});
+      ix.restore();ix.fillStyle='#fff';ix.font=`700 ${13*dpr}px Nunito, sans-serif`;ix.textAlign='center';ix.fillText('Objective lens',tx,ty+tr+20*dpr);
+      I.idle+=dt;if(I.idle>6&&I.tr>=1)$('#iturn').classList.add('pulse')}
+    if(I.phase==='dive'){const sp=Math.sin(I.tr*Math.PI);ix.strokeStyle=`rgba(255,255,255,${.4*sp})`;ix.lineWidth=3*dpr;for(let i=0;i<50;i++){const a=i*2.4,r0=(.3+((i*.137+I.t*1.8)%1))*Math.max(w,h)*.6;ix.beginPath();ix.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);ix.lineTo(cx+Math.cos(a)*(r0+90*dpr),cy+Math.sin(a)*(r0+90*dpr));ix.stroke()}
+      if(I.z>4.4){ix.fillStyle=`rgba(13,66,88,${Math.min(1,(I.z-4.4)/.2)})`;ix.fillRect(0,0,w,h)}
+      if(I.tr>=1){endIntro(true);return}}
+  }
+  requestAnimationFrame(introFrame);
+}
+function whoosh(){if(!AC)return;const n=AC.sampleRate*1.2,buf=AC.createBuffer(1,n,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(300,AC.currentTime);f.frequency.exponentialRampToValueAtTime(2400,AC.currentTime+1.1);const g=AC.createGain();g.gain.value=.25;s.connect(f);f.connect(g);g.connect(master);s.start()}
+let swoop=null;
+const SWOOP=new THREE.CatmullRomCurve3([new V3(-70,42,118),new V3(-20,30,140),new V3(35,14,132),new V3(18,6,118),new V3(0,6.5,127)]);
+function endIntro(fly){
+  if(!intro)return;const done=intro.done;intro=null;
+  $('#intro').classList.remove('on');$('#iturn').style.display='none';save.introSeen=true;store();
+  if(!fly){done();return}
+  mode='swoop';swoop={t:0,done};whoosh();
+}
+function swoopUpdate(dt){
+  swoop.t+=dt/3;const k=Math.min(1,swoop.t),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  camera.position.copy(SWOOP.getPoint(e));camera.up.set(Math.sin(e*Math.PI*2)*.35*(1-e),1,0).normalize();camera.lookAt(0,1,112-(1-e)*20);camera.fov=62+(1-e)*20;camera.updateProjectionMatrix();
+  rover.position.set(0,Math.sin(swoop.t*6)*.25,112);rover.rotation.set(0,Math.PI,0);
+  if(k>=1){camera.up.set(0,1,0);const d=swoop.done;swoop=null;d()}
+}
+$('#iskip').onclick=()=>endIntro(false);
+$('#iturn').onclick=e=>{e.stopPropagation();turnLens()};
+$('#intro').addEventListener('pointerdown',e=>{if(intro&&intro.phase==='lab'&&e.target.id!=='iskip')intro.fast=true});
+$('#intro').addEventListener('pointerup',()=>{if(intro)intro.fast=false});
+addEventListener('keydown',e=>{if(!intro)return;if(e.code==='Escape')endIntro(false);else if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(intro.phase==='scope')turnLens();else intro.fast=true}});
+addEventListener('keyup',e=>{if(intro&&(e.code==='Space'||e.code==='Enter'))intro.fast=false});
+$('#bPlay').onclick=()=>playIntro(()=>startLevel(1));
+
+/* resize + loop */
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+let last=performance.now(),mapTick=0,frames=0;
+window.__cq={car,scene,renderer,get fac(){return fac},enterFacility,get L(){return L},get mode(){return mode},get frames(){return frames},keys,startLevel,scans,items,get markers(){return markers},GATE,ER_DOCK,GOLGI,save:()=>save};
+/* lower the detail on slow computers so the game stays smooth */
+let qT=0,qN=0,qLevel=0;const qOff=/[?&]hq/.test(location.search);
+function autoQuality(raw){if(qOff||qLevel>=2||raw>.5)return;qT+=raw;qN++;if(qT<4)return;const f=qN/qT;qT=0;qN=0;if(f>=24)return;qLevel++;
+  if(qLevel===1){renderer.setPixelRatio(1);resize()}else{scene.environment=null;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
+function loop(now){
+  requestAnimationFrame(loop);frames++;
+  const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const t=now/1000;
+  if(mode==='play')autoQuality(raw);
+  if(mode==='intro'){last=now;return}
+  if(mode==='facility'&&fac){ambient(dt,t);facFrame(dt,t);return}
+  if(mode==='play')update(dt);
+  else if(mode==='swoop')swoopUpdate(dt);
+  else if(mode==='menu'){const a=t*.04;camera.position.set(Math.sin(a)*95,22+Math.sin(t*.1)*8,Math.cos(a)*95);camera.lookAt(NUC);camera.fov=62;camera.updateProjectionMatrix();rover.position.set(Math.sin(a+.25)*80,4,Math.cos(a+.25)*80);rover.rotation.y=a+.25+Math.PI/2;arrowG.visible=false}
+  if(mode!=='play'&&humG)humG.gain.value=0;
+  ambient(dt,t);
+  if(mode!=='menu'&&L&&++mapTick%2===0)drawMap();
+  renderer.render(scene,camera);
+}
+$('#loading').remove();
+setMuted(save.muted);
+show('menu');
+requestAnimationFrame(loop);
+
+/* ================================================================
+   ORGANELLE FACILITIES
+   A reusable framework: each organelle is a config object (FAC[key])
+   that builds its own small 3D world and lists its steps. The
+   framework handles entering/exiting, camera moves, the side panel,
+   Discovery mode (watch) vs Play mode (operate), inputs/outputs,
+   the 3 questions, XP and badges.
+   ================================================================ */
+const FICON={
+ gluI:'<svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="#ffd23f"/></svg>',
+ oxyI:'<svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="6" fill="#ff5d73"/><circle cx="16" cy="12" r="6" fill="#ff8fa3"/></svg>',
+ co2i:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="4.5" fill="#b9c2cc"/><circle cx="12" cy="12" r="5" fill="#4a4f57"/><circle cx="19" cy="12" r="4.5" fill="#b9c2cc"/></svg>',
+ h2oi:'<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7" fill="#38b6ff"/><circle cx="5" cy="7" r="3.5" fill="#eafcff"/><circle cx="19" cy="7" r="3.5" fill="#eafcff"/></svg>',
+ halfI:'<svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22" fill="#ffe066"/></svg>',
+ nrgI:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd23f" opacity=".35"/><circle cx="12" cy="12" r="5" fill="#fff3a0"/></svg>',
+ atpi:'<svg viewBox="0 0 24 24"><rect x="2" y="8" width="13" height="8" rx="4" fill="#ffe066"/><circle cx="17" cy="12" r="2" fill="#fff"/><circle cx="21" cy="12" r="2" fill="#fff"/></svg>'
+};
+const FAC={};
+let fac=null;
+const fcam=new THREE.PerspectiveCamera(48,1,.1,500);
+const fray=new THREE.Raycaster(),fptr=new THREE.Vector2();
+
+/* ---- small helpers shared by all facilities ---- */
+function fLabel(sc,text,color,pos,scale){
+  const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
+  g.font='700 50px Fredoka, Nunito, sans-serif';const w=Math.min(500,g.measureText(text).width+56);
+  g.fillStyle='rgba(6,30,42,.88)';g.beginPath();g.roundRect?g.roundRect(256-w/2,18,w,90,42):g.rect(256-w/2,18,w,90);g.fill();g.strokeStyle=color;g.lineWidth=6;g.stroke();
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,64);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,sizeAttenuation:false}));
+  const k=(scale||1)*.22;s.scale.set(k,k/4,1);s.position.copy(pos);s.renderOrder=6;sc.add(s);return s;
+}
+function fTag(obj,text,color,y){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.font='700 52px Fredoka, Nunito, sans-serif';const w=Math.min(500,g.measureText(text).width+50);
+  g.fillStyle='rgba(6,30,42,.85)';g.beginPath();g.roundRect?g.roundRect(256-w/2,20,w,88,40):g.rect(256-w/2,20,w,88);g.fill();g.strokeStyle=color;g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,65);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,sizeAttenuation:false}));s.scale.set(.15,.0375,1);s.position.y=y||1.2;s.renderOrder=7;obj.add(s);return obj}
+function beltTex(){const c=document.createElement('canvas');c.width=128;c.height=32;const g=c.getContext('2d');g.fillStyle='#2b3440';g.fillRect(0,0,128,32);g.fillStyle='#46515e';for(let x=0;x<128;x+=32)g.fillRect(x,0,14,32);g.fillStyle='#ffd23f';g.fillRect(0,0,128,3);g.fillRect(0,29,128,3);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function makeBelt(sc,from,to,width){
+  const len=from.distanceTo(to),tex=beltTex();tex.repeat.set(len/2.2,1);
+  const g=new THREE.Group();const m=new THREE.Mesh(new THREE.BoxGeometry(len,.5,width||2.2),[mat(0x2b3440),mat(0x2b3440),new THREE.MeshStandardMaterial({map:tex,roughness:.6}),mat(0x2b3440),mat(0x3a4552),mat(0x3a4552)]);
+  g.add(m);[-.5,.5].forEach(s=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,(width||2.2)+.3,12),mat(0x8a96a3,{metalness:.6,roughness:.3}));r.rotation.x=Math.PI/2;r.position.x=s*len;g.add(r)});
+  const legs=Math.max(2,Math.round(len/4));for(let i=0;i<legs;i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.3,1.6,.3),mat(0x56606b));l.position.set(-len/2+len*i/(legs-1),-1,0);g.add(l)}
+  g.position.copy(from).add(to).multiplyScalar(.5);g.rotation.y=-Math.atan2(to.z-from.z,to.x-from.x);sc.add(g);
+  return{g,tex,speed:0,len};
+}
+const HEXG=new THREE.CylinderGeometry(.62,.62,.32,6),HALFG=new THREE.CylinderGeometry(.62,.62,.32,6,1,false,0,Math.PI);
+const ATPG=new THREE.CapsuleGeometry(.32,.7,4,10);
+function atpMesh(){const g=new THREE.Group();const b=new THREE.Mesh(ATPG,mat(0xfff3a0,{emissive:0xffc400,emissiveIntensity:1.1}));b.rotation.z=Math.PI/2;g.add(b);
+  for(let i=0;i<3;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),mat(0xffffff,{emissive:0xffe066,emissiveIntensity:1}));p.position.set(.7+i*.36,0,0);g.add(p)}
+  g.add(glowSprite(0xffd23f,2.6,.8));return g}
+function o2Mesh(){const g=new THREE.Group();const m=mat(0xff5d73,{emissive:0xc21d3a,emissiveIntensity:.5});[-.28,.28].forEach(x=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),m);s.position.x=x;g.add(s)});return g}
+function co2Mesh(){const g=new THREE.Group();const c=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),mat(0x4a4f57));g.add(c);[-.42,.42].forEach(x=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.24,10,8),mat(0xb9c2cc));s.position.x=x;g.add(s)});return g}
+function waterMesh(){const g=new THREE.Group();const o=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),mat(0x38b6ff,{emissive:0x0b5fa8,emissiveIntensity:.4}));g.add(o);[[-.3,.22],[.3,.22]].forEach(([x,y])=>{const h=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),mat(0xeafcff));h.position.set(x,y,0);g.add(h)});return g}
+const ezIO=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+
+/* movers: things that travel along a path, used by every facility */
+function fMove(obj,path,dur,done,opts){fac.movers.push({obj,path,dur,t:0,done,spin:opts&&opts.spin,delay:(opts&&opts.delay)||0})}
+function linePath(a,b,arc){return k=>{const p=a.clone().lerp(b,k);if(arc)p.y+=Math.sin(k*Math.PI)*arc;return p}}
+function curvePath(pts){const c=new THREE.CatmullRomCurve3(pts);return k=>c.getPoint(k)}
+function fWait(ms,fn){fac.timers.push({t:ms/1000,fn})}
+
+/* ---- the framework ---- */
+function enterFacility(key){
+  const cfg=FAC[key];if(!cfg)return;
+  audio();SFX.scan();
+  if(!cfg.W){cfg.scene=new THREE.Scene();cfg.W=cfg.build(cfg.scene)}
+  fac={key,cfg,W:cfg.W,mode:null,i:-1,busy:false,movers:[],timers:[],t:0,taps:0,ran:0,camP:new V3().fromArray(cfg.overview.p),camL:new V3().fromArray(cfg.overview.l),goP:null,goL:null,io:{},auto:0};
+  fac.goP=fac.camP.clone();fac.goL=fac.camL.clone();fcam.position.copy(fac.camP).add(new V3(0,6,14));
+  cfg.reset(fac.W);
+  mode='facility';resetKeys();$('#hud').classList.remove('on');$('#touch').classList.remove('on');arrowG.visible=false;
+  $('#fac').classList.add('on');$('#fKick').textContent=cfg.kick;$('#fTitle').textContent=cfg.title;$('#fAnal').innerHTML=cfg.analogy;$('#fEq').innerHTML=cfg.eq||'';$('#fEq').style.display=cfg.eq?'':'none';
+  $$('.fmodes button').forEach(b=>{b.classList.remove('on');b.onclick=()=>startFacMode(b.dataset.m)});
+  $('#fKey').innerHTML=cfg.key?'<h4>What’s what</h4>'+cfg.key.map(([ic,t])=>`<div>${FICON[ic]||''}<span>${t}</span></div>`).join(''):'';$('#fKey').style.display=cfg.key?'':'none';
+  facIO();facEnergy();facSteps();
+  $('#fExplain').innerHTML=cfg.welcome();
+  $('#fAct').innerHTML='';
+  whoosh();
+}
+function exitFacility(){
+  if(!fac)return;fac.cfg.reset(fac.W);fac=null;$('#fac').classList.remove('on');
+  mode='play';$('#hud').classList.add('on');if(matchMedia('(pointer:coarse)').matches)showTouch();hudInv();hudEnergy();updMission();resetKeys();whoosh();
+}
+$('#fExit').onclick=()=>{if($('#modal').classList.contains('on'))return;exitFacility()};
+function startFacMode(m){
+  if(fac.busy)return;const cfg=fac.cfg;
+  if(m==='play'){const miss=cfg.missing();if(miss){$('#fExplain').innerHTML=`<h3>Not enough supplies yet</h3><p>${miss}</p><p class="small">You can still watch how it works in <b>Discovery</b> mode.</p>`;SFX.try();return}}
+  $$('.fmodes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  fac.movers=[];fac.timers=[];fac.mode=m;fac.i=-1;fac.io={};cfg.reset(fac.W);fac.batch=cfg.batch(m);facIO();cfg.begin&&cfg.begin(fac.W,fac.batch,m);nextFacStep();
+}
+function facSteps(){const st=fac.cfg.steps;$('#fSteps').innerHTML=st.map((s,j)=>`<li class="${j<fac.i?'done':j===fac.i?'now':''}"><i>${j<fac.i?'✓':j+1}</i>${s.t}</li>`).join('')}
+function facIO(){
+  const cfg=fac.cfg,ins=cfg.inputs(),outs=cfg.outputs.map(o=>({...o,n:fac.io[o.k]||0}));
+  const it=o=>`<span class="it" id="fio_${o.k}">${FICON[o.icon]||''}<span>${o.n2||o.label}</span> <b>${o.n}</b></span>`;
+  $('#fIO').innerHTML=`<div class="grp"><span class="lab">In</span>${ins.map(it).join('')}</div><span class="arr">→</span><div class="grp"><span class="lab">Out</span>${outs.map(it).join('')}</div>`;
+}
+function facAdd(k,n){fac.io[k]=(fac.io[k]||0)+n;facIO();const e=$('#fio_'+k);if(e)e.classList.add('bump')}
+function facEnergy(){const e=Math.round(car.energy);$('#fEtxt').textContent=e+'%';$('#fEbar').style.width=e+'%'}
+function nextFacStep(){
+  const cfg=fac.cfg;fac.i++;fac.taps=0;facSteps();
+  if(fac.i>=cfg.steps.length){finishFacility();return}
+  const s=cfg.steps[fac.i];
+  if(s.cam){fac.goP=new V3().fromArray(s.cam.p);fac.goL=new V3().fromArray(s.cam.l)}
+  $('#fExplain').innerHTML=`<h3>${fac.i+1}. ${s.t}</h3><p>${s.d}</p>${s.real?`<div class="real">${s.real}</div>`:''}`;
+  cfg.highlight(fac.W,fac.mode==='play'?s.id:null);
+  if(fac.mode==='discover'){$('#fAct').innerHTML='<span class="small">Watching…</span>';fWait(900,()=>runFacStep())}
+  else{
+    $('#fAct').innerHTML=s.taps?`<button class="pri pulse" id="fGo">${s.btn}</button><div class="ftap"><div id="fTapBar"></div></div><span class="small">Tap the button or click the glowing machine ${s.taps} times.</span>`:`<button class="pri pulse" id="fGo">${s.btn}</button><span class="small">Or click the glowing machine.</span>`;
+    $('#fGo').onclick=()=>facOperate();$('#fGo').focus({preventScroll:true});
+  }
+}
+function facOperate(){
+  if(!fac||fac.busy||fac.mode!=='play')return;const s=fac.cfg.steps[fac.i];if(!s)return;
+  if(s.taps){fac.taps++;s.tap&&s.tap(fac.W,fac.taps);const b=$('#fTapBar');if(b)b.style.width=(fac.taps/s.taps*100)+'%';if(fac.taps<s.taps)return}
+  runFacStep();
+}
+function runFacStep(){
+  const s=fac.cfg.steps[fac.i];fac.busy=true;fac.cfg.highlight(fac.W,null);
+  if(fac.mode==='play')$('#fAct').innerHTML='<span class="small">Working…</span>';
+  s.run(fac.W,fac.batch,()=>{if(!fac)return;fac.busy=false;
+    if(fac.mode==='discover'){$('#fAct').innerHTML=`<button class="pri" id="fNext">Next step ▶</button><span class="small">Continues by itself in a few seconds.</span>`;const i0=fac.i;
+      $('#fNext').onclick=()=>{if(fac&&fac.i===i0&&!fac.busy)nextFacStep()};fWait(7000,()=>{if(fac&&fac.i===i0&&!fac.busy&&fac.mode==='discover')nextFacStep()})}
+    else fWait(500,nextFacStep)});
+}
+function finishFacility(){
+  const cfg=fac.cfg,m=fac.mode;fac.ran++;
+  const res=cfg.finish(fac.W,fac.batch,m);facIO();
+  fac.goP=new V3().fromArray(cfg.overview.p);fac.goL=new V3().fromArray(cfg.overview.l);
+  $('#fExplain').innerHTML=`<h3>${m==='play'?'Run complete!':'That’s how it works!'}</h3>${res}<p class="small">${cfg.summary}</p>`;
+  const qk='q_'+fac.key,needQ=L&&!L.flags[qk];
+  $('#fAct').innerHTML=`${needQ?'<button class="pri" id="fQuiz">Answer 3 questions</button>':'<button id="fQuiz">Quiz me again</button>'}<button id="fAgain">${m==='play'?'Run it again':'Watch again'}</button><button id="fLeave">Leave</button>`;
+  $('#fQuiz').onclick=()=>facQuiz();$('#fAgain').onclick=()=>startFacMode(m);$('#fLeave').onclick=()=>exitFacility();
+  $$('.fmodes button').forEach(b=>b.classList.remove('on'));fac.mode=null;
+  if(needQ)fWait(1400,()=>{if(fac&&!fac.mode&&!$('#modal').classList.contains('on'))facQuiz()});
+}
+function facQuiz(){
+  const cfg=fac.cfg,qs=cfg.quiz,qk='q_'+fac.key;let i=0;
+  const next=()=>{if(i<qs.length){quiz(qs[i++],next);return}
+    if(L&&!L.flags[qk]){L.flags[qk]=true;addXP(25);toast('Facility questions done! +25 XP',true)}
+    facBadge();
+    const q=$('#fQuiz');if(q){q.className='';q.textContent='Quiz me again'}
+  };
+  next();
+}
+function facBadge(){if(fac&&L&&fac.cfg.badge&&L.flags['played_'+fac.key]&&L.flags['q_'+fac.key])giveBadge(fac.cfg.badge)}
+function facFrame(dt,t){
+  const f=fac;f.t+=dt;
+  for(let i=f.timers.length-1;i>=0;i--){const m=f.timers[i];m.t-=dt;if(m.t<=0){f.timers.splice(i,1);m.fn()}}
+  for(let i=f.movers.length-1;i>=0;i--){const m=f.movers[i];if(m.delay>0){m.delay-=dt;continue}m.t+=dt;const k=Math.min(1,m.t/m.dur);m.obj.visible=true;m.obj.position.copy(m.path(ezIO(k)));if(m.spin)m.obj.rotation.y+=dt*m.spin;if(k>=1){f.movers.splice(i,1);m.done&&m.done()}}
+  f.cfg.update(f.W,dt,t,f);
+  const kk=Math.min(1,dt*2.2);f.camP.lerp(f.goP,kk);f.camL.lerp(f.goL,kk);
+  fcam.position.copy(f.camP).add(new V3(Math.sin(t*.25)*.6,Math.sin(t*.33)*.3,0));fcam.lookAt(f.camL);
+  if(humG)humG.gain.value=.025,hum.frequency.value=48;
+  const vw=innerWidth,vh=innerHeight,off=vw>760?Math.min(352,vw*.42)/2:0;fcam.aspect=vw/vh;if(off)fcam.setViewOffset(vw,vh,-off,0,vw,vh);else fcam.clearViewOffset();fcam.updateProjectionMatrix();
+  renderer.render(f.cfg.scene,fcam);
+}
+cv.addEventListener('pointerdown',e=>{
+  if(mode!=='facility'||!fac||fac.mode!=='play'||fac.busy)return;const s=fac.cfg.steps[fac.i];if(!s)return;
+  const r=cv.getBoundingClientRect();fptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);fray.setFromCamera(fptr,fcam);
+  const tg=fac.W.click[s.id];if(!tg)return;if(fray.intersectObject(tg,true).length){SFX.collect();facOperate()}
+});
+addEventListener('keydown',e=>{if(mode!=='facility'||$('#modal').classList.contains('on'))return;
+  if(e.code==='Escape'){exitFacility();return}
+  if((e.code==='Space'||e.code==='KeyE')&&fac&&fac.mode==='play'){e.preventDefault();facOperate()}});
+
+/* ================================================================
+   FACILITY 1: MITOCHONDRION — POWER PLANT
+   ================================================================ */
+FAC.mito={
+  kick:'Inside a mitochondrion',title:'Cell Power Plant',
+  analogy:'<b>Analogy:</b> a mitochondrion works <i>like</i> a power plant, but it makes <b>no electricity</b>. It moves energy from glucose into <b>ATP</b>, the energy carrier cells can use.',
+  eq:'Glucose + Oxygen → Carbon dioxide + Water + ATP',
+  overview:{p:[0,17,30],l:[2,1,0]},
+  summary:'Mitochondria are often called the powerhouse of the cell because they produce most of the ATP used to power cellular activities.',
+  quiz:['fmDo','fmIn','fmOut'],badge:'plant',
+  key:[['gluI','<b>Glucose</b>: a sugar, the fuel'],['halfI','Glucose half'],['oxyI','<b>Oxygen</b> (O₂)'],['co2i','<b>Carbon dioxide</b> (CO₂)'],['h2oi','<b>Water</b> (H₂O)'],['atpi','<b>ATP</b>: energy carrier'],['nrgI','Energy being moved']],
+  outputs:[{k:'co2',label:'CO₂',icon:'co2i'},{k:'h2o',label:'Water',icon:'h2oi'},{k:'atp',label:'ATP',icon:'atpi'}],
+  inputs(){return[{k:'glu',label:'Glucose (sugar)',icon:'gluI',n:fac.mode==='discover'?'demo':L?L.inv.glucose:0},{k:'oxy',label:'Oxygen',icon:'oxyI',n:fac.mode==='discover'?'demo':L?L.inv.oxygen:0}]},
+  welcome(){const g=L?L.inv.glucose:0,o=L?L.inv.oxygen:0;
+    return `<h3>Welcome to the power plant!</h3><p>Your rover is parked at the charging pad. Here you’ll see how a mitochondrion turns the energy in <b>glucose</b> into <b>ATP</b>.</p>
+    <p><b>Discovery:</b> watch every step with explanations.<br><b>Play:</b> run the machines yourself and recharge your rover.</p>
+    <p class="small">You’re carrying ${g} glucose and ${o} oxygen. Play mode needs at least 1 of each.</p>`},
+  missing(){if(!L)return'Start a level first.';const g=L.inv.glucose,o=L.inv.oxygen;if(g>0&&o>0)return null;
+    return g===0&&o===0?'You need both glucose (yellow hexagons from the orange channels at the membrane) and oxygen (red pairs floating in the cell).':g===0?'You need glucose too. It’s the fuel. Grab it from the orange channels at the cell membrane.':'You need oxygen too. Without it, the mitochondrion can’t finish breaking down the fuel. Look for red oxygen pairs drifting in from the membrane.'},
+  batch(m){if(m==='discover')return{n:1,demo:true};const g=L.inv.glucose,o=L.inv.oxygen;return{n:Math.max(1,Math.min(g,o,3,Math.max(1,Math.ceil((100-car.energy)/20)))),demo:false}},
+  steps:[
+    {id:'belt',t:'Glucose arrives',btn:'Start the fuel belt',cam:{p:[-15.8,13,22.3],l:[-10,0,2]},
+     d:'Glucose is the fuel. It came from food and entered the cell through the membrane. A conveyor carries it into the plant.',
+     real:'Really: the cell first splits each glucose in half out in the cytoplasm. The halves are what enter the mitochondrion. Watch them split at the doorway!'},
+    {id:'valve',t:'Oxygen comes in',btn:'Open the oxygen valve',cam:{p:[11.8,15.2,21.6],l:[6,5,-3]},
+     d:'Oxygen arrives through a separate supply route. That oxygen comes from the air you breathe in!',
+     real:'Oxygen enters cells by diffusing across their membranes, from where there is more of it to where there is less.'},
+    {id:'chamber',t:'Break down the fuel',btn:'Start the breakdown chamber',cam:{p:[-3.5,14,20.3],l:[-2,1,0]},
+     d:'Inside the chamber, the fuel pieces are taken apart step by step. Their carbon leaves as <b>carbon dioxide</b>, which your lungs breathe out.',
+     real:'Taking the fuel apart releases its stored energy a little at a time, so it can be captured instead of wasted.'},
+    {id:'reactor',t:'Oxygen makes water',btn:'Power up the energy line',cam:{p:[4,12.6,19.3],l:[4,1,-1]},
+     d:'At the end of the line, oxygen joins with leftover parts to make <b>water</b>. The released energy streams to the last machine.',
+     real:'This is why we need oxygen: without it to collect the leftovers, the energy line stops and very little ATP gets made.'},
+    {id:'turbine',t:'Spin ATP synthase',btn:'Spin the turbine!',taps:5,cam:{p:[12.4,10.7,16.9],l:[11,2,1]},
+     d:'The energy makes a machine called <b>ATP synthase</b> spin. Each turn builds new <b>ATP</b> molecules.',
+     real:'This part is real, not just an analogy: ATP synthase is a tiny protein that truly spins like a turbine!'},
+    {id:'pad',t:'Deliver the ATP',btn:'Send ATP to my rover',cam:{p:[30,13,24],l:[19,1,7]},
+     d:'ATP is the cell’s usable energy carrier. Some ATP charges your rover, and the rest travels to the parts of the cell that need energy.',
+     real:'A busy cell uses millions of ATP every second, so mitochondria keep making more.'}
+  ],
+  build(sc){
+    const W={click:{},hl:{},spin:[],belts:[],pool:{}};
+    sc.background=new THREE.Color(0x24071a);sc.fog=new THREE.Fog(0x24071a,45,120);sc.environment=scene.environment;
+    sc.add(new THREE.HemisphereLight(0xffe2c4,0x3a0820,.95));const sl=new THREE.DirectionalLight(0xfff0d8,.8);sl.position.set(10,30,20);sc.add(sl);
+    const pl=new THREE.PointLight(0xffa040,1.6,40);pl.position.set(3,6,0);sc.add(pl);W.pl=pl;
+    // floor = inner space of the mitochondrion (the matrix), walls = folded cristae
+    const fl=new THREE.Mesh(new THREE.CircleGeometry(48,48),mat(0x5a1238,{emissive:0x22030f,emissiveIntensity:.5,roughness:.7,envMapIntensity:.25}));fl.rotation.x=-Math.PI/2;fl.position.y=-2;sc.add(fl);
+    const crm=gloss(0xff7a4a,{emissive:0x9a2a10,emissiveIntensity:.35,side:THREE.DoubleSide});
+    for(let i=0;i<7;i++){const sh=new THREE.Shape();const w=7+i%2*2;sh.moveTo(-w,0);for(let k=0;k<=10;k++){const x=-w+2*w*k/10;sh.lineTo(x,9+Math.sin(k*1.3+i)*1.2+(k%2?1:0))}sh.lineTo(w,0);
+      const g=new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:true,bevelThickness:.4,bevelSize:.4,bevelSegments:2});const m=new THREE.Mesh(g,crm);m.position.set(-36+i*12,-2,-20-(i%2)*4);m.rotation.y=(i-3)*.08;sc.add(m)}
+    const shell=new THREE.Mesh(new THREE.SphereGeometry(60,40,20,0,Math.PI*2,0,Math.PI/2),gloss(0x9a3418,{emissive:0x3a0c00,emissiveIntensity:.4,side:THREE.BackSide,roughness:.6}));shell.position.y=-2;shell.scale.y=.6;sc.add(shell);
+    fLabel(sc,'Folded inner membrane (cristae)','#ff8a3d',new V3(-6,11,-20),.9);
+    // sparkles in the matrix
+    {const n=260,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([rnd(-40,40),rnd(-1,14),rnd(-24,24)],i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+     const pts=new THREE.Points(g,new THREE.PointsMaterial({size:.5,map:GLOW,color:0xffc8e0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sc.add(pts);W.sparks=pts}
+    // pads
+    const pad=(x,z,r,c)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r+.4,.6,32),gloss(c,{emissive:c,emissiveIntensity:.25}));m.position.set(x,-1.7,z);sc.add(m);return m};
+    // 1. glucose door + belt
+    const door=new THREE.Mesh(new THREE.TorusGeometry(3,.6,12,30,Math.PI),gloss(0xffd23f,{emissive:0xb08000,emissiveIntensity:.5}));door.position.set(-24,-1.5,3);door.rotation.y=Math.PI/2;sc.add(door);
+    fLabel(sc,'Glucose in','#ffd23f',new V3(-24,4,3),.8);
+    W.belt1=makeBelt(sc,new V3(-24,0,3),new V3(-8.5,0,3));fLabel(sc,'Fuel conveyor belt','#ffd23f',new V3(-13,1.6,5.2),.7);fLabel(sc,'Splitter','#ffffff',new V3(-19,4,3),.65);
+    W.splitter=new THREE.Group();{const a=new THREE.Mesh(new THREE.BoxGeometry(.4,3,3.2),gloss(0x9aa6b4,{metalness:.5}));a.position.y=1.5;W.splitter.add(a);const b=new THREE.Mesh(new THREE.ConeGeometry(.5,1.4,4),mat(0xffffff,{emissive:0xffd23f,emissiveIntensity:.8}));b.rotation.z=Math.PI;b.position.y=.7;W.splitter.add(b);W.splitter.position.set(-19,0,3);sc.add(W.splitter);W.blade=b}
+    // 2. oxygen pipe + valve
+    const opts=[new V3(20,14,-14),new V3(14,12,-8),new V3(8,9,-4),new V3(4.5,5.5,-1.5)];const oc=new THREE.CatmullRomCurve3(opts);W.oPath=opts;
+    sc.add(new THREE.Mesh(new THREE.TubeGeometry(oc,40,.75,12),gloss(0xbfefff,{transparent:true,opacity:.35,roughness:.05})));
+    const valve=new THREE.Group();{const ring=new THREE.Mesh(new THREE.TorusGeometry(1.3,.22,8,24),gloss(0xff5d73,{emissive:0x8a1020,emissiveIntensity:.4}));valve.add(ring);for(let i=0;i<3;i++){const sp=new THREE.Mesh(new THREE.BoxGeometry(2.5,.18,.18),mat(0xff8fa3));sp.rotation.z=i*Math.PI/3;valve.add(sp)}
+     const p=oc.getPoint(.42);valve.position.copy(p).add(new V3(0,0,1.1));sc.add(valve);W.valve=valve;fLabel(sc,'Oxygen valve','#ff5d73',p.clone().add(new V3(0,2.2,1.1)),.65)}
+    fLabel(sc,'Oxygen supply pipe','#ff8fa3',oc.getPoint(.15).add(new V3(0,1.8,0)),.65);
+    fLabel(sc,'Oxygen in','#ff5d73',new V3(16,16,-10),.8);
+    // 3. breakdown chamber
+    const ch=new THREE.Group();ch.position.set(-4,0,2);{const base=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.6,2,24),gloss(0x8a3fd0,{emissive:0x3a1060,emissiveIntensity:.4}));base.position.y=-.8;ch.add(base);
+     const glass=new THREE.Mesh(new THREE.SphereGeometry(3,28,18,0,Math.PI*2,0,Math.PI/2),gloss(0xd8c8ff,{transparent:true,opacity:.28,roughness:.05}));glass.position.y=.2;ch.add(glass);
+     const rotor=new THREE.Group();for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(3.6,.25,.6),mat(0xffd23f,{emissive:0xb08000,emissiveIntensity:.5}));b.rotation.y=i*Math.PI/4;rotor.add(b)}rotor.position.y=.9;ch.add(rotor);W.rotor=rotor;
+     const vent=new THREE.Mesh(new THREE.CylinderGeometry(.6,.7,6,14),gloss(0x9aa6b4,{metalness:.5}));vent.position.set(-2.2,3,-1.6);ch.add(vent);}
+    sc.add(ch);fLabel(sc,'Breakdown chamber','#9d8cff',new V3(-4,5.2,2),.8);fLabel(sc,'Carbon dioxide out','#b9c2cc',new V3(-6.2,10,0.4),.75);
+    // 4. reactor (energy line) + water tray
+    const re=new THREE.Group();re.position.set(4,0,-1);{const shellR=new THREE.Mesh(new THREE.SphereGeometry(2.4,28,18),gloss(0xffa040,{emissive:0xff6a00,emissiveIntensity:.3,transparent:true,opacity:.75}));shellR.position.y=1;re.add(shellR);W.reShell=shellR;
+     const core=new THREE.Mesh(new THREE.SphereGeometry(1.1,20,14),mat(0xfff3a0,{emissive:0xffb000,emissiveIntensity:.4}));core.position.y=1;re.add(core);W.core=core;
+     W.rings=[];for(let i=0;i<2;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(3+i*.6,.12,6,40),mat(0xffd23f,{emissive:0xffb000,emissiveIntensity:.8}));r.position.y=1;r.rotation.x=Math.PI/2+i*.5;re.add(r);W.rings.push(r)}
+     const stand=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2,1.6,20),gloss(0x56606b,{metalness:.5}));stand.position.y=-1;re.add(stand);
+     const tray=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.6,.6,24),gloss(0x38b6ff,{emissive:0x0b5fa8,emissiveIntensity:.3,transparent:true,opacity:.8}));tray.position.set(3.4,-1.4,2.4);re.add(tray);W.tray=tray}
+    sc.add(re);W.reG=re;W.coreGlow=glowSprite(0xffb000,9,0);W.coreGlow.position.set(4,1,-1);sc.add(W.coreGlow);
+    fLabel(sc,'Energy line','#ffd23f',new V3(4,5.4,-1),.8);fLabel(sc,'Water out','#38b6ff',new V3(7.4,1.4,1.4),.7);
+    // energy beam reactor -> turbine
+    W.beam=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(5.5,1.6,-1),new V3(8,3.5,0),new V3(11,2.6,1.5)]),30,.22,8),new THREE.MeshBasicMaterial({color:0xffe066,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));sc.add(W.beam);
+    // 5. ATP synthase turbine (membrane disc + stalk + spinning head)
+    const tb=new THREE.Group();tb.position.set(11,0,2);{const mem=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.9,28),gloss(0xff7a4a,{emissive:0x9a2a10,emissiveIntensity:.3}));mem.position.y=-.8;tb.add(mem);
+     const stalk=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,3,14),gloss(0x5df2a2,{emissive:0x1f9c74,emissiveIntensity:.4}));stalk.position.y=1.2;tb.add(stalk);
+     const head=new THREE.Group();for(let i=0;i<6;i++){const l=new THREE.Mesh(new THREE.SphereGeometry(.9,16,12),gloss(i%2?0x38e1ff:0x9d8cff,{emissive:i%2?0x0aa3c2:0x5b2bd6,emissiveIntensity:.4}));l.position.set(Math.cos(i*Math.PI/3)*1.2,0,Math.sin(i*Math.PI/3)*1.2);head.add(l)}head.position.y=3.2;tb.add(head);W.head=head;
+     const rot=new THREE.Group();for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.35,.7,1.2),gloss(0xffd23f));b.position.set(Math.cos(i*Math.PI/4)*1.9,-.8,Math.sin(i*Math.PI/4)*1.9);b.rotation.y=-i*Math.PI/4;rot.add(b)}tb.add(rot);W.trot=rot}
+    sc.add(tb);fLabel(sc,'ATP synthase','#5df2a2',new V3(11,6.2,2),.8);
+    // 6. output belt, ATP storage tanks, rover pad, exit to cell
+    W.belt2=makeBelt(sc,new V3(13,0,4),new V3(19,0,8),1.8);fLabel(sc,'ATP conveyor','#ffd23f',new V3(16.5,1.6,7.6),.65);
+    W.tanks=[];for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,3.4,18),gloss(0xfff3a0,{transparent:true,opacity:.3,emissive:0xffc400,emissiveIntensity:0}));t.position.set(22+i*2.2,0,3);sc.add(t);W.tanks.push(t)}
+    fLabel(sc,'ATP storage','#ffd23f',new V3(24.2,3.2,3),.7);
+    pad(18,12,3.2,0x5df2a2);W.rover=rover.clone();W.rover.position.set(18,0,12);W.rover.rotation.y=-2.4;W.rover.scale.setScalar(1.1);sc.add(W.rover);
+    W.roverGlow=glowSprite(0x5df2a2,8,0);W.roverGlow.position.set(18,0,12);sc.add(W.roverGlow);fLabel(sc,'Your rover on its charging pad','#5df2a2',new V3(18,3.6,12),.7);
+    const exit=new THREE.Mesh(new THREE.TorusGeometry(2.6,.45,10,30),gloss(0x38e1ff,{emissive:0x0aa3c2,emissiveIntensity:.8}));exit.position.set(28,6,-8);exit.rotation.y=-.9;sc.add(exit);W.exitP=exit.position.clone();
+    fLabel(sc,'ATP to the rest of the cell','#38e1ff',new V3(28,10,-8),.8);
+    // clickable targets
+    W.click={belt:W.belt1.g,valve:W.valve,chamber:ch,reactor:re,turbine:tb,pad:W.rover};
+    W.ring=new THREE.Mesh(new THREE.TorusGeometry(3.6,.18,8,40),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9}));W.ring.rotation.x=Math.PI/2;W.ring.visible=false;sc.add(W.ring);
+    W.ringAt={belt:[-16,-1.2,3,5],valve:[0,0,0,0],chamber:[-4,-1.3,2,4.3],reactor:[4,-1.3,-1,3.8],turbine:[11,-1.3,2,3.2],pad:[18,-1.3,12,4]};
+    W.objs=[];W.grp=sc;
+    return W;
+  },
+  reset(W){W.objs.forEach(o=>W.grp.remove(o));W.objs=[];W.belt1.speed=0;W.belt2.speed=0;W.valveSpin=0;W.rotorSpin=0;W.turb=0;W.coreE=0;W.beam.material.opacity=0;W.tanks.forEach(t=>t.material.emissiveIntensity=0);W.roverGlow.material.opacity=0;W.ring.visible=false;W.oFlow=false},
+  begin(W,b){ // glucose waiting at the door
+    W.glu=[];for(let i=0;i<b.n;i++){const m=new THREE.Mesh(HEXG,mat(0xffd23f,{emissive:0xc98a00,emissiveIntensity:.6}));m.position.set(-25-i*1.6,.6,3);fTag(m,'Glucose (sugar)','#ffd23f');W.grp.add(m);W.objs.push(m);W.glu.push(m)}},
+  highlight(W,id){W.hlId=id;W.ring.visible=!!id&&id!=='valve';if(id&&W.ringAt[id]){const a=W.ringAt[id];W.ring.position.set(a[0],a[1],a[2]);W.ring.scale.setScalar(a[3]/3.6)}},
+  update(W,dt,t,f){
+    W.belt1.tex.offset.x-=dt*W.belt1.speed;W.belt2.tex.offset.x-=dt*W.belt2.speed;
+    W.valve.rotation.z+=dt*W.valveSpin;W.rotor.rotation.y+=dt*W.rotorSpin;W.head.rotation.y+=dt*W.turb*.5;W.trot.rotation.y+=dt*W.turb;W.turb*=Math.pow(.6,dt);
+    W.core.material.emissiveIntensity=.4+W.coreE*1.6+Math.sin(t*6)*.1*W.coreE;W.coreGlow.material.opacity=W.coreE*.7;W.rings.forEach((r,i)=>r.rotation.z+=dt*(1+W.coreE*3)*(i?-1:1));
+    W.sparks.rotation.y+=dt*.01;
+    if(W.ring.visible){W.ring.scale.multiplyScalar(1);W.ring.material.opacity=.55+Math.sin(t*5)*.35}
+    if(W.hlId==='valve')W.valve.scale.setScalar(1+Math.sin(t*5)*.12);else W.valve.scale.setScalar(1);
+    if(W.oFlow&&Math.random()<dt*5){const o=o2Mesh();W.grp.add(o);W.objs.push(o);fMove(o,curvePath(W.oPath),1.6,()=>{W.grp.remove(o)})}
+  },
+  run:null,
+  finish(W,b,m){
+    if(m==='play'){
+      const before=car.energy,full=before>=99.5;L.inv.glucose=Math.max(0,L.inv.glucose-b.n);L.inv.oxygen=Math.max(0,L.inv.oxygen-b.n);hudInv();L.flags.played_mito=true;car.energy=Math.min(100,car.energy+b.n*20);L.atpRuns++;facBadge();addXP(20*b.n);hudEnergy();facEnergy();giveBadge('energy');
+      return `<div class="fb good">You used ${b.n} glucose + ${b.n} oxygen and made ATP! ${full?'Your rover was already full, so the ATP went to power the cell.':`Rover energy ${Math.round(before)}% → ${Math.round(car.energy)}%.`} +${20*b.n} XP</div><p><b>In:</b> glucose, oxygen. <b>Out:</b> carbon dioxide, water, and ATP.</p>`}
+    if(L&&!L.flags.disc_mito){L.flags.disc_mito=true;addXP(10)}
+    return `<p><b>In:</b> glucose and oxygen. <b>Out:</b> carbon dioxide, water, and ATP. Switch to <b>Play</b> to run the plant yourself and recharge your rover.</p>`}
+};
+/* step animations for the power plant */
+{const S=FAC.mito.steps,byId=id=>S.find(s=>s.id===id);
+ byId('belt').run=(W,b,done)=>{W.belt1.speed=1.2;SFX.collect();const halves=[];
+  W.glu.forEach((g,i)=>fMove(g,linePath(g.position.clone(),new V3(-19.6,.6,3)),1.6,()=>{ // split at the doorway
+    W.grp.remove(g);tone(520,.12,'square',.08);W.blade.position.y=.3;fWait(200,()=>W.blade.position.y=.7);
+    [-.5,.5].forEach(dz=>{const h=new THREE.Mesh(HALFG,mat(0xffe066,{emissive:0xc98a00,emissiveIntensity:.6}));h.position.set(-19,.6,3+dz);if(dz<0&&!halves.length)fTag(h,'Glucose half','#ffe066');W.grp.add(h);W.objs.push(h);halves.push(h);
+      fMove(h,linePath(h.position.clone(),new V3(-8-Math.random(),.6,3+dz*.6)),2,null)})
+  },{delay:i*.7}));
+  fWait(1000+b.n*700+2300,()=>{W.belt1.speed=0;W.halves=halves;done()})};
+ byId('valve').run=(W,b,done)=>{W.valveSpin=6;tone(300,.6,'sawtooth',.04,2);W.oFlow=true;
+  W.oxy=[];for(let i=0;i<b.n*2;i++){const o=o2Mesh();if(i===0)fTag(o,'Oxygen','#ff5d73');W.grp.add(o);W.objs.push(o);o.visible=false;fMove(o,curvePath(W.oPath),1.8,()=>{o.position.set(4+rnd(-1,1),3.8,-1+rnd(-1,1))},{delay:i*.35});W.oxy.push(o)}
+  fWait(1800+b.n*700,()=>{W.valveSpin=0;W.oFlow=false;done()})};
+ byId('chamber').run=(W,b,done)=>{W.rotorSpin=0;const hs=W.halves||[];SFX.scan();
+  hs.forEach((h,i)=>fMove(h,linePath(h.position.clone(),new V3(-4,1.4,2),3),1,()=>{W.grp.remove(h)},{delay:i*.25}));
+  fWait(600,()=>{W.rotorSpin=14;tone(120,1.8,'sawtooth',.05,2)});
+  // carbon dioxide puffs out of the vent: 6 per glucose (shown as a few)
+  for(let i=0;i<Math.min(6,b.n*3);i++)fWait(1000+i*320,()=>{const c=co2Mesh();if(i%2===0)fTag(c,'Carbon dioxide','#b9c2cc');c.position.set(-6.2,6.2,.4);W.grp.add(c);W.objs.push(c);fMove(c,linePath(c.position.clone(),new V3(-6.2+rnd(-3,3),16,.4+rnd(-3,3))),2.4,()=>W.grp.remove(c),{spin:2});facAdd('co2',b.n*6/Math.min(6,b.n*3));tone(260,.1,'sine',.06)});
+  // energy pieces travel to the energy line
+  for(let i=0;i<4;i++)fWait(1200+i*250,()=>{const e=new THREE.Group();e.add(glowSprite(0xffd23f,1.6,.95));if(i===0)fTag(e,'Energy','#ffd23f',.9);e.position.set(-2,1.2,2);W.grp.add(e);W.objs.push(e);fMove(e,linePath(e.position.clone(),new V3(4,1,-1),2),1,()=>{W.grp.remove(e);W.coreE=Math.min(1,W.coreE+.2)})});
+  fWait(3400,()=>{W.rotorSpin=2;done()})};
+ byId('reactor').run=(W,b,done)=>{SFX.atp();W.coreE=1;
+  (W.oxy||[]).forEach((o,i)=>fMove(o,linePath(o.position.clone(),new V3(4,1,-1)),.9,()=>{W.grp.remove(o);
+    const w=waterMesh();if(i===0)fTag(w,'Water','#38b6ff');w.position.set(5,1,-.5);W.grp.add(w);W.objs.push(w);fMove(w,linePath(w.position.clone(),new V3(7.4+rnd(-.6,.6),-.9,1.4+rnd(-.6,.6)),2.5),1.1,null,{spin:3});facAdd('h2o',b.n*6/W.oxy.length);tone(900,.08,'sine',.06,.6)},{delay:i*.3}));
+  fWait(700,()=>{W.beam.material.opacity=.85});
+  fWait(1200+(W.oxy||[]).length*300+800,done)};
+ byId('turbine').tap=(W,n)=>{W.turb=Math.min(16,W.turb+5);tone(400+n*80,.12,'triangle',.1)};
+ byId('turbine').run=(W,b,done)=>{W.turb=16;const spin=setInterval(()=>{if(!fac){clearInterval(spin);return}W.turb=Math.max(W.turb,12)},100);W.belt2.speed=1.4;
+  const nA=Math.min(8,b.n*3);W.atps=[];
+  for(let i=0;i<nA;i++)fWait(400+i*380,()=>{const a=atpMesh();if(i===0)fTag(a,'ATP','#ffd23f');a.position.set(11,4.6,2);W.grp.add(a);W.objs.push(a);W.atps.push(a);SFX.collect();
+    fMove(a,linePath(a.position.clone(),new V3(13.5,.8,4.3),1.5),.6,()=>fMove(a,linePath(new V3(13.5,.8,4.3),new V3(18.6,.8,7.7)),1.4,null));facAdd('atp',Math.round(b.n*30/nA))});
+  fWait(400+nA*380+1800,()=>{clearInterval(spin);W.belt2.speed=0;W.beam.material.opacity=0;W.coreE=.2;done()})};
+ byId('pad').run=(W,b,done)=>{const as=W.atps||[];SFX.atp();
+  as.forEach((a,i)=>{const toRover=i%2===0;
+    fMove(a,toRover?linePath(a.position.clone(),new V3(18,1.4,12),3):linePath(a.position.clone(),W.exitP.clone(),4),toRover?1:1.8,()=>{W.grp.remove(a);
+      if(toRover){W.roverGlow.material.opacity=.8;fWait(300,()=>W.roverGlow.material.opacity=.3);tone(700+i*60,.15,'triangle',.1)}},{delay:i*.25});
+    if(i<3)fWait(400+i*300,()=>{W.tanks[i].material.emissiveIntensity=.9})});
+  fWait(800,()=>{if(!b.demo){const e=Math.min(100,car.energy+b.n*20);$('#fEbar').style.width=e+'%';$('#fEtxt').textContent=Math.round(e)+'%'}});
+  fWait(as.length*250+2400,()=>{W.roverGlow.material.opacity=0;done()})};
+}
+}
+</script>
+</body>
+</html>
