@@ -393,10 +393,9 @@ function unlockAudio(){
   try{if(AC.state!=='running')AC.resume()}catch(e){}
   try{const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0)}catch(e){}
   if(IOS){ // iPhone silent switch mutes Web Audio; a looping silent <audio> makes the game count as media so it plays
-    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-    try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
+    try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}if(silentEl.paused&&!window.__cqTalking)silentEl.play().catch(()=>{})}catch(e){}}
 }
-['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(!AC||AC.state!=='running'||(IOS&&(!silentEl||silentEl.paused)))unlockAudio()},true));
+['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(window.__cqTalking&&IOS)return;if(!AC||AC.state!=='running'||(IOS&&!window.__cqTalking&&(!silentEl||silentEl.paused)))unlockAudio()},true));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(silentEl)silentEl.pause()}else if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}});
 function tone(f,d,type,vol,slide,delay){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.03)}
 const SFX={
@@ -1589,7 +1588,7 @@ function showTutorial(done){
     $('#tNext').onclick=()=>tutGo(1);$('#tBack').onclick=()=>tutGo(-1);$('#tSkip').onclick=()=>tutClose();
     $('#tVoice').onclick=()=>{save.tutVoice=!tutVoiceOn();store();tutVoiceBtn();if(tutVoiceOn())tutSpeak(TUT[tut.i].say);else tutHush()};
     d.addEventListener('keydown',e=>{if(e.code==='ArrowRight'){e.preventDefault();tutGo(1)}else if(e.code==='ArrowLeft'){e.preventDefault();tutGo(-1)}else if(e.code==='Escape'){e.preventDefault();tutClose()}});}
-  tut={i:0,done,prevMode:mode};$('#tut').classList.add('on');tutVoiceBtn();tutAppTip();tutShow();
+  tut={i:0,done,prevMode:mode};window.__cqTalking=true;try{if(silentEl)silentEl.pause()}catch(e){}if(IOS){try{AC&&AC.suspend()}catch(e){}}$('#tut').classList.add('on');tutVoiceBtn();tutAppTip();tutShow();
 }
 const tutVoiceOn=()=>save.tutVoice!==false&&!save.muted&&'speechSynthesis' in window;
 const INAPP=/WhatsApp|FBAN|FBAV|Instagram|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);
@@ -1608,7 +1607,7 @@ function tutPickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.te
     if(!v.localService)s+=4;return s};
   return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
 let tutQ=[],tutSid=0; // keep the utterance referenced: Chrome drops ones that get garbage-collected
-function tutUtter(text,id){const u=new SpeechSynthesisUtterance(text);tutVoice=tutVoice||tutPickVoice();if(tutVoice){u.voice=tutVoice;u.lang=tutVoice.lang}u.pitch=1.08;u.rate=.98;
+function tutUtter(text,id){const u=new SpeechSynthesisUtterance(text);tutVoice=tutVoice||tutPickVoice();if(tutVoice){u.voice=tutVoice;u.lang=tutVoice.lang}u.pitch=1.08;u.rate=.98;u.volume=1;
   u.onstart=()=>{u.started=true;if(id===tutSid)tutTalk(true)};u.onend=u.onerror=()=>{if(id===tutSid)tutTalk(false)};tutQ.push(u);if(tutQ.length>6)tutQ.shift();return u}
 function tutSpeak(text){
   const id=++tutSid;if(!tutVoiceOn()){tutHush();return}
@@ -1629,10 +1628,10 @@ function tutShow(){
   // type the words out while Max "talks"
   clearInterval(tut.typer);const p=$('#tSay');p.textContent='';let n=0;tutTalk(true);
   tut.typer=setInterval(()=>{n+=2;p.textContent=s.say.slice(0,n);if(n>=s.say.length){clearInterval(tut.typer);if(!tutVoiceOn())tutTalk(false)}},22);
-  tutSpeak(s.say);SFX.step();$('#tNext').focus({preventScroll:true});
+  tutSpeak(s.say);if(!IOS)SFX.step();$('#tNext').focus({preventScroll:true});
 }
 function tutGo(d){if(!tut)return;const j=tut.i+d;if(j<0)return;if(j>=TUT.length){tutClose();return}tut.i=j;tutShow()}
-function tutClose(){if(!tut)return;clearInterval(tut.typer);tutHush();tutTalk(false);$('#tut').classList.remove('on');save.tutSeen=true;store();const f=tut.done;tut=null;if(f)f()}
+function tutClose(){if(!tut)return;window.__cqTalking=false;if(IOS)unlockAudio();clearInterval(tut.typer);tutHush();tutTalk(false);$('#tut').classList.remove('on');save.tutSeen=true;store();const f=tut.done;tut=null;if(f)f()}
 // menu button + first-time play
 {const b=document.createElement('button');b.className='mbtn';b.id='bHow';b.innerHTML='How to play <small>with Max</small>';$('#bLearn').before(b);b.onclick=()=>showTutorial(null)}
 $('#bPlay').onclick=()=>{const go=()=>playIntro(()=>startLevel(1));if(!save.tutSeen)showTutorial(go);else go()};
