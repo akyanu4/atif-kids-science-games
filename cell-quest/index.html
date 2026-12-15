@@ -381,6 +381,22 @@ function audio(){
   try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=save.muted?0:.55;master.connect(AC.destination);
     hum=AC.createOscillator();hum.type='triangle';hum.frequency.value=60;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;humG=AC.createGain();humG.gain.value=0;hum.connect(lp);lp.connect(humG);humG.connect(master);hum.start()}catch(e){AC=null}
 }
+/* phones: browsers keep sound locked until a real tap, so unlock on the first tap/click/key */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let silentEl=null;
+function silentWav(){const n=4000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockAudio(){
+  audio();if(!AC)return;
+  try{if(AC.state!=='running')AC.resume()}catch(e){}
+  try{const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0)}catch(e){}
+  if(IOS){ // iPhone silent switch mutes Web Audio; a looping silent <audio> makes the game count as media so it plays
+    try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+    try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
+}
+['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(!AC||AC.state!=='running'||(IOS&&(!silentEl||silentEl.paused)))unlockAudio()},true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(silentEl)silentEl.pause()}else if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}});
 function tone(f,d,type,vol,slide,delay){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.03)}
 const SFX={
  collect:()=>tone(660,.14,'sine',.18,1.6),
@@ -1454,7 +1470,7 @@ $('#bPlay').onclick=()=>playIntro(()=>startLevel(1));
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),mapTick=0,frames=0;
-window.__cq={car,scene,renderer,get fac(){return fac},enterFacility,get L(){return L},get mode(){return mode},get frames(){return frames},keys,startLevel,scans,items,get markers(){return markers},GATE,ER_DOCK,GOLGI,save:()=>save};
+window.__cq={car,scene,renderer,get fac(){return fac},enterFacility,get L(){return L},get mode(){return mode},get frames(){return frames},keys,startLevel,scans,items,get markers(){return markers},GATE,ER_DOCK,GOLGI,save:()=>save,get audioState(){return AC?AC.state:"none"},get silent(){return silentEl?!silentEl.paused:false}};
 /* lower the detail on slow computers so the game stays smooth */
 let qT=0,qN=0,qLevel=0;const qOff=/[?&]hq/.test(location.search);
 function autoQuality(raw){if(qOff||qLevel>=2||raw>.5)return;qT+=raw;qN++;if(qT<4)return;const f=qN/qT;qT=0;qN=0;if(f>=24)return;qLevel++;
@@ -1579,9 +1595,17 @@ function tutVoiceBtn(){const b=$('#tVoice');if(!('speechSynthesis' in window)){b
 function tutHush(){try{speechSynthesis.cancel()}catch(e){}}
 let tutVoice=null;
 function tutPickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!vs.length)return null;
-  return vs.find(v=>/male|guy|david|daniel|alex|aaron|fred|google uk english male/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/en-US/i.test(v.lang))||vs[0]}
-function tutSpeak(text){tutHush();if(!tutVoiceOn())return;try{const u=new SpeechSynthesisUtterance(text);tutVoice=tutVoice||tutPickVoice();if(tutVoice)u.voice=tutVoice;u.pitch=1.35;u.rate=1.03;
-  u.onstart=()=>tutTalk(true);u.onend=()=>tutTalk(false);speechSynthesis.speak(u)}catch(e){}}
+  // score voices: natural/neural/enhanced voices sound human; old "compact" or eSpeak voices sound robotic
+  const male=/\b(male|guy|davis|andrew|brian|christopher|eric|roger|steffan|ryan|thomas|daniel|aaron|evan|nathan|tom|alex|fred|reed|rishi|arthur|oliver|james|liam|jacob)\b/i,fem=/female|woman|samantha|victoria|karen|moira|tessa|fiona|serena|zira|aria|jenny|emma|ava|ana|libby|sonia|susan|allison|nicky|zoe/i;
+  const sc=v=>{const n=v.name;let s=0;
+    if(/natural|neural|online/i.test(n))s+=60;if(/enhanced|premium|siri/i.test(n))s+=45;if(/^google/i.test(n))s+=35;
+    if(/espeak|compact|novelty|bad news|bells|boing|bubbles|cellos|whisper|zarvox|trinoids|albert|jester|organ|superstar|wobble|ralph|junior|grandpa|grandma|rocko|shelley|flo|eddy|sandy|reed/i.test(n))s-=80;
+    if(male.test(n)&&!fem.test(n))s+=20;if(fem.test(n))s-=5;
+    if(/en[-_]US/i.test(v.lang))s+=6;else if(/en[-_](GB|AU|CA)/i.test(v.lang))s+=3;
+    if(!v.localService)s+=4;return s};
+  return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
+function tutSpeak(text){tutHush();if(!tutVoiceOn())return;try{if(speechSynthesis.paused)speechSynthesis.resume();const u=new SpeechSynthesisUtterance(text);tutVoice=tutVoice||tutPickVoice();if(tutVoice)u.voice=tutVoice;u.pitch=1.08;u.rate=.98;
+  u.onstart=()=>tutTalk(true);u.onend=()=>tutTalk(false);u.onerror=()=>tutTalk(false);speechSynthesis.speak(u)}catch(e){}}
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{tutVoice=null};
 function tutTalk(on){const g=$('#tut .guide');if(g)g.classList.toggle('talking',on)}
 function tutShow(){
