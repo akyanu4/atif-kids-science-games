@@ -1607,20 +1607,17 @@ function tutPickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.te
     if(/en[-_]US/i.test(v.lang))s+=6;else if(/en[-_](GB|AU|CA)/i.test(v.lang))s+=3;
     if(!v.localService)s+=4;return s};
   return vs.slice().sort((a,b)=>sc(b)-sc(a))[0]}
-let tutQ=[],tutSid=0; // keep utterances referenced: Chrome drops ones that get garbage-collected
+let tutQ=[],tutSid=0; // keep the utterance referenced: Chrome drops ones that get garbage-collected
+function tutUtter(text,id){const u=new SpeechSynthesisUtterance(text);tutVoice=tutVoice||tutPickVoice();if(tutVoice){u.voice=tutVoice;u.lang=tutVoice.lang}u.pitch=1.08;u.rate=.98;
+  u.onstart=()=>{u.started=true;if(id===tutSid)tutTalk(true)};u.onend=u.onerror=()=>{if(id===tutSid)tutTalk(false)};tutQ.push(u);if(tutQ.length>6)tutQ.shift();return u}
 function tutSpeak(text){
   const id=++tutSid;if(!tutVoiceOn()){tutHush();return}
-  let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel()}catch(e){}
-  const go=()=>{if(id!==tutSid||!tut)return;try{if(speechSynthesis.paused)speechSynthesis.resume();
-    tutVoice=tutVoice||tutPickVoice();
-    // one sentence per utterance: Chrome cuts off long speech, and short pieces start faster
-    const parts=(text.match(/[^.!?]+[.!?]*\s*/g)||[text]).map(t=>t.trim()).filter(Boolean);
-    tutQ=parts.map((t,k)=>{const u=new SpeechSynthesisUtterance(t);if(tutVoice){u.voice=tutVoice;u.lang=tutVoice.lang}u.pitch=1.08;u.rate=.98;
-      u.onstart=()=>{if(id===tutSid)tutTalk(true)};u.onerror=()=>{if(id===tutSid&&k===parts.length-1)tutTalk(false)};
-      u.onend=()=>{if(id===tutSid&&k===parts.length-1)tutTalk(false)};return u});
-    tutQ.forEach(u=>speechSynthesis.speak(u))}catch(e){}};
-  // speaking right after cancel() is silently dropped on Chrome/Android/ChromeOS, so wait a moment when we had to stop the last line
-  if(busy)setTimeout(go,180);else go();
+  try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();
+    // speak right away, inside the tap, because phones (iPhone especially) only allow speech that starts from a tap
+    const u=tutUtter(text,id);speechSynthesis.speak(u);
+    // Chrome/Android sometimes drops speech that starts right after cancel(): if nothing started, try once more
+    setTimeout(()=>{if(id!==tutSid||!tut||u.started||speechSynthesis.speaking)return;try{speechSynthesis.cancel();speechSynthesis.speak(tutUtter(text,id))}catch(e){}},450);
+  }catch(e){}
 }
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{tutVoice=null};
 function tutTalk(on){const g=$('#tut .guide');if(g)g.classList.toggle('talking',on)}
