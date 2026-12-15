@@ -304,6 +304,21 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
 @media(pointer:coarse){.ihint{display:none}}
 /* joystick + Scan/Boost only while driving, never on the menu */
 #hud:not(.on) ~ #touch{display:none!important}
+/* phones: cards and the power plant panel always keep their button on screen */
+.mbox{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
+.mbox>.row:last-child{position:sticky;bottom:-20px;background:#0b2e3d;margin-bottom:-20px;padding:10px 0 16px;z-index:2}
+@media (max-width:760px),(max-height:520px){
+ .mbox{padding:14px 16px 20px}.mbox h2{font-size:24px;margin-bottom:6px}.mbox p{font-size:15px;margin:6px 0}.mbox .art svg{max-height:120px}
+ .fside{left:8px;right:8px;width:auto;top:auto;bottom:92px;max-height:calc(100vh - 92px - 140px);max-height:calc(100dvh - 92px - 140px);padding:10px 12px 0;display:flex;flex-direction:column;overflow:auto}
+ #fSteps{display:none}
+ .fmodes{margin-bottom:4px}.fmodes button{min-height:36px;font-size:13px}
+ #fExplain{font-size:14px;line-height:1.4}#fExplain h3{font-size:16px;margin:2px 0}#fExplain .real{font-size:13px;padding:5px 8px}
+ #fAct{position:sticky;bottom:0;background:#0b2a38;margin:6px -12px 0;padding:8px 12px 10px;border-top:1px solid rgba(56,225,255,.25);z-index:2}
+ #fAct:empty{display:none}
+ .fio{bottom:8px;width:calc(100vw - 16px)}
+ #fEnergy{top:70px;right:8px;width:140px;padding:6px 10px;font-size:12px}
+}
+@media (max-height:520px){.fside{left:8px;right:auto;width:min(360px,48vw);top:84px;bottom:8px;max-height:none}.fanal,#fEq,#fKey{display:none}.fio{width:auto;max-width:calc(52vw - 24px);left:auto;right:8px;transform:none;font-size:12px;padding:5px 8px;gap:4px 8px;flex-wrap:wrap;justify-content:center;white-space:normal}.fio .it svg{width:16px;height:16px}}
 </style>
 </head>
 <body>
