@@ -390,11 +390,18 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s)save=Object.assign(fresh(
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
 /* ---------- sound (Web Audio, no files) ---------- */
-let AC=null,master=null,hum=null,humG=null;
+let AC=null,master=null,hum=null,humG=null,hum2=null,humLP=null;
+function setHum(g,f){if(!humG)return;humG.gain.value=g;hum.frequency.value=f;hum2.frequency.value=f*2.01;humLP.frequency.value=700+f*4}
 function audio(){
   if(AC){if(AC.state==='suspended')AC.resume();return}
   try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=save.muted?0:.55;master.connect(AC.destination);
-    hum=AC.createOscillator();hum.type='triangle';hum.frequency.value=60;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;humG=AC.createGain();humG.gain.value=0;hum.connect(lp);lp.connect(humG);humG.connect(master);hum.start()}catch(e){AC=null}
+    // gentle compressor so the game is loud enough on small phone speakers without clipping
+    const comp=AC.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.005;comp.release.value=.2;
+    master.disconnect();master.connect(comp);comp.connect(AC.destination);
+    // rover engine: phone speakers can't play deep bass, so the engine is a buzzy mid-range tone (two detuned oscillators)
+    hum=AC.createOscillator();hum.type='sawtooth';hum.frequency.value=90;hum2=AC.createOscillator();hum2.type='square';hum2.frequency.value=181;
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1100;lp.Q.value=2;humLP=lp;const g2=AC.createGain();g2.gain.value=.35;
+    humG=AC.createGain();humG.gain.value=0;hum.connect(lp);hum2.connect(g2);g2.connect(lp);lp.connect(humG);humG.connect(master);hum.start();hum2.start()}catch(e){AC=null}
 }
 /* phones: browsers keep sound locked until a real tap, so unlock on the first tap/click/key */
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1331,7 +1338,7 @@ function update(dt){
   hudEnergy();
   // carried cargo
   orbit.forEach(o=>{const cnt=o.k==='mrna'?(L.mrna&&L.proteins<(L.n===8?2:1)?1:0):Math.min(3,L.inv[o.k]);o.m.visible=o.i<cnt;if(o.m.visible){const a=t*1.6+o.i*2.1+({waste:0,cargo:.7,pkg:1.4,mrna:.35})[o.k];o.m.position.set(car.pos.x+Math.cos(a)*3.4,car.pos.y+1.2+Math.sin(t*3+o.i)*.3,car.pos.z+Math.sin(a)*3.4);o.m.rotation.y+=dt*2}});
-  if(humG)humG.gain.value=.015+Math.min(1,Math.abs(car.speed)/42)*.05,hum.frequency.value=55+Math.abs(car.speed)*2.2;
+  setHum(.05+Math.min(1,Math.abs(car.speed)/42)*.17,85+Math.abs(car.speed)*3.2);
 }
 
 /* world animation that runs in menu too */
@@ -1813,7 +1820,7 @@ function facFrame(dt,t){
   f.cfg.update(f.W,dt,t,f);
   const kk=Math.min(1,dt*2.2);f.camP.lerp(f.goP,kk);f.camL.lerp(f.goL,kk);
   fcam.position.copy(f.camP).add(new V3(Math.sin(t*.25)*.6,Math.sin(t*.33)*.3,0));fcam.lookAt(f.camL);
-  if(humG)humG.gain.value=.025,hum.frequency.value=48;
+  setHum(.03,80);
   const vw=innerWidth,vh=innerHeight,off=vw>760?Math.min(352,vw*.42)/2:0;fcam.aspect=vw/vh;if(off)fcam.setViewOffset(vw,vh,-off,0,vw,vh);else fcam.clearViewOffset();fcam.updateProjectionMatrix();
   renderer.render(f.cfg.scene,fcam);
 }
