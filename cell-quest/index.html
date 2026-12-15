@@ -300,6 +300,8 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
  .eLab{font-size:12px}.eBar{height:9px}.res{gap:5px}.res .pill{font-size:13px;padding:3px 8px}.res svg{width:18px;height:18px}.res .pn{display:none}
  #mission{font-size:12px}#mission h3{font-size:12px}#mission .b{font-size:11px;margin-top:3px}#mapc{width:96px;height:96px}
  #stick{width:112px;height:112px;left:16px;bottom:16px}#knob{left:31px;top:31px}.tb{width:70px;height:70px;font-size:15px}#bScan{width:60px;height:60px;right:100px;bottom:44px}#bBoost{right:16px;bottom:18px}}
+@media(max-width:700px){#iturn{bottom:78px;font-size:18px;padding:12px 20px;max-width:calc(100vw - 32px)}#iskip{left:50%;right:auto;bottom:18px;transform:translateX(-50%);padding:8px 18px;font-size:15px}.ihint{display:none}}
+@media(pointer:coarse){.ihint{display:none}}
 </style>
 </head>
 <body>
@@ -1447,7 +1449,7 @@ function introFrame(now){
     ix.restore();
     ix.strokeStyle='#2a3038';ix.lineWidth=14*dpr;ix.beginPath();ix.arc(cx,cy,R0+7*dpr,0,7);ix.stroke();
     // turret dial
-    if(I.phase==='scope'){const tr=Math.min(w,h)*.1,tx=w-tr-28*dpr,ty=h-tr-90*dpr;
+    if(I.phase==='scope'){const tr=Math.min(w,h)*.1,tx=w-tr-28*dpr,ty=h-tr-(w/dpr<=700?175:90)*dpr;
       ix.save();ix.translate(tx,ty);ix.fillStyle='#15191d';ix.beginPath();ix.arc(0,0,tr,0,7);ix.fill();ix.strokeStyle='#3a444d';ix.lineWidth=4*dpr;ix.stroke();
       const idx=Math.min(4,I.stage)-1,ang=-idx*Math.PI/2+(I.tr<1?(1-I.tr)*Math.PI/2:0);
       ix.rotate(ang);['4×','10×','40×','100×'].forEach((l,i)=>{ix.save();ix.rotate(i*Math.PI/2);ix.fillStyle=i===idx?'#ffd23f':'#c9d3da';ix.fillRect(-tr*.16,-tr*.92,tr*.32,tr*.5);ix.fillStyle='#fff';ix.font=`700 ${tr*.22}px Fredoka, sans-serif`;ix.textAlign='center';ix.fillText(l,0,-tr*.18);ix.restore()});
