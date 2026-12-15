@@ -302,6 +302,8 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
  #stick{width:112px;height:112px;left:16px;bottom:16px}#knob{left:31px;top:31px}.tb{width:70px;height:70px;font-size:15px}#bScan{width:60px;height:60px;right:100px;bottom:44px}#bBoost{right:16px;bottom:18px}}
 @media(max-width:700px){#iturn{bottom:78px;font-size:18px;padding:12px 20px;max-width:calc(100vw - 32px)}#iskip{left:50%;right:auto;bottom:18px;transform:translateX(-50%);padding:8px 18px;font-size:15px}.ihint{display:none}}
 @media(pointer:coarse){.ihint{display:none}}
+/* joystick + Scan/Boost only while driving, never on the menu */
+#hud:not(.on) ~ #touch{display:none!important}
 </style>
 </head>
 <body>
@@ -530,9 +532,14 @@ function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id));if(
 function hideScreens(){screens.forEach(s=>$('#'+s).classList.remove('on'))}
 const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
 const nextLevel=()=>{for(let n=1;n<=save.unlocked;n++)if(!save.stars[n])return n;return save.unlocked};
+const hasProgress=()=>!!save.cur||Object.keys(save.stars).length>0||save.xp>0;
+function resumeGame(){const c=save.cur;if(c&&c.n<=save.unlocked)startLevel(c.n,true);else startLevel(nextLevel())}
 function renderMenu(){
-  $('#bCont').style.display=save.xp>0?'':'none';
-  $('#contSub').textContent='Level '+nextLevel();
+  const prog=hasProgress();
+  if(prog){const c=save.cur,n=c&&c.n<=save.unlocked?c.n:nextLevel(),m=LV[n]&&LV[n].steps.length,k=c&&c.n===n?Math.min(c.step,m-1)+1:1;
+    $('#bPlay').innerHTML=`Continue <small>Level ${n}: ${LEVELS[n-1].t}${k>1?` · Mission ${k} of ${m}`:''}</small>`;
+    $('#bCont').innerHTML='Microscope ride <small>Watch the opening again</small>';$('#bCont').style.display=''}
+  else{$('#bPlay').innerHTML='Play game <small>Microscope, then Level 1</small>';$('#bCont').style.display='none'}
   $('#lvSub').textContent=Object.keys(save.stars).length+' of 8 done';
   $('#achSub').textContent=save.badges.length+' badges';
   $('#dailySub').textContent=save.daily.last===today()?'Done today · streak '+save.daily.streak:'Ready! +50 XP';
@@ -565,7 +572,7 @@ $$('[data-back]').forEach(b=>b.onclick=()=>show('menu'));
 $('#bLevels').onclick=()=>show('levels');
 $('#bAch').onclick=()=>show('ach');
 $('#bLearn').onclick=()=>show('learn');
-$('#bCont').onclick=()=>startLevel(nextLevel());
+$('#bCont').onclick=()=>playIntro(resumeGame);
 $('#bDaily').onclick=()=>{audio();startDaily()};
 $('#bSound').onclick=()=>{audio();setMuted(!save.muted)};
 $('#muteB').onclick=()=>{audio();setMuted(!save.muted)};
@@ -1071,7 +1078,7 @@ function hudXP(){const e=$('#xpTxt');if(e)e.textContent=(save.xp+(L?L.xp:0))+' X
 function addXP(n){L.xp+=n;hudXP()}
 function hudEnergy(){const e=Math.round(car.energy);$('#eTxt').textContent=e+'%';$('#eFill').style.width=e+'%';$('#eFill').style.backgroundPosition=e+'% 0';$('#eBar').classList.toggle('low',e<25)}
 
-function startLevel(n){
+function startLevel(n,resume){
   if(n>save.unlocked)return;
   audio();
   const def=LV[n];
@@ -1090,6 +1097,9 @@ function startLevel(n){
   setLabels();chromatin.visible=n!==4;gateG.visible=!!def.gate;nucMat.opacity=.7;nucPores.visible=true;
   buildRes();hudInv();hudXP();hudEnergy();updMission();
   $('#statPill').style.display=def.timer||def.health?'block':'none';
+  // remember the level in progress, and pick up at the saved mission when continuing
+  if(resume&&save.cur&&save.cur.n===n&&save.cur.step>0){L.step=Math.min(save.cur.step,def.steps.length-1);L.xp=save.cur.xp||0;hudXP();updMission()}
+  else{save.cur={n,step:0,xp:0};store()}
   mode='play';
   card({kick:`Level ${n} · ${LEVELS[n-1].t}`,title:def.intro.title,art:def.intro.art,body:def.intro.body,btn:def.intro.btn||'Start mission'},()=>{if(def.timer||def.health)SFX.alarm();enterStep()});
 }
@@ -1112,7 +1122,7 @@ function missionOpen(){const mi=$('#mission');mi.classList.remove('mini');clearT
 $('#mission').addEventListener('pointerdown',e=>{e.stopPropagation();const mi=$('#mission');if(mi.classList.contains('mini'))missionOpen();else{clearTimeout(missT);if(smallScreen())mi.classList.add('mini')}});
 function nextStep(){
   const st=L.def.steps;addXP(25);SFX.step();toast('Mission complete: '+st[L.step].t+'  +25 XP',true);
-  L.step++;if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
+  L.step++;save.cur={n:L.n,step:L.step,xp:L.xp};store();if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
 }
 function finishLevel(){
   const def=L.def;L.done=true;
@@ -1121,7 +1131,7 @@ function finishLevel(){
   const earned=(def.badges?def.badges(stars):[]).filter(id=>!save.badges.includes(id));
   earned.forEach(id=>save.badges.push(id));
   save.stars[L.n]=Math.max(save.stars[L.n]||0,stars);save.unlocked=Math.max(save.unlocked,Math.min(8,L.n+1));
-  const gained=L.xp;save.xp+=gained;L.xp=0;store();hudXP();updMission();SFX.win();
+  const gained=L.xp;save.xp+=gained;L.xp=0;save.cur=null;store();hudXP();updMission();SFX.win();
   const nx=L.n<8?L.n+1:0;
   card({kick:`Level ${L.n} complete`,title:L.n===8?'You are a Cell Master!':'Mission accomplished!',
     body:`<div class="bigstars">${starStr(stars)}</div><p class="small" style="text-align:center">★ Finished the level${extra.map(x=>` &nbsp; ${x[0]?'★':'☆'} ${x[1]}`).join('')}</p>
@@ -1652,7 +1662,7 @@ function tutGo(d){if(!tut)return;const j=tut.i+d;if(j<0)return;if(j>=TUT.length)
 function tutClose(){if(!tut)return;window.__cqTalking=false;if(IOS)unlockAudio();clearInterval(tut.typer);tutHush();tutTalk(false);$('#tut').classList.remove('on');save.tutSeen=true;store();const f=tut.done;tut=null;if(f)f()}
 // menu button + first-time play
 {const b=document.createElement('button');b.className='mbtn';b.id='bHow';b.innerHTML='How to play <small>with Max</small>';$('#bLearn').before(b);b.onclick=()=>showTutorial(null)}
-$('#bPlay').onclick=()=>{const go=()=>playIntro(()=>startLevel(1));if(!save.tutSeen)showTutorial(go);else go()};
+$('#bPlay').onclick=()=>{if(hasProgress()){resumeGame();return}const go=()=>playIntro(()=>startLevel(1));if(!save.tutSeen)showTutorial(go);else go()};
 
 /* ================================================================
    ORGANELLE FACILITIES
