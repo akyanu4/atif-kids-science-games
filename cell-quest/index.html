@@ -318,7 +318,15 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
  .fio{bottom:8px;width:calc(100vw - 16px)}
  #fEnergy{top:70px;right:8px;width:140px;padding:6px 10px;font-size:12px}
 }
-@media (max-height:520px){.fside{left:8px;right:auto;width:min(360px,48vw);top:84px;bottom:8px;max-height:none}.fanal,#fEq,#fKey{display:none}.fio{width:auto;max-width:calc(52vw - 24px);left:auto;right:8px;transform:none;font-size:12px;padding:5px 8px;gap:4px 8px;flex-wrap:wrap;justify-content:center;white-space:normal}.fio .it svg{width:16px;height:16px}}
+@media (max-height:520px){.fside{left:8px;right:auto;width:min(360px,48vw);top:84px;bottom:auto;max-height:calc(100vh - 92px)}.fanal,#fEq,#fKey{display:none}.fio{width:auto;max-width:calc(52vw - 24px);left:auto;right:8px;transform:none;font-size:12px;padding:5px 8px;gap:4px 8px;flex-wrap:wrap;justify-content:center;white-space:normal}.fio .it svg{width:16px;height:16px}}
+@media (max-width:760px) and (min-height:521px){.fside{max-height:40vh;max-height:40dvh}}
+@media (max-width:760px),(max-height:520px){
+ .fside:not(.full) #fExplain .real,.fside:not(.full) #fExplain .small{display:none}
+ .fside:not(.full) #fExplain p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:2px 0}
+ #fExplain{cursor:pointer}
+ #fExplain::after{content:'Tap to read more ▾';display:block;color:var(--cyan);font-size:12px;font-weight:700;margin-top:2px}
+ .fside.full #fExplain::after{content:'Show less ▴'}
+}
 </style>
 </head>
 <body>
@@ -1828,15 +1836,21 @@ function facQuiz(){
   next();
 }
 function facBadge(){if(fac&&L&&fac.cfg.badge&&L.flags['played_'+fac.key]&&L.flags['q_'+fac.key])giveBadge(fac.cfg.badge)}
+$('#fExplain').addEventListener('click',e=>{if(e.target.closest('button'))return;$('#fac .fside').classList.toggle('full')});
 function facFrame(dt,t){
   const f=fac;f.t+=dt;
   for(let i=f.timers.length-1;i>=0;i--){const m=f.timers[i];m.t-=dt;if(m.t<=0){f.timers.splice(i,1);m.fn()}}
   for(let i=f.movers.length-1;i>=0;i--){const m=f.movers[i];if(m.delay>0){m.delay-=dt;continue}m.t+=dt;const k=Math.min(1,m.t/m.dur);m.obj.visible=true;m.obj.position.copy(m.path(ezIO(k)));if(m.spin)m.obj.rotation.y+=dt*m.spin;if(k>=1){f.movers.splice(i,1);m.done&&m.done()}}
   f.cfg.update(f.W,dt,t,f);
   const kk=Math.min(1,dt*2.2);f.camP.lerp(f.goP,kk);f.camL.lerp(f.goL,kk);
-  fcam.position.copy(f.camP).add(new V3(Math.sin(t*.25)*.6,Math.sin(t*.33)*.3,0));fcam.lookAt(f.camL);
+  // frame the machines in the part of the screen the panel doesn't cover
+  const vw=innerWidth,vh=innerHeight,sr=$('#fac .fside').getBoundingClientRect(),bottomPanel=sr.height>0&&sr.top>vh*.3;
+  let offX=0,offY=0,k=1;
+  if(bottomPanel){const top=64,bot=sr.top-6;offY=(vh-(top+bot))/2*.75;k=Math.min(2.6,Math.max(1,2.0/(vw/Math.max(200,bot-top))))}
+  else if(sr.width>0){offX=-(sr.right)/2;if(vh<=520)k=Math.min(2,Math.max(1,1.4/((vw-sr.right)/vh)))}
+  fcam.position.copy(f.camP).add(new V3(Math.sin(t*.25)*.6,Math.sin(t*.33)*.3,0)).sub(f.camL).multiplyScalar(k).add(f.camL);fcam.lookAt(f.camL);
   setHum(.03,80);
-  const vw=innerWidth,vh=innerHeight,off=vw>760?Math.min(352,vw*.42)/2:0;fcam.aspect=vw/vh;if(off)fcam.setViewOffset(vw,vh,-off,0,vw,vh);else fcam.clearViewOffset();fcam.updateProjectionMatrix();
+  fcam.aspect=vw/vh;if(offX||offY)fcam.setViewOffset(vw,vh,offX,offY,vw,vh);else fcam.clearViewOffset();fcam.updateProjectionMatrix();
   renderer.render(f.cfg.scene,fcam);
 }
 cv.addEventListener('pointerdown',e=>{
