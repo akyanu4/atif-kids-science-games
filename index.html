@@ -3,27 +3,206 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kids Science Games</title>
+<title>Atif Kids Science Games</title>
+<meta name="description" content="Free learning games for middle school: science, math and reading. Play in any web browser on a phone, tablet, Chromebook or computer.">
 <style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#0d4258,#071f2b);color:#eafcff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:640px;padding:32px 20px;text-align:center}
-h1{font-size:clamp(30px,6vw,46px);margin:0 0 8px}
-p{color:#9cc9d4;font-size:18px}
-a.card{display:block;margin:28px auto 0;max-width:420px;text-decoration:none;color:inherit;background:rgba(6,30,42,.85);border:3px solid #38e1ff;border-radius:24px;padding:22px}
-a.card:hover,a.card:focus{border-color:#ffd23f;outline:none}
-a.card h2{margin:0 0 6px;color:#ffd23f;font-size:28px}
-a.card span{display:inline-block;margin-top:14px;background:#ffd23f;color:#3b2600;font-weight:700;border-radius:14px;padding:10px 20px}
+:root{--bg:#071f2b;--bg2:#0d4258;--card:rgba(6,30,42,.88);--line:#1d5a70;--ink:#eafcff;--soft:#9cc9d4;--cyan:#38e1ff;--gold:#ffd23f;--goldInk:#3b2600}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 25% 0%,var(--bg2),var(--bg) 800px) no-repeat;color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+header.wrap{padding-top:44px;padding-bottom:20px;text-align:center}
+.logo{display:inline-flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.02em;color:var(--cyan);font-size:15px;text-transform:uppercase}
+.logo svg{width:34px;height:34px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:14px 0 10px}
+h1 em{font-style:normal;color:var(--gold)}
+.lead{color:var(--soft);font-size:clamp(16px,2.2vw,19px);max-width:620px;margin:0 auto}
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:28px 0 8px}
+.filters button{font:inherit;font-weight:700;font-size:15px;color:var(--ink);background:rgba(255,255,255,.06);border:2px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;min-height:44px}
+.filters button:hover{border-color:var(--cyan)}
+.filters button[aria-pressed=true]{background:var(--cyan);border-color:var(--cyan);color:#04232f}
+.filters .n{opacity:.7;font-weight:600;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;padding:22px 0 30px}
+.card{display:flex;flex-direction:column;background:var(--card);border:2px solid var(--line);border-radius:22px;overflow:hidden;transition:transform .15s,border-color .15s}
+.card.live:hover,.card.live:focus-within{border-color:var(--gold);transform:translateY(-3px)}
+.art{height:150px;position:relative;display:grid;place-items:center;font-size:64px}
+.art svg{width:100%;height:100%;position:absolute;inset:0}
+.tag{position:absolute;top:12px;left:12px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.45);color:#fff}
+.saved{position:absolute;top:12px;right:12px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--gold);color:var(--goldInk)}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card h2{margin:0;font-size:24px;line-height:1.15;color:var(--gold)}
+.card p{margin:0;color:#cfe9ef}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-size:13px;font-weight:700;color:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.worlds{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:8px}
+.worlds li{background:rgba(56,225,255,.07);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+.worlds b{display:block;color:var(--ink)}
+.worlds small{color:var(--soft);font-size:13.5px}
+.worlds .new{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;background:#ff5a8a;color:#fff;border-radius:6px;padding:1px 6px;vertical-align:2px}
+.play{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;text-decoration:none;background:var(--gold);color:var(--goldInk);font-weight:800;border-radius:14px;padding:11px 22px;min-height:44px}
+.play:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.soon .art{filter:saturate(.35)}
+.soon h2{color:var(--ink)}
+.soonBadge{margin-top:auto;align-self:flex-start;font-weight:800;color:var(--soft);border:2px dashed var(--line);border-radius:14px;padding:9px 18px}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:30px}
+footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px;padding:22px 0 36px;text-align:center}
+@media (prefers-reduced-motion:reduce){.card{transition:none}.card.live:hover{transform:none}}
 </style>
 </head>
 <body>
-<main>
-<h1>Kids Science Games</h1>
-<p>Explore science by playing. Built for middle school.</p>
-<a class="card" href="cell-quest/">
-<h2>Cell Quest</h2>
-<div>Shrink down, drive a micro-rover through a living cell, and run its power plant. New: World 2, Genetics &amp; Life.</div>
-<span>Play</span>
-</a>
+<header class="wrap">
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="#38e1ff" stroke-width="3"/><ellipse cx="20" cy="20" rx="17" ry="6.5" fill="none" stroke="#ffd23f" stroke-width="2.5" transform="rotate(35 20 20)"/><circle cx="20" cy="20" r="4.5" fill="#ffd23f"/></svg>
+    Atif Kids Games
+  </div>
+  <h1>Learn by <em>playing</em></h1>
+  <p class="lead">Free games for middle school science, math and reading. They run in any web browser on a phone, tablet, Chromebook or computer, with nothing to install.</p>
+  <div class="filters" role="group" aria-label="Show games by subject" id="filters"></div>
+</header>
+
+<main class="wrap">
+  <div class="grid" id="games" aria-live="polite">
+    <noscript>
+      <div class="card live"><div class="body"><h2>Cell Quest</h2><p>Drive a micro-rover through a living cell. Includes World 2: The Genetics &amp; Life Adventure.</p><a class="play" href="cell-quest/">Play</a></div></div>
+      <div class="card live"><div class="body"><h2>Isle of Why</h2><p>Explore an island of science questions.</p><a class="play" href="science-adventure/">Play</a></div></div>
+    </noscript>
+  </div>
 </main>
+
+<footer class="wrap">Progress is saved in this browser only, so keep using the same device and browser to pick up where you left off.</footer>
+
+<script>
+/*
+  THE GAME LIST
+  To add a game: put it in its own folder (for example "fraction-fair/index.html"),
+  then add one entry below. Cards and subject filters are built from this list.
+
+  id        short unique name
+  title     name shown on the card
+  path      folder of the game, ending in "/"
+  subject   "science", "math" or "reading" (a new subject gets its own filter button)
+  status    "live" (playable) or "soon" (shown greyed out as coming soon)
+  blurb     one or two sentences for kids
+  grades    for example "Grades 6-8"
+  topics    a few short topic labels
+  worlds    optional list of {name, about, isNew} for games with several worlds
+  saveKey   optional localStorage key the game saves to; shows "Continue" when found
+  art       {from, to, icon}: card background colours and an emoji
+*/
+const GAMES = [
+  {
+    id: "cell-quest",
+    title: "Cell Quest",
+    path: "cell-quest/",
+    subject: "science",
+    status: "live",
+    blurb: "Shrink down through a microscope, drive a micro-rover inside a living cell, and run its organelle factories.",
+    grades: "Grades 6-8",
+    topics: ["3D", "Cells", "Genetics", "Heredity"],
+    worlds: [
+      { name: "World 1: The Microscopic Adventure", about: "Organelles, the mitochondria power plant, ribosomes, Golgi shipping and more." },
+      { name: "World 2: The Genetics & Life Adventure", about: "DNA, chromosomes, genes, inheritance and reproduction. Pick it from the Cell Quest menu.", isNew: true }
+    ],
+    saveKey: "cellquest.v1",
+    art: { from: "#0b6b83", to: "#1fc8a0", icon: "🧬" }
+  },
+  {
+    id: "isle-of-why",
+    title: "Isle of Why",
+    path: "science-adventure/",
+    subject: "science",
+    status: "live",
+    blurb: "Explore an island map, answer science questions in four zones, and collect specimens as you learn why things happen.",
+    grades: "Grades 6-8",
+    topics: ["Quiz adventure", "Cells", "Forces", "Earth", "Matter"],
+    saveKey: "isleOfWhy",
+    art: { from: "#0f6e8c", to: "#f6c36b", icon: "🏝️" }
+  },
+  {
+    id: "math-soon",
+    title: "Math games",
+    subject: "math",
+    status: "soon",
+    blurb: "Middle school math games are on the way.",
+    grades: "Grades 6-8",
+    art: { from: "#5b3fa8", to: "#ff7aa8", icon: "📐" }
+  },
+  {
+    id: "reading-soon",
+    title: "Reading games",
+    subject: "reading",
+    status: "soon",
+    blurb: "Reading and vocabulary games are on the way.",
+    grades: "Grades 6-8",
+    art: { from: "#8a4b12", to: "#ffb347", icon: "📚" }
+  }
+];
+
+const SUBJECT_NAMES = { science: "Science", math: "Math", reading: "Reading" };
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) {
+    if (k === "class") n.className = attrs[k];
+    else if (k === "style") n.style.cssText = attrs[k];
+    else n.setAttribute(k, attrs[k]);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+  return n;
+}
+
+function hasSave(key) {
+  try { return !!(key && localStorage.getItem(key)); } catch (e) { return false; }
+}
+
+function subjectName(s) { return SUBJECT_NAMES[s] || s.charAt(0).toUpperCase() + s.slice(1); }
+
+function card(g) {
+  const live = g.status === "live";
+  const saved = live && hasSave(g.saveKey);
+  const art = el("div", { class: "art", style: `background:linear-gradient(135deg,${g.art.from},${g.art.to})`, "aria-hidden": "true" },
+    el("span", { class: "tag" }, subjectName(g.subject)),
+    saved && el("span", { class: "saved" }, "In progress"),
+    g.art.icon);
+  const worlds = g.worlds && el("ul", { class: "worlds" }, g.worlds.map(w =>
+    el("li", {}, el("b", {}, w.name, w.isNew && el("span", { class: "new" }, "NEW")), el("small", {}, w.about))));
+  const action = live
+    ? el("a", { class: "play", href: g.path, "aria-label": (saved ? "Continue " : "Play ") + g.title }, saved ? "Continue ▸" : "Play ▸")
+    : el("span", { class: "soonBadge" }, "Coming soon");
+  return el("article", { class: "card " + (live ? "live" : "soon") },
+    art,
+    el("div", { class: "body" },
+      el("h2", {}, g.title),
+      el("p", {}, g.blurb),
+      el("div", { class: "meta" }, g.grades && el("span", {}, g.grades), (g.topics || []).map(t => el("span", {}, t))),
+      worlds,
+      action));
+}
+
+let current = "all";
+function render() {
+  const list = GAMES.filter(g => current === "all" || g.subject === current)
+    .sort((a, b) => (a.status === "live" ? 0 : 1) - (b.status === "live" ? 0 : 1));
+  const grid = document.getElementById("games");
+  grid.replaceChildren(...(list.length ? list.map(card) : [el("p", { class: "empty" }, "No games here yet.")]));
+  document.querySelectorAll("#filters button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === current));
+}
+
+function buildFilters() {
+  const subjects = ["science", "math", "reading"];
+  GAMES.forEach(g => { if (!subjects.includes(g.subject)) subjects.push(g.subject); });
+  const box = document.getElementById("filters");
+  const count = s => GAMES.filter(g => g.status === "live" && (s === "all" || g.subject === s)).length;
+  ["all", ...subjects].forEach(s => {
+    const b = el("button", { type: "button", "data-s": s }, s === "all" ? "All games" : subjectName(s), count(s) > 0 && el("span", { class: "n" }, count(s)));
+    b.addEventListener("click", () => { current = s; render(); });
+    box.append(b);
+  });
+}
+
+buildFilters();
+render();
+</script>
 </body>
 </html>
