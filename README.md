@@ -5,6 +5,7 @@ Educational science games for middle school, playable in any web browser.
 | Game | Path | About |
 | --- | --- | --- |
 | Cell Quest: The Microscopic Adventure | `cell-quest/` | Grade 6 3D cell-biology adventure: drive a micro-rover through an animal cell and run organelle facilities such as the mitochondria power plant. World 2, **The Genetics & Life Adventure**, adds all 8 modules (12 levels) on DNA, chromosomes, genes, heredity and reproduction (Module 1 playable; see `cell-quest/docs/`). |
+| Sky Lab: The Weather & Climate Adventure | `weather-climate/` | 3D Earth science game (NGSS MS-ESS2-4, MS-ESS2-5, MS-ESS2-6): 6 levels on evaporation, clouds and rain shadows, the water cycle, air masses and fronts, uneven heating and global winds, and ocean currents and climate. Teacher notes in `weather-climate/docs/`. |
 
 ## Adding a game
 
@@ -23,4 +24,4 @@ Every game is a static page (plain HTML and JavaScript). Cell Quest loads Three.
 2. Keep the framework preset as **Other**, with no build command and no output directory.
 3. Click **Deploy**.
 
-The home page is the games platform, Cell Quest is at `/cell-quest/` and Isle of Why is at `/science-adventure/`. Every push to `main` redeploys the site.
+The home page is the games platform, Cell Quest is at `/cell-quest/`, Isle of Why is at `/science-adventure/` and Sky Lab is at `/weather-climate/`. Every push to `main` redeploys the site.
