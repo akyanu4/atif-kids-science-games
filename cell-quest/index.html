@@ -3114,6 +3114,341 @@ BADGES.push({id:'g_family',n:'Family Tree Builder',d:'World 2: complete Level 4'
  {id:'g_mutation',n:'Mutation Researcher',d:'World 2: complete Level 6',ic:'⚡'},{id:'g_mod4',n:'DNA Repair Expert',d:'World 2: finish Module 4',ic:'R'});
 G_BUILT=6;
 
+
+/* ================= World 2 · Modules 5-6: Animal Life Cycle Park, Plant Reproduction Garden ================= */
+Object.assign(FICON,{
+ cycI:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="#5df2a2" stroke-width="3" fill="none" stroke-dasharray="10 4"/><path d="M18 4l2 5-5 0z" fill="#5df2a2"/></svg>',
+ eggI:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="13" rx="6" ry="8" fill="#fff1dc"/></svg>',
+ flowI:'<svg viewBox="0 0 24 24">'+[0,72,144,216,288].map(a=>`<ellipse cx="12" cy="6" rx="3.5" ry="5" fill="#ff9fe0" transform="rotate(${a} 12 12)"/>`).join('')+'<circle cx="12" cy="12" r="3" fill="#ffd23f"/></svg>',
+ seedI:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="5" ry="7" fill="#a0703a" transform="rotate(25 12 12)"/></svg>'});
+const S3=(g,m,sx,sy,sz,x,y,z)=>{const s=new THREE.Mesh(HX.sph,m);s.scale.set(sx,sy,sz);s.position.set(x||0,y||0,z||0);g.add(s);return s};
+const M3=(c,o)=>mat(c,Object.assign({roughness:.5},o||{}));
+/* small life-cycle stage models */
+function lcStage(k){const g=new THREE.Group(),leaf=()=>S3(g,M3(0x3fa34d),.9,.08,.6,0,.05,0);
+  if(k==='egg'){leaf();S3(g,M3(0xf4f0d8),.28,.36,.28,0,.4,0)}
+  else if(k==='larva'){leaf();for(let i=0;i<5;i++)S3(g,M3(i===4?0x2f7a2a:0x7fd34d),.26,.26,.26,-.8+i*.4,.32,0)}
+  else if(k==='pupa'){const t=new THREE.Mesh(HX.cyl,M3(0xdddddd));t.scale.set(.03,.6,.03);t.position.y=1.9;g.add(t);S3(g,M3(0x9fbf4a),.3,.7,.3,0,1,0)}
+  else if(k==='butterfly'){S3(g,M3(0x2b2b2b),.12,.6,.12,0,.95,.05);[-1,1].forEach(s=>{const w=S3(g,M3(0xff8a3d,{emissive:0xff8a3d,emissiveIntensity:.25}),.62,.5,.05,s*.6,1.25,0);w.rotation.z=s*.45;const w2=S3(g,M3(0xffc23d,{emissive:0xffc23d,emissiveIntensity:.2}),.4,.36,.05,s*.42,.62,0);w2.rotation.z=-s*.4})}
+  else if(k==='spawn'){const cm=mat(0xcfe8ff,{transparent:true,opacity:.5,roughness:.2});[[0,0],[.4,.1],[-.4,.1],[.2,.4],[-.2,.4],[0,-.35]].forEach(([x,z])=>{S3(g,cm,.22,.22,.22,x,.3,z);S3(g,M3(0x1b2228),.08,.08,.08,x,.3,z)})}
+  else if(k==='tadpole'){S3(g,M3(0x3b3b2b),.35,.3,.4,0,.4,.25);const t=S3(g,M3(0x5a5a40),.07,.2,.65,0,.4,-.5)}
+  else if(k==='froglet'){S3(g,M3(0x5aa84a),.45,.35,.55,0,.45,0);S3(g,M3(0x5aa84a),.06,.14,.4,0,.45,-.65);[-1,1].forEach(s=>S3(g,M3(0x4a9a3a),.12,.1,.35,s*.4,.2,-.2))}
+  else if(k==='frog'){S3(g,M3(0x4fc24f),.7,.5,.8,0,.6,0);[-1,1].forEach(s=>{S3(g,M3(0xffffff),.18,.18,.18,s*.32,1.02,.45);S3(g,M3(0x111111),.08,.08,.08,s*.32,1.05,.6);S3(g,M3(0x3a9a3a),.2,.14,.55,s*.6,.2,-.3);S3(g,M3(0x3a9a3a),.12,.1,.3,s*.45,.15,.6)})}
+  else if(k==='egg2'){const n=new THREE.Mesh(new THREE.TorusGeometry(.6,.22,8,18),M3(0x8a5a2a));n.rotation.x=Math.PI/2;n.position.y=.2;g.add(n);S3(g,M3(0xfff1dc),.36,.46,.36,0,.5,0)}
+  else if(k==='chick'){S3(g,M3(0xffe14a),.45,.42,.45,0,.5,0);S3(g,M3(0xffe14a),.3,.3,.3,0,1.05,.2);const b=new THREE.Mesh(new THREE.ConeGeometry(.08,.25,6),M3(0xff8a3d));b.rotation.x=Math.PI/2;b.position.set(0,1.02,.55);g.add(b)}
+  else if(k==='hen'){S3(g,M3(0xf6f2ea),.75,.7,1,0,1,0);S3(g,M3(0xf6f2ea),.4,.4,.4,0,1.8,.7);S3(g,M3(0xff3b3b),.08,.2,.25,0,2.25,.7);S3(g,M3(0xff3b3b),.08,.15,.1,0,1.5,1);const b=new THREE.Mesh(new THREE.ConeGeometry(.1,.3,6),M3(0xffb43d));b.rotation.x=Math.PI/2;b.position.set(0,1.75,1.15);g.add(b);S3(g,M3(0xe8e0d0),.3,.6,.4,0,1.5,-.9);[-1,1].forEach(s=>{const l=new THREE.Mesh(HX.cyl,M3(0xffb43d));l.scale.set(.06,.5,.06);l.position.set(s*.3,.25,0);g.add(l)})}
+  else{const f=makeFox({fur:FURC.F});f.scale.setScalar(k==='kit'?.32:k==='young'?.5:.72);g.add(f)}
+  return g}
+/* Glimmerbird (made up) */
+function makeBird(col,wing){const g=new THREE.Group(),m=M3(col,{emissive:col,emissiveIntensity:.12}),wm=M3(wing||0x2a6fd6);
+  S3(g,m,.6,.55,.8,0,1,0);S3(g,m,.4,.4,.4,0,1.65,.55);const b=new THREE.Mesh(new THREE.ConeGeometry(.12,.45,8),M3(0xffb43d));b.rotation.x=Math.PI/2;b.position.set(0,1.6,1.05);g.add(b);
+  [-1,1].forEach(s=>{S3(g,M3(0x111111),.07,.07,.07,s*.2,1.75,.88);const w=S3(g,wm,.14,.4,.65,s*.56,1.05,0);g.userData['w'+s]=w;const l=new THREE.Mesh(HX.cyl,M3(0xffb43d));l.scale.set(.05,.5,.05);l.position.set(s*.2,.25,0);g.add(l)});
+  const tail=new THREE.Group();tail.position.set(0,1.1,-.6);g.add(tail);const fm=M3(wing||0x2a6fd6,{emissive:wing||0x2a6fd6,emissiveIntensity:.2});
+  for(let i=0;i<5;i++){const p=new THREE.Group(),f=new THREE.Mesh(new THREE.BoxGeometry(.16,.04,1.3),fm);f.position.z=-.65;p.add(f);tail.add(p)}
+  g.userData.tail=tail;g.userData.fanK=0;birdFan(g,0);return g}
+function birdFan(g,k){g.userData.fanK=k;g.userData.tail.children.forEach((p,i)=>{p.rotation.y=(i-2)*(.08+k*.38);p.rotation.x=-.2-k*.9})}
+function makeBee(){const g=new THREE.Group();S3(g,M3(0xffd23f,{emissive:0xffb000,emissiveIntensity:.3}),.45,.4,.62,0,0,0);
+  [-.15,.2].forEach(z=>{const r=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.13,14),M3(0x1b1b1b));r.rotation.x=Math.PI/2;r.position.z=z;g.add(r)});
+  S3(g,M3(0x1b1b1b),.3,.3,.3,0,.05,.62);const wm=mat(0xffffff,{transparent:true,opacity:.6});
+  g.userData.wings=[-1,1].map(s=>{const w=S3(g,wm,.45,.04,.25,s*.45,.42,0);return w});
+  const pol=new THREE.Group();[[.3,.1,.1],[-.3,.05,-.1],[.1,-.3,.2],[-.15,-.25,-.25],[.25,-.1,-.35],[0,.2,-.4]].forEach(p=>S3(pol,M3(0xffe14a,{emissive:0xffd23f,emissiveIntensity:.6}),.09,.09,.09,...p));pol.visible=false;g.add(pol);g.userData.pol=pol;return g}
+
+/* ---------- Level 7: Animal Life Cycle Park ---------- */
+const LCA=[
+ {k:'butterfly',n:'Butterfly',st:[['egg','Egg'],['larva','Caterpillar (larva)'],['pupa','Chrysalis (pupa)'],['butterfly','Adult butterfly']],meta:1,
+  done:'Complete metamorphosis: the caterpillar rebuilds its whole body inside the chrysalis.'},
+ {k:'frog',n:'Frog',st:[['spawn','Eggs in water'],['tadpole','Tadpole'],['froglet','Froglet'],['frog','Adult frog']],meta:1,
+  done:'The tadpole breathes with gills and swims with a tail. It slowly grows legs and lungs and loses its tail.'},
+ {k:'chicken',n:'Chicken',st:[['egg2','Egg'],['chick','Chick'],['hen','Adult chicken']],meta:0,
+  done:'A chick hatches looking like a small, fluffy version of its parents, then grows.'},
+ {k:'fox',n:'Glimmerfox (a mammal)',st:[['kit','Newborn kit'],['young','Young fox'],['adult','Adult fox']],meta:0,
+  done:'Mammal babies grow inside the mother, are born alive and drink milk. They look like small adults.'}];
+const LCX=[-15,-5,5,15];
+FAC.life={
+  g:true,noEnergy:true,kick:'Animal Life Cycle Park',title:'Life Cycles and Behavior',
+  analogy:'<b>Analogy:</b> a life cycle is <i>like</i> a relay race: each generation grows up and hands life on to the next one.',
+  eq:'Egg or birth → young → adult → offspring → …',
+  overview:{p:[-3,9,20],l:[-2,4,-6]},
+  summary:'Animals go through life cycles: birth or hatching, growth, adulthood and reproduction. Some change body form (metamorphosis). Behaviors such as courtship displays, nest building and caring for young raise the chance that offspring survive.',
+  quiz:['g_lc_meta','g_lc_mate','g_lc_behave'],
+  outputs:[{k:'chicks',label:'Chicks raised',icon:'eggI'}],
+  inputs(){return[{k:'cyc',label:'Life cycles',icon:'cycI',n:4}]},
+  welcome(){return `<h3>Welcome to the park</h3><p>First you’ll put four animal life cycles in order. Then you’ll help a pair of <b>Glimmerbirds</b> (a made-up bird) attract a mate, build a nest and raise chicks.</p><p class="small">The butterfly, frog and chicken life cycles are real. Glimmerbirds and Glimmerfoxes are made up for this game.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'cycles',uiOnly:1,t:'Put the life cycles in order',cam:{p:[-3,9,18],l:[-2,5.5,-12]},
+    d:'Each wheel is one animal’s life cycle. Tap the stages in the order they happen, starting from the beginning of life.'},
+   {id:'meta',uiOnly:1,t:'Spot metamorphosis',cam:{p:[-3,9,18],l:[-2,5.5,-12]},
+    d:'In <b>metamorphosis</b> the young look completely different from the adults, and the body changes form as it grows. Which animals do this?'},
+   {id:'court',uiOnly:1,t:'Attract a mate',cam:{p:[1,7,15],l:[-1,2.5,0]},
+    d:'Many animals use special <b>behaviors</b> to attract a mate. Which behaviors will help this male Glimmerbird attract the female?'},
+   {id:'nest',uiOnly:1,t:'Build a safe nest',cam:{p:[0,12,20],l:[-1,2,0]},
+    d:'Choose a nest site, then choose how the parents will care for their eggs and chicks.'},
+   {id:'season',t:'Run five nesting seasons',btn:'Run 5 nesting seasons',cam:{p:[-9,12,21],l:[-6,2,1]},
+    d:'Compare your Glimmerbird pair with a pair that nests on open ground and leaves its eggs alone. Each pair lays 4 eggs every season.',
+    real:'Behaviors don’t guarantee that every chick survives. They raise the <b>chance</b> of successful reproduction.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x0f2a1e,0x5df2a2);
+    W.wheels=LCA.map((a,i)=>{const x=LCX[i],g=new THREE.Group();g.position.set(x,0,-12);sc.add(g);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(2.7,.1,8,48),mat(0x5df2a2,{emissive:0x1f9c74,emissiveIntensity:.5}));ring.position.y=6.2;g.add(ring);
+      const post=new THREE.Mesh(HX.cyl,M3(0x3a5a48));post.scale.set(.25,3.5,.25);post.position.y=1.75;g.add(post);
+      gSign(sc,a.n,'#5df2a2',new V3(x,10.3,-12),.9);
+      const stg=a.st.map(([k],j)=>{const ang=j/a.st.length*Math.PI*2,m=lcStage(k);m.position.set(Math.sin(ang)*2.7,6.2+Math.cos(ang)*2.7-.4,.3);m.visible=false;g.add(m);
+        const n=plate(String(j+1),'#ffd23f',.5);n.position.set(Math.sin(ang)*3.7,6.2+Math.cos(ang)*3.7,.4);n.visible=false;g.add(n);return{m,n}});
+      const q=plate('?','#ffffff',1.2);q.position.set(0,6.2,.3);g.add(q);
+      return{g,stg,q,ring}});
+    // meadow: three nest sites
+    const grass=new THREE.Mesh(new THREE.CircleGeometry(15,40),M3(0x1f4a2a,{envMapIntensity:.3}));grass.rotation.x=-Math.PI/2;grass.position.set(0,.03,2);sc.add(grass);
+    W.sites={};
+    {const g=new THREE.Group();g.position.set(-10,0,4);sc.add(g);const p=new THREE.Mesh(new THREE.CircleGeometry(2.4,24),M3(0x9a7a4a));p.rotation.x=-Math.PI/2;p.position.y=.06;g.add(p);W.sites.open=g}
+    {const g=new THREE.Group();g.position.set(0,0,-3);sc.add(g);[[0,2,0,2.2],[1.4,1.4,.4,1.5],[-1.4,1.5,.3,1.6],[0,3.4,-.2,1.5],[.6,1,1.2,1.2]].forEach(([x,y,z,r])=>{const b=S3(g,M3(0x1f5a2a),r,r*.85,r,x,y,z)});
+      for(let i=0;i<14;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(.08,.5,5),M3(0xd8d0b0));const a=i*2.4,h=rnd(.8,3.8);t.position.set(Math.cos(a)*2,h,Math.sin(a)*2);t.lookAt(Math.cos(a)*5,h,Math.sin(a)*5);t.rotateX(Math.PI/2);g.add(t)}W.sites.bush=g}
+    {const g=new THREE.Group();g.position.set(10,0,4);sc.add(g);const w=new THREE.Mesh(new THREE.CircleGeometry(3.6,30),mat(0x3a9ad8,{transparent:true,opacity:.8,roughness:.1}));w.rotation.x=-Math.PI/2;w.position.y=.08;g.add(w);S3(g,M3(0x7a8088),1.3,.6,1.1,0,.3,0);W.sites.rock=g}
+    W.siteSigns=[['open','Open ground'],['bush','Thorny bush'],['rock','River rock']].map(([k,n])=>gSign(sc,n,'#ffffff',W.sites[k].position.clone().add(new V3(0,k==='bush'?5.4:3,0)),.8));
+    W.pick=[W.sites.open,W.sites.bush,W.sites.rock];
+    W.male=makeBird(0x38e1ff,0x2a6fd6);W.male.scale.setScalar(.9);sc.add(W.male);
+    W.fem=makeBird(0x8fb8c8,0x5a7a8a);W.fem.scale.setScalar(.85);sc.add(W.fem);
+    W.notes=new THREE.Group();sc.add(W.notes);
+    W.nest=new THREE.Group();{const n=new THREE.Mesh(new THREE.TorusGeometry(.8,.3,8,20),M3(0x8a5a2a));n.rotation.x=Math.PI/2;W.nest.add(n);W.eggs=[0,1,2,3].map(i=>S3(W.nest,M3(0xfff1dc,{emissive:0xffa040,emissiveIntensity:0}),.22,.28,.22,Math.cos(i*1.6)*.32,.15,Math.sin(i*1.6)*.32))}W.nest.visible=false;sc.add(W.nest);
+    W.nest2=W.nest.clone();W.nest2.position.set(-10,.3,4);W.nest2.visible=false;sc.add(W.nest2);
+    W.pair2=[makeBird(0x9aa0a8,0x6a7078),makeBird(0x9aa0a8,0x6a7078)];W.pair2.forEach((b,i)=>{b.scale.setScalar(.8);b.position.set(-11.6+i*3.2,0,3);b.rotation.y=i?-.6:.6;b.visible=false;sc.add(b)});
+    W.chickG=new THREE.Group();sc.add(W.chickG);
+    W.tally=[plate('Yours: 0','#5df2a2',1),plate('Open ground: 0','#ffb3c0',1)];W.tally[0].position.set(0,7.6,-3);W.tally[1].position.set(-10,5.4,4);W.tally.forEach(t=>{t.scale.set(5,2.5,1);t.visible=false;sc.add(t)});
+    W.hawk=new THREE.Group();{const b=S3(W.hawk,M3(0x6b4a3a),.5,.4,1.2);[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.BoxGeometry(2.6,.1,.9),M3(0x8a6a50));w.position.x=s*1.5;W.hawk.add(w)})}W.hawk.visible=false;sc.add(W.hawk);
+    W.ring=gRing(sc);W.ringAt={season:[-3,.3,1,9]};W.click={season:W.sites.bush};
+    return W},
+  reset(W){W.tw.length=0;W.done=new Set();W.wheels.forEach(w=>{w.stg.forEach(s=>{s.m.visible=false;s.n.visible=false});w.q.visible=true;w.ring.material.color.setHex(0x5df2a2)});
+    W.male.position.set(-4,0,3);W.male.rotation.y=.9;birdFan(W.male,0);W.fem.position.set(3,0,3);W.fem.rotation.y=-.9;W.notes.clear();W.court=new Set();
+    W.nest.visible=false;W.nest.position.set(0,4.6,-2.2);W.eggs.forEach(e=>{e.visible=true;e.material.emissiveIntensity=0});W.nest2.visible=false;W.pair2.forEach(b=>b.visible=false);W.chickG.clear();W.tally.forEach(t=>t.visible=false);
+    W.siteSigns.forEach(s=>s.visible=true);W.hawk.visible=false;W.hawkT=-1;W.site=null;W.care=new Set();fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    W.notes.children.forEach(n=>{n.position.y+=dt*1.2;n.material.opacity=Math.max(0,n.material.opacity-dt*.35)});
+    if(W.male.userData.fanT>0){W.male.userData.fanT-=dt;birdFan(W.male,Math.min(1,W.male.userData.fanK+dt*2))}
+    [W.male,W.fem].forEach((b,i)=>{b.userData.w1.rotation.z=Math.sin(t*3+i)*.08;b.userData['w-1'].rotation.z=-Math.sin(t*3+i)*.08});
+    if(W.hawkT>=0){W.hawkT+=dt;const a=W.hawkT*1.6;W.hawk.position.set(-10+Math.cos(a)*4,7-Math.min(3,W.hawkT),4+Math.sin(a)*4);W.hawk.rotation.y=-a}},
+  finish(W,b,m){facIO();const n=fac.io.chicks||0,o=W.other||0;const sum=`<p>Over five seasons your Glimmerbird pair raised <b>${n}</b> chicks; the open-ground pair raised <b>${o}</b>.</p>`;
+    if(m==='play'){gPlayed('life');return `<div class="fb good">You ordered four life cycles and raised a family of Glimmerbirds! +40 XP</div>${sum}`}
+    gWatched('life');return sum+'<p>Switch to <b>Play</b> to order the life cycles and make the choices yourself.</p>'}
+};
+{const S=FAC.life.steps,by=id=>S.find(s=>s.id===id);
+ const camTo=(p,l)=>{fac.goP=new V3(...p);fac.goL=new V3(...l)};
+ const showStage=(W,a,j)=>{const w=W.wheels[a],s=w.stg[j];s.m.visible=true;s.n.visible=true;w.q.visible=false;const p=s.m.position.clone();s.m.position.y+=1.2;gTween(W,s.m,s.m.position,p,.4)};
+ const wheelDone=(W,a)=>{W.done.add(a);W.wheels[a].ring.material.color.setHex(0xffd23f)};
+ by('cycles').ui=(W,b,go)=>{let a=0,j=0;
+   const ask=()=>{const A=LCA[a];camTo([LCX[a]-3,6.5,4],[LCX[a]-3,6,-12]);
+     const order=A.st.map((s,i)=>i),sh=order.slice().sort(()=>Math.random()-.5);if(sh.every((v,i)=>v===i))sh.reverse();
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>${A.n}</b> (${a+1} of 4): tap stage ${j+1}.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${sh.map(i=>`<button class="sec" data-s="${i}" ${i<j?'disabled':''} style="padding:8px">${A.st[i][1]}</button>`).join('')}</div><div id="lFb" class="small" style="margin-top:6px"></div></div>`);
+     $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.s;
+       if(i===j){SFX.collect();showStage(W,a,j);bt.disabled=true;j++;
+         if(j>=A.st.length){wheelDone(W,a);SFX.good();$('#lFb').innerHTML=`<b style="color:#c9ffe3">${A.n} cycle complete!</b> ${A.done}`;a++;j=0;fWait(2600,()=>{if(a<LCA.length)ask();else{camTo([-3,9,18],[-2,5.5,-12]);go()}})}
+         else $('#lFb').innerHTML=`Stage ${j}: ${A.st[j-1][1]}. Now tap stage ${j+1}.`}
+       else{SFX.try();$('#lFb').innerHTML=`<b style="color:#ffe9a6">Not yet.</b> ${j===0?'Which stage starts a new life?':'Which stage comes right after '+A.st[j-1][1].toLowerCase()+'?'}`}})};ask()};
+ by('cycles').run=(W,b,done)=>{let d=0;LCA.forEach((A,a)=>A.st.forEach((s,j)=>{fWait(d*350,()=>{showStage(W,a,j);if(j===A.st.length-1)wheelDone(W,a);SFX.collect()});d++}));fWait(d*350+1500,done)};
+ by('meta').ui=(W,b,go)=>{const sel=new Set();
+   const draw=()=>{actUI(`<div style="width:100%"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${LCA.map((A,i)=>`<button class="sec" data-m="${i}" style="padding:8px;${sel.has(i)?'background:#ffd23f;color:#3b2600':''}">${A.n.replace(' (a mammal)','')}</button>`).join('')}</div><button class="pri" id="mChk" style="width:100%;margin-top:8px">Check</button><div id="mFb" class="small" style="margin-top:6px">Tap every animal that goes through metamorphosis.</div></div>`);
+     $$('#fAct [data-m]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.m;sel.has(i)?sel.delete(i):sel.add(i);tone(500+i*60,.08,'triangle',.08);draw()});
+     $('#mChk').onclick=()=>{const right=LCA.every((A,i)=>!!A.meta===sel.has(i));
+       if(right){SFX.good();W.wheels.forEach((w,i)=>w.ring.material.color.setHex(LCA[i].meta?0xff9fe0:0xffd23f));$('#mFb').innerHTML='<b style="color:#c9ffe3">Correct!</b> Butterflies and frogs change body form completely (pink wheels). Chicks and fox kits already look like small versions of their parents.';$('#mChk').disabled=true;fWait(3200,go)}
+       else{SFX.try();const miss=LCA.filter((A,i)=>A.meta&&!sel.has(i)).map(A=>A.n),extra=LCA.filter((A,i)=>!A.meta&&sel.has(i)).map(A=>A.n.replace(' (a mammal)',''));
+         $('#mFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${miss.length?`Look again at the ${miss[0].toLowerCase()}: does the young one look like the adult?`:`A young ${extra[0].toLowerCase()} already looks like a small adult.`}`}}};draw()};
+ by('meta').run=(W,b,done)=>{W.wheels.forEach((w,i)=>fWait(i*500,()=>{w.ring.material.color.setHex(LCA[i].meta?0xff9fe0:0xffd23f);SFX.collect()}));fWait(2600,done)};
+ const COURT=[{k:'fan',n:'Fan out bright tail feathers',ok:1,fb:'The female notices the bright, fanned tail.'},{k:'song',n:'Sing a song',ok:1,fb:'The female listens to the song.'},
+   {k:'hide',n:'Hide quietly in the leaves',ok:0,fb:'Hiding keeps him safe, but the female can’t see or hear him.'},{k:'food',n:'Eat all the berries himself',ok:0,fb:'That doesn’t help attract a mate. Try a display or a sound.'}];
+ const doCourt=(W,k)=>{if(k==='fan'){W.male.userData.fanT=1.5;SFX.atp()}else{[0,1,2].forEach(i=>fWait(i*350,()=>{const n=plate('♪','#ffd23f',.8);n.material.opacity=1;n.position.copy(W.male.position).add(new V3(rnd(-.5,.5),2.6,0));W.notes.add(n);tone(700+i*140,.2,'sine',.1)}))}
+   const f=W.fem.position.clone(),t=f.clone().add(new V3(-1.2,0,0));gTween(W,W.fem,f,t,.8)};
+ by('court').ui=(W,b,go)=>{const draw=()=>{actUI(`<div style="width:100%"><div style="display:grid;gap:6px">${COURT.map(c=>`<button class="sec" data-c="${c.k}" ${W.court.has(c.k)?'disabled':''} style="text-align:left;padding:8px 10px">${W.court.has(c.k)?'✓ ':''}${c.n}</button>`).join('')}</div><div id="cFb" class="small" style="margin-top:6px">Find the two behaviors that help (${W.court.size}/2).</div></div>`);
+     $$('#fAct [data-c]').forEach(bt=>bt.onclick=()=>{const c=COURT.find(x=>x.k===bt.dataset.c);
+       if(c.ok){W.court.add(c.k);doCourt(W,c.k);draw();$('#cFb').innerHTML=`<b style="color:#c9ffe3">${c.fb}</b> (${W.court.size}/2)`;if(W.court.size>=2){$('#cFb').insertAdjacentHTML('beforeend','<br>The pair is ready to build a nest. Displays and songs are behaviors that help animals attract a mate.');fWait(3000,go)}}
+       else{SFX.try();$('#cFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${c.fb}`}})};draw()};
+ by('court').run=(W,b,done)=>{fWait(300,()=>{doCourt(W,'fan');toast('Display: fanned tail feathers')});fWait(2200,()=>{doCourt(W,'song');toast('Sound: a song')});fWait(4200,done)};
+ const SITES=[{k:'open',n:'Open ground',fb:'Eggs on open ground are easy for hawks and other predators to find.'},{k:'bush',n:'Inside the thorny bush',ok:1,fb:'Hidden by leaves and protected by thorns. A safe choice!'},{k:'rock',n:'On the river rock',fb:'When the river rises after rain, the nest could be washed away.'}];
+ const CARE=[{k:'warm',n:'Take turns sitting on the eggs to keep them warm',ok:1},{k:'feed',n:'Bring food to the chicks',ok:1},{k:'leave',n:'Leave the eggs alone all day',fb:'Eggs left alone get cold, and predators can take them.'},{k:'loud',n:'Make loud calls right next to the nest all night',fb:'Loud calls at the nest could lead predators straight to it.'}];
+ const placeNest=W=>{W.site='bush';W.nest.visible=true;W.siteSigns[1].visible=true;gTween(W,W.male,W.male.position,new V3(-1.3,3.9,-1.4),1);gTween(W,W.fem,W.fem.position,new V3(1.2,3.9,-1.6),1);W.male.rotation.y=.4;W.fem.rotation.y=-.4;birdFan(W.male,0);W.male.userData.fanT=0};
+ const doCare=(W,k)=>{if(k==='warm')W.eggs.forEach(e=>e.material.emissiveIntensity=.5);else{const bug=S3(W.grp,M3(0x6a3a1a),.15,.12,.25,6,6,2);gTween(W,bug,bug.position,W.nest.position.clone().add(new V3(0,.6,0)),1.2,()=>W.grp.remove(bug))}};
+ by('nest').ui=(W,b,go)=>{let phase=W.site?1:0;
+   const draw=()=>{if(phase===0){actUI(`<div style="width:100%"><p style="margin:0 0 6px">Where should the Glimmerbirds build their nest? Tap a site here or in the meadow.</p><div style="display:grid;gap:6px">${SITES.map(s=>`<button class="sec" data-n="${s.k}" style="text-align:left;padding:8px 10px">${s.n}</button>`).join('')}</div><div id="nFb" class="small" style="margin-top:6px"></div></div>`);
+       $$('#fAct [data-n]').forEach(bt=>bt.onclick=()=>W.onPick(bt.dataset.n))}
+     else{actUI(`<div style="width:100%"><p style="margin:0 0 6px">How will the parents care for the eggs and chicks? Choose the two helpful behaviors (${W.care.size}/2).</p><div style="display:grid;gap:6px">${CARE.map(c=>`<button class="sec" data-k="${c.k}" ${W.care.has(c.k)?'disabled':''} style="text-align:left;padding:8px 10px">${W.care.has(c.k)?'✓ ':''}${c.n}</button>`).join('')}</div><div id="nFb" class="small" style="margin-top:6px"></div></div>`);
+       $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>{const c=CARE.find(x=>x.k===bt.dataset.k);
+         if(c.ok){W.care.add(c.k);SFX.good();doCare(W,c.k);draw();if(W.care.size>=2){$('#nFb').innerHTML='<b style="color:#c9ffe3">Great parenting plan!</b> Warm eggs develop and hatch, and fed chicks grow strong.';fWait(2600,go)}}
+         else{SFX.try();$('#nFb').innerHTML=`<b style="color:#ffe9a6">Not helpful.</b> ${c.fb}`}})}};
+   W.onPick=k=>{if(phase!==0)return;const s=SITES.find(x=>x.k===k);if(!s)return;if(s.ok){SFX.good();placeNest(W);phase=1;fWait(1300,draw)}else{SFX.try();const fb=$('#nFb');if(fb)fb.innerHTML=`<b style="color:#ffe9a6">Risky!</b> ${s.fb}`}};
+   draw()};
+ by('nest').pick=(W,o)=>{while(o&&!W.pick.includes(o))o=o.parent;if(o&&W.onPick)W.onPick(Object.keys(W.sites).find(k=>W.sites[k]===o))};
+ by('nest').run=(W,b,done)=>{fWait(400,()=>{placeNest(W);toast('Nest site: inside the thorny bush')});fWait(2000,()=>{doCare(W,'warm');toast('Keep the eggs warm')});fWait(3400,()=>{doCare(W,'feed');toast('Bring food to the chicks')});fWait(5000,done)};
+ by('season').run=(W,b,done)=>{if(!W.site)placeNest(W);W.nest2.visible=true;W.pair2.forEach(b=>b.visible=true);W.tally.forEach(t=>t.visible=true);W.hawkT=0;W.hawk.visible=true;let mine=0,other=0;
+   for(let s=0;s<5;s++)fWait(s*1400,()=>{let a=0,o=0;for(let e=0;e<4;e++){if(Math.random()<.8)a++;if(Math.random()<.3)o++}
+     for(let i=0;i<a;i++){const c=lcStage('chick');c.scale.setScalar(.55);c.position.set(-4.5+((mine+i)%10)*1,0,2.2+Math.floor((mine+i)/10)*1.1);W.chickG.add(c)}
+     for(let i=0;i<o;i++){const c=lcStage('chick');c.scale.setScalar(.55);c.position.set(-13+((other+i)%6)*1,0,7.2+Math.floor((other+i)/6)*1.1);W.chickG.add(c)}
+     mine+=a;other+=o;W.tally[0].userData.set('Yours: '+mine);W.tally[1].userData.set('Open ground: '+other);fac.io.chicks=mine;facIO();tone(500+s*90,.15,'triangle',.1)});
+   fWait(5*1400+600,()=>{W.hawk.visible=false;W.hawkT=-1;W.other=other;$('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">Your pair raised ${mine} of 20 possible chicks. The open-ground pair raised ${other}. Hiding the nest and caring for the young made success more likely, but not certain.</div>`);SFX.win();fWait(3600,done)})};
+}
+
+/* ---------- Level 8: Plant Reproduction Garden ---------- */
+const FA=new V3(-6,0,-6),FB=new V3(5,0,-3),FC=new V3(12,0,-8);
+FAC.garden={
+  g:true,noEnergy:true,kick:'Plant Reproduction Garden',title:'The Pollination Mission',
+  analogy:'<b>Analogy:</b> a bee is <i>like</i> a delivery driver who gets paid in nectar and drops off pollen packages at every stop.',
+  eq:'Pollination → fertilization → seeds and fruit → dispersal → new plant',
+  overview:{p:[0,11,22],l:[0,4,-3]},
+  summary:'Flowers have parts for reproduction. Bright petals, scent and nectar attract animals that carry pollen from flower to flower (pollination). When a sperm cell from pollen joins an egg cell in an ovule (fertilization), the ovule becomes a seed and the ovary becomes a fruit. Fruits and seeds have structures that help them spread.',
+  quiz:['g_pl_pollen','g_pl_fert','g_pl_disp'],
+  outputs:[{k:'seeds',label:'Seeds',icon:'seedI'}],
+  inputs(){return[{k:'fl',label:'Flowers',icon:'flowI',n:3}]},
+  welcome(){return `<h3>Welcome to the garden</h3><p>Plants can’t walk around to find a partner. So how do they make seeds? You’ll explore a giant Glowbloom flower, fly a bee, watch seeds form and send them off to new places.</p><p class="small">Glowblooms are made up, but their parts work like real flowers.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'parts',uiOnly:1,t:'Explore the flower’s parts',cam:{p:[-8,8.5,4],l:[-5.5,6.2,-6]},
+    d:'A flower is a plant’s reproduction center. Find each part in the giant Glowbloom.'},
+   {id:'bee',uiOnly:1,t:'Fly the bee',cam:{p:[0,10,17],l:[2,4,-5]},
+    d:'Bees visit flowers to drink sweet nectar. While they feed, sticky pollen grains cling to their fuzzy bodies.'},
+   {id:'fert',t:'Watch fertilization',btn:'Grow the pollen tubes',cam:{p:[-8,8,3],l:[-5.5,6.3,-6]},
+    d:'The pollen grains on the stigma grow tiny tubes down to the ovules inside the ovary.',
+    real:'<b>Pollination</b> moves pollen to a stigma. <b>Fertilization</b> is the next step: a sperm cell from the pollen joins an egg cell inside an ovule. Each fertilized ovule becomes a seed.'},
+   {id:'disperse',uiOnly:1,t:'Send the seeds on their way',cam:{p:[1,7,16],l:[3,2,2]},
+    d:'Seeds that land right under their parent have to compete with it for light and water. Seeds and fruits have structures that help them spread. Match each one to how it travels.'},
+   {id:'grow',t:'Plant a seed',btn:'Plant a seed',cam:{p:[-7,6,14],l:[-6,2.5,4]},
+    d:'A seed holds a tiny young plant and stored food. With water, warmth and light it sprouts, grows and one day makes its own flowers.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x16301e,0xff9fe0);
+    const lawn=new THREE.Mesh(new THREE.CircleGeometry(30,40),M3(0x1f4a2a,{envMapIntensity:.3}));lawn.rotation.x=-Math.PI/2;lawn.position.y=.03;sc.add(lawn);
+    // giant flower A
+    const A=new THREE.Group();A.position.copy(FA);sc.add(A);W.A=A;const part=(m,k)=>{m.userData.part=k;return m};
+    const stem=new THREE.Mesh(HX.cyl,M3(0x3fa34d));stem.scale.set(.25,5,.25);stem.position.y=2.5;A.add(stem);
+    W.petals=[];const pm=M3(0xd63a8f,{emissive:0x8a1050,emissiveIntensity:.3,envMapIntensity:.4});for(let i=0;i<6;i++){const a=i/6*Math.PI*2,p=new THREE.Group();p.position.y=5.1;p.rotation.y=-a;A.add(p);const m=part(S3(p,pm,1.5,.12,.75,1.55,0,0),'petal');m.rotation.z=.35;W.petals.push(p)}
+    W.stamens=[];const fil=M3(0xf4f0d8),anth=M3(0xffd23f,{emissive:0xffb000,emissiveIntensity:.35});for(let i=0;i<6;i++){const a=(i+.5)/6*Math.PI*2,s=new THREE.Group();s.position.set(0,5.2,0);s.rotation.y=-a;A.add(s);const f=part(new THREE.Mesh(HX.cyl,fil),'stamen');f.scale.set(.05,1.8,.05);f.position.set(.55,.9,0);f.rotation.z=-.35;s.add(f);part(S3(s,anth,.18,.28,.18,.88,1.85,0),'stamen');W.stamens.push(s)}
+    W.ovary=part(S3(A,mat(0x7fe07f,{transparent:true,opacity:.45,roughness:.2,depthWrite:false}),.75,.85,.75,0,5.75,0),'ovary');
+    W.ovules=[0,1,2,3].map(i=>S3(A,M3(0xfff6e0,{emissive:0xffffff,emissiveIntensity:.2}),.14,.18,.14,Math.cos(i*1.57)*.32,5.7,Math.sin(i*1.57)*.32));
+    W.style=part(new THREE.Mesh(HX.cyl,M3(0x9fe07f)),'pistil');W.style.scale.set(.12,2.1,.12);W.style.position.y=7.5;A.add(W.style);
+    W.stigma=part(S3(A,M3(0xd8f05a,{emissive:0xa0c020,emissiveIntensity:.3}),.35,.18,.35,0,8.6,0),'pistil');
+    W.stigPol=new THREE.Group();[[.15,.12,.1],[-.15,.12,-.05],[0,.15,-.18],[.05,.14,.2]].forEach(p=>S3(W.stigPol,M3(0xffe14a,{emissive:0xffd23f,emissiveIntensity:.6}),.08,.08,.08,...p));W.stigPol.position.y=8.6;A.add(W.stigPol);
+    W.tubes=[];W.sperm=[];
+    W.labels={petal:gSign(sc,'Petal','#ff9fe0',FA.clone().add(new V3(2.6,5.2,1.6)),.85),stamen:gSign(sc,'Stamen (anther makes pollen)','#ffd23f',FA.clone().add(new V3(-3.2,7.6,1)),.85),pistil:gSign(sc,'Pistil (stigma on top)','#d8f05a',FA.clone().add(new V3(.4,9.7,.85)),.42),ovary:gSign(sc,'Ovary with ovules','#7fe07f',FA.clone().add(new V3(2.6,6.3,1.4)),.85)};
+    W.pick=[...W.petals.map(p=>p.children[0]),...W.stamens.flatMap(s=>s.children),W.ovary,W.style,W.stigma];
+    W.fruitSign=gSign(sc,'Fruit with seeds inside','#ff5d73',FA.clone().add(new V3(2.4,7.2,1)),.85);
+    // flowers B (same kind) and C (other kind)
+    W.B=makeFlower(0xd63a8f,.6);W.B.scale.setScalar(1.5);W.B.position.copy(FB);sc.add(W.B);gSign(sc,'Glowbloom (same kind)','#ff9fe0',FB.clone().add(new V3(0,5.4,0)),.85);
+    W.C=makeFlower(0xffd23f,.6);W.C.scale.setScalar(1.5);W.C.position.copy(FC);sc.add(W.C);gSign(sc,'Goldcup (a different kind)','#ffd23f',FC.clone().add(new V3(0,5.4,0)),.85);
+    const hive=new THREE.Mesh(new THREE.CylinderGeometry(1,1.3,2.2,10),M3(0xe0a030));hive.position.set(14,1.1,2);sc.add(hive);gSign(sc,'Beehive','#ffd23f',new V3(14,3.4,2),.85);
+    W.bee=makeBee();sc.add(W.bee);
+    // dispersal area
+    const river=new THREE.Mesh(new THREE.PlaneGeometry(44,3),mat(0x3a9ad8,{transparent:true,opacity:.85,roughness:.1}));river.rotation.x=-Math.PI/2;river.position.set(2,.06,12);sc.add(river);
+    const table=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,1,16),M3(0x8a6a4a));table.position.set(2,.5,5);sc.add(table);gSign(sc,'Seed table','#ffffff',new V3(2,3.4,5),.85);
+    W.seedM={fluff:(()=>{const g=new THREE.Group();S3(g,M3(0x8a6a3a),.08,.15,.08);for(let i=0;i<10;i++){const a=i/10*Math.PI*2,h=new THREE.Mesh(HX.cyl,M3(0xffffff));h.scale.set(.015,.5,.015);h.position.set(Math.cos(a)*.2,.35,Math.sin(a)*.2);h.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6);g.add(h)}S3(g,mat(0xffffff,{transparent:true,opacity:.35}),.55,.2,.55,0,.6,0);return g})(),
+      burr:(()=>{const g=new THREE.Group();S3(g,M3(0x7a5a2a),.32,.32,.32);for(let i=0;i<14;i++){const t=new THREE.Mesh(new THREE.ConeGeometry(.05,.3,4),M3(0x9a7a3a));const v=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();t.position.copy(v.clone().multiplyScalar(.36));t.lookAt(v.clone().multiplyScalar(2));t.rotateX(Math.PI/2);g.add(t)}return g})(),
+      berry:(()=>{const g=new THREE.Group();S3(g,M3(0xd8204a,{emissive:0x801020,emissiveIntensity:.3}),.35,.35,.35);S3(g,M3(0x2f7a2a),.12,.06,.12,0,.36,0);return g})(),
+      coco:(()=>{const g=new THREE.Group();S3(g,M3(0x7a4a22),.6,.55,.6);return g})()};
+    Object.values(W.seedM).forEach(m=>{m.visible=false;sc.add(m)});
+    W.fox=makeFox({fur:FURC.F});W.fox.scale.setScalar(.6);W.fox.rotation.y=Math.PI/2;sc.add(W.fox);
+    W.bird=makeBird(0x38e1ff,0x2a6fd6);W.bird.scale.setScalar(.7);sc.add(W.bird);
+    // soil bed
+    const bed=new THREE.Mesh(new THREE.BoxGeometry(5,.5,3),M3(0x5a3a22));bed.position.set(-6,.25,4);sc.add(bed);gSign(sc,'Soil bed','#a8e05f',new V3(-6,2.2,5.8),.85);
+    W.sprout=makeFlower(0xd63a8f,.5);W.sprout.position.set(-6,.5,4);sc.add(W.sprout);W.sp={v:.01};
+    W.seed=S3(sc,M3(0xa0703a),.18,.24,.18,0,0,0);
+    W.ring=gRing(sc);W.ringAt={fert:[FA.x,.3,FA.z,3.6],grow:[-6,.6,4,3.4]};W.click={grow:bed};
+    return W},
+  reset(W){W.tw.length=0;W.found=new Set();Object.values(W.labels).forEach(l=>l.visible=false);W.fruitSign.visible=false;
+    W.petals.forEach(p=>{p.visible=true;p.position.y=5.1;p.rotation.x=0});W.stamens.forEach(s=>s.visible=true);W.style.visible=true;W.stigma.visible=true;W.stigPol.visible=false;
+    W.ovary.scale.set(.75,.85,.75);W.ovary.material.color.setHex(0x7fe07f);W.ovary.material.opacity=.45;W.ovules.forEach(o=>{o.material.color.setHex(0xfff6e0);o.scale.set(.14,.18,.14)});
+    W.tubes.forEach(t=>W.A.remove(t));W.tubes=[];W.sperm.forEach(s=>W.A.remove(s));W.sperm=[];
+    W.pick.forEach(m=>{if(m.material.emissive&&m.userData.e0==null)m.userData.e0=m.material.emissiveIntensity});
+    W.bee.position.set(14,3.2,2);W.bee.userData.pol.visible=false;W.beeFly=true;
+    Object.values(W.seedM).forEach(m=>{m.visible=false;m.parent!==W.grp&&W.grp.add(m)});W.fox.position.set(-18,0,8);W.fox.visible=false;W.bird.position.set(-12,10,0);W.bird.visible=false;
+    W.sp.v=.01;W.sprout.scale.setScalar(.01);W.seed.visible=false;W.ds=new Set();fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    W.bee.userData.wings.forEach((w,i)=>w.rotation.z=(i?-1:1)*Math.sin(t*40)*.5);if(W.beeFly)W.bee.position.y+=Math.sin(t*4)*.004;
+    W.sprout.scale.setScalar(W.sp.v);if(W.glow){W.glow.forEach(m=>m.material.emissiveIntensity=(m.userData.e0||.2)+.4+Math.sin(t*6)*.3)}
+    W.bird.userData.w1.rotation.z=Math.sin(t*14)*.6;W.bird.userData['w-1'].rotation.z=-Math.sin(t*14)*.6},
+  finish(W,b,m){fac.io.seeds=fac.io.seeds||4;facIO();
+    if(m==='play'){gPlayed('garden');return '<div class="fb good">You took a flower from pollination to a brand-new plant! +40 XP</div>'}
+    gWatched('garden');return '<p>Switch to <b>Play</b> to find the parts, fly the bee and spread the seeds yourself.</p>'}
+};
+{const S=FAC.garden.steps,by=id=>S.find(s=>s.id===id);
+ const PARTS=[{k:'stamen',q:'Tap the part that makes pollen.',fb:'The <b>stamen</b>. Its tip, the anther, makes pollen. Pollen carries the plant’s sperm cells.'},
+  {k:'pistil',q:'Tap the sticky part that catches pollen.',fb:'The <b>pistil</b>. Its sticky top, the stigma, catches pollen.'},
+  {k:'ovary',q:'Tap the part where seeds will form.',fb:'The <b>ovary</b>, at the base of the pistil. The ovules inside hold egg cells.'},
+  {k:'petal',q:'Tap the brightly colored part that attracts pollinators.',fb:'The <b>petals</b>. Bright colors, scent and nectar attract bees, birds and butterflies.'}];
+ const NAMES={petal:'Petal',stamen:'Stamen',pistil:'Pistil',ovary:'Ovary'};
+ const partMeshes=(W,k)=>W.pick.filter(m=>m.userData.part===k);
+ const reveal=(W,k)=>{W.labels[k].visible=true;W.found.add(k);if(W.glow)W.glow.forEach(m=>m.material.emissiveIntensity=m.userData.e0||.2);W.glow=partMeshes(W,k).filter(m=>m.material.emissive);fWait(1800,()=>{if(W.glow){W.glow.forEach(m=>m.material.emissiveIntensity=m.userData.e0||.2);W.glow=null}})};
+ by('parts').ui=(W,b,go)=>{let i=0;
+   const ask=()=>{const P=PARTS[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px" data-want="${P.k}"><b>${P.q}</b> Tap it on the flower or here.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Object.keys(NAMES).map(k=>`<button class="sec" data-p="${k}" style="padding:8px">${NAMES[k]}</button>`).join('')}</div><div id="pFb" class="small" style="margin-top:6px"></div></div>`);
+     $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>W.onPick(bt.dataset.p))};
+   W.onPick=k=>{const P=PARTS[i];if(!P)return;if(k===P.k){SFX.good();reveal(W,k);$('#pFb').innerHTML=`<b style="color:#c9ffe3">Yes!</b> ${P.fb}`;i++;$$('#fAct [data-p]').forEach(b=>b.disabled=true);fWait(2600,()=>{if(i<PARTS.length)ask();else go()})}
+     else{SFX.try();$('#pFb').innerHTML=`<b style="color:#ffe9a6">That’s the ${NAMES[k].toLowerCase()}.</b> ${PARTS.find(p=>p.k===k).fb.replace(/^The <b>[a-z]+<\/b>\.\s*/,'')}`}};ask()};
+ by('parts').pick=(W,o)=>{while(o&&!o.userData.part)o=o.parent;if(o&&W.onPick)W.onPick(o.userData.part)};
+ by('parts').run=(W,b,done)=>{PARTS.forEach((P,i)=>fWait(i*1300,()=>{reveal(W,P.k);SFX.collect();toast(NAMES[P.k])}));fWait(PARTS.length*1300+1200,done)};
+ const top=(F,y)=>F.clone().add(new V3(0,y,0));
+ const flyBee=(W,to,done)=>{W.beeFly=false;gTween(W,W.bee,W.bee.position,to,1.6,()=>{W.beeFly=true;done&&done()});W.bee.lookAt(to.x,W.bee.position.y,to.z)};
+ const toB=W=>flyBee(W,top(FB,4.4),()=>{W.bee.userData.pol.visible=true;SFX.collect()});
+ const toA=(W,done)=>flyBee(W,top(FA,9.2),()=>{W.bee.userData.pol.visible=false;W.stigPol.visible=true;SFX.good();done&&done()});
+ by('bee').ui=(W,b,go)=>{let ph=0;
+   const draw=()=>{if(ph===0)actUI(`<div style="width:100%"><button class="pri" id="bB" style="width:100%">Fly to the Glowbloom to drink nectar</button><div id="bFb" class="small" style="margin-top:6px">The bee is hungry. The bright petals and sweet smell lead it to a flower.</div></div>`);
+     else actUI(`<div style="width:100%"><p style="margin:0 0 6px">Pollen is stuck to the bee. Where should it fly next so the pollen can make seeds?</p><div style="display:grid;gap:6px"><button class="sec" data-f="A" style="text-align:left;padding:8px 10px">The giant Glowbloom (same kind of flower)</button><button class="sec" data-f="C" style="text-align:left;padding:8px 10px">The Goldcup (a different kind of flower)</button><button class="sec" data-f="H" style="text-align:left;padding:8px 10px">Back to the hive</button></div><div id="bFb" class="small" style="margin-top:6px"></div></div>`);
+     if(ph===0)$('#bB').onclick=()=>{$('#bB').disabled=true;toB(W);fWait(1900,()=>{$('#bFb').innerHTML='<b style="color:#c9ffe3">Slurp!</b> While it drank, pollen from the stamens stuck to its fuzzy body.';fWait(1800,()=>{ph=1;draw()})})};
+     else $$('#fAct [data-f]').forEach(bt=>bt.onclick=()=>{const f=bt.dataset.f;
+       if(f==='A'){$$('#fAct [data-f]').forEach(x=>x.disabled=true);toA(W,()=>{$('#bFb').innerHTML='<b style="color:#c9ffe3">Pollination!</b> Pollen from one Glowbloom landed on the sticky stigma of another Glowbloom.';fWait(2800,go)})}
+       else if(f==='C'){SFX.try();flyBee(W,top(FC,4.4),()=>{$('#bFb').innerHTML='<b style="color:#ffe9a6">The bee got a drink,</b> but Glowbloom pollen can’t make seeds in a different kind of flower. Try again!';flyBee(W,top(FB,4.4))})}
+       else{SFX.try();$('#bFb').innerHTML='<b style="color:#ffe9a6">Not yet.</b> The pollen needs to reach another flower of the same kind.'}})};draw()};
+ by('bee').run=(W,b,done)=>{toB(W);fWait(2200,()=>toA(W));fWait(4400,()=>{toast('Pollination: pollen moved to a stigma');fWait(1200,done)})};
+ by('fert').run=(W,b,done)=>{W.stigPol.visible=true;SFX.scan();
+   W.ovules.forEach((o,i)=>{const tg=new THREE.CylinderGeometry(.04,.04,1,6);tg.translate(0,-.5,0);const t=new THREE.Mesh(tg,M3(0xffe14a,{emissive:0xffd23f,emissiveIntensity:.5}));t.position.set(o.position.x*.3,8.55,o.position.z*.3);t.scale.y=.01;W.A.add(t);W.tubes.push(t);
+     const dy=8.55-o.position.y;t.lookAt(W.A.localToWorld(o.position.clone()));t.rotateX(-Math.PI/2);
+     fWait(i*500,()=>rampV(W,t.scale,'y',t.position.distanceTo(o.position),1500,()=>{const s=S3(W.A,M3(0xffffff,{emissive:0xffffff,emissiveIntensity:1}),.07,.07,.07,t.position.x,t.position.y,t.position.z);W.sperm.push(s);
+       gTween(W,s,s.position,o.position,.6,()=>{s.visible=false;o.material.color.setHex(0xffb14a);o.material.emissive.setHex(0xff8a00);SFX.collect();facAdd('seeds',1)})}))});
+   fWait(3600,()=>{toast('Fertilization: sperm joined egg in each ovule');SFX.good()});
+   fWait(5200,()=>{W.petals.forEach((p,i)=>fWait(i*120,()=>gTween(W,p,p.position,new V3(0,.2,0),1.2)));W.stamens.forEach(s=>s.visible=false);W.style.visible=false;W.stigma.visible=false;W.stigPol.visible=false;W.tubes.forEach(t=>t.visible=false);Object.values(W.labels).forEach(l=>l.visible=false);
+     rampV(W,W.ovary.scale,'x',1.4,1500);rampV(W,W.ovary.scale,'z',1.4,1500);rampV(W,W.ovary.scale,'y',1.5,1500,()=>{W.ovary.material.color.setHex(0xff3b5a);W.ovary.material.opacity=.55;W.ovules.forEach(o=>{o.material.color.setHex(0x8a5a2a);o.material.emissive.setHex(0);o.scale.set(.2,.26,.2)});W.fruitSign.visible=true;SFX.win()})});
+   fWait(8600,done)};
+ const SEEDS=[{k:'fluff',n:'A light seed with a fluffy parachute',a:'wind'},{k:'burr',n:'A seed covered in tiny hooks',a:'fur'},{k:'berry',n:'Seeds inside a sweet, juicy berry',a:'bird'},{k:'coco',n:'A big seed in a hollow, air-filled shell',a:'water'}];
+ const HOW={wind:'Blown by the wind',fur:'Hooks onto an animal’s fur',bird:'Eaten by a bird and dropped somewhere new',water:'Floats away on water'};
+ const TBL=new V3(2,1.4,5);
+ const sendSeed=(W,s,done)=>{const m=W.seedM[s.k];m.visible=true;m.position.copy(TBL);
+   if(s.a==='wind'){gTween(W,m,TBL,new V3(14,9,-6),2.4,()=>{m.visible=false;done()})}
+   else if(s.a==='fur'){W.fox.visible=true;W.fox.position.set(-14,0,5);gTween(W,W.fox,W.fox.position,new V3(1,0,5),1.4,()=>{W.fox.add(m);m.position.set(0,2.6,0);m.scale.setScalar(1/.6);gTween(W,W.fox,W.fox.position,new V3(18,0,5),1.6,()=>{W.fox.visible=false;W.fox.remove(m);W.grp.add(m);m.scale.setScalar(1);m.visible=false;done()})})}
+   else if(s.a==='bird'){W.bird.visible=true;W.bird.position.set(-12,10,0);W.bird.lookAt(TBL.x,10,TBL.z);gTween(W,W.bird,W.bird.position,TBL.clone().add(new V3(0,.2,0)),1.3,()=>{m.visible=false;SFX.collect();W.bird.lookAt(16,W.bird.position.y,-6);gTween(W,W.bird,W.bird.position,new V3(16,10,-6),1.4,()=>{W.bird.visible=false;done()})})}
+   else{gTween(W,m,TBL,new V3(2,.4,12),.9,()=>gTween(W,m,m.position,new V3(22,.4,12),2.2,()=>{m.visible=false;done()}))}};
+ by('disperse').ui=(W,b,go)=>{let i=0;
+   const ask=()=>{const s=SEEDS[i];W.seedM[s.k].visible=true;W.seedM[s.k].position.copy(TBL);
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px" data-ans="${s.a}">Seed ${i+1} of 4: <b>${s.n}</b>. How does it travel?</p><div style="display:grid;gap:5px">${Object.keys(HOW).map(k=>`<button class="sec" data-w="${k}" style="text-align:left;padding:7px 10px">${HOW[k]}</button>`).join('')}</div><div id="dFb" class="small" style="margin-top:6px"></div></div>`);
+     $$('#fAct [data-w]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.w===s.a){SFX.good();$$('#fAct [data-w]').forEach(x=>x.disabled=true);$('#dFb').innerHTML='<b style="color:#c9ffe3">Right!</b> Watch it go.';sendSeed(W,s,()=>{i++;if(i<SEEDS.length)fWait(400,ask);else{actUI('<span class="small">All four seeds found new places to grow, away from their parent plants.</span>');fWait(1800,go)}})}
+       else{SFX.try();bt.disabled=true;$('#dFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> Look at the seed’s structure: ${s.k==='fluff'?'it is light and fluffy.':s.k==='burr'?'what could tiny hooks grab onto?':s.k==='berry'?'what animal likes to eat berries?':'what happens to something hollow and full of air in water?'}`}})};ask()};
+ by('disperse').run=(W,b,done)=>{let d=0;SEEDS.forEach((s,i)=>{fWait(d,()=>{toast(HOW[s.a]);sendSeed(W,s,()=>{})});d+=3400});fWait(d+400,done)};
+ by('grow').run=(W,b,done)=>{W.seed.visible=true;W.seed.position.set(-6,4,4);SFX.step();gTween(W,W.seed,W.seed.position,new V3(-6,.55,4),.8,()=>{W.seed.visible=false;rampV(W,W.sp,'v',1.4,2600,()=>{SFX.win();toast('A new Glowbloom! The life cycle starts again.')})});fWait(4600,done)};
+}
+
+/* ---- intro art, levels, questions and badges for Modules 5-6 ---- */
+Object.assign(GART,{
+ glife:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0f2a1e"/><circle cx="120" cy="60" r="40" fill="none" stroke="#5df2a2" stroke-width="3" stroke-dasharray="14 8"/>${[['#f4f0d8',120,20,6],['#7fd34d',160,60,8],['#9fbf4a',120,100,8],['#ff8a3d',80,60,10]].map(([c,x,y,r],i)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" class="gw-blink" style="animation-delay:${i*.4}s"/>`).join('')}<text x="120" y="66" fill="#ffd23f" font-size="16" text-anchor="middle" font-family="Fredoka, sans-serif">life cycle</text></svg>`,
+ ggarden:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#16301e"/><g transform="translate(70 62)">${[0,60,120,180,240,300].map(a=>`<ellipse cx="0" cy="-18" rx="9" ry="16" fill="#ff7ad0" transform="rotate(${a})"/>`).join('')}<circle r="8" fill="#ffd23f"/></g><line x1="70" y1="78" x2="70" y2="118" stroke="#3fa34d" stroke-width="5"/><g class="gw-scan"><ellipse cx="160" cy="44" rx="12" ry="9" fill="#ffd23f"/><rect x="154" y="36" width="4" height="17" fill="#1b1b1b"/><rect x="162" y="36" width="4" height="17" fill="#1b1b1b"/><ellipse cx="156" cy="32" rx="8" ry="5" fill="#fff" opacity=".7"/></g><path d="M100 50 q30 -30 50 -8" stroke="#ffe14a" stroke-width="2" stroke-dasharray="4 4" fill="none"/></svg>`});
+GDEF[7]=labLevel({lab:'life',fac:'life',title:'The Life Cycle Adventure',art:'glife',
+  body:'<p>Every animal’s life follows a cycle: it begins, grows up and reproduces, and its young start the cycle again. Some animals even change their whole body along the way!</p><p>First collect 4 <b>nest twigs</b> around the campus, then head to the <b>Animal Life Cycle Park</b>.</p>',
+  collect:{type:'twig',n:4,spawn:6,t:'Collect 4 nest twigs',d:k=>`Grab the brown nest twigs (${k}/4). Many birds build nests to protect their eggs.`},
+  assess:['g_lc_pred','g_lc_expl'],badge:'g_life',teaser:'Next: how plants, which can’t move, still manage to reproduce.'});
+GTOK.twig={c:0xc08a4a,l:'N',msg:'Nest twig collected! Nests help keep eggs warm and hidden.'};
+GDEF[8]=labLevel({lab:'garden',fac:'garden',title:'The Pollination Mission',art:'ggarden',
+  body:'<p>Plants can’t walk around to find a partner, yet they make seeds all the time. Their secret helpers? Animals, wind and water.</p><p>First collect 4 <b>pollen grains</b> around the campus, then fly to the <b>Plant Reproduction Garden</b>.</p>',
+  collect:{type:'pollen',n:4,spawn:6,t:'Collect 4 pollen grains',d:k=>`Grab the glowing yellow pollen grains (${k}/4).`},
+  assess:['g_pl_pred','g_pl_expl'],badge:'g_garden',teaser:'Next: two very different ways to make offspring.'});
+GTOK.pollen={c:0xffd23f,l:'P',msg:'Pollen grain collected! Pollen carries a plant’s sperm cells.'};
+GMODS[4].badge='g_mod5';GMODS[5].badge='g_mod6';
+Object.assign(Q,{
+g_lc_meta:{g:1,q:'Which animal goes through metamorphosis, a complete change in body form?',o:['Chicken','Frog','Glimmerfox','Dog'],a:1,e:['A chick already looks like a small chicken.','Correct! A tadpole changes into a frog with legs and lungs.','Fox kits look like small adult foxes.','Puppies look like small dogs.']},
+g_lc_mate:{g:1,q:'Why does a male bird fan bright feathers or sing?',o:['To attract a mate','To keep warm','To help its eggs hatch faster','Because it is hungry'],a:0,e:['Yes! Displays and songs are behaviors that help attract a mate.','Feathers can keep a bird warm, but fanning bright ones is a display for a mate.','The display happens before there are any eggs.','Singing doesn’t find food.']},
+g_lc_behave:{g:1,q:'How does sitting on eggs help a bird reproduce successfully?',o:['It keeps the eggs warm so more chicks hatch','It makes the eggs bigger','It changes the chicks’ genes','It teaches the eggs to fly'],a:0,e:['Correct! Warm eggs develop and hatch.','Egg size is set when the egg is laid.','Behaviors don’t change genes.','Eggs can’t learn!']},
+g_lc_pred:{g:1,k:'Prediction question',q:'Pair A hides its nest in a thorny bush and guards it. Pair B lays its eggs on open ground and leaves them. Each lays 4 eggs. Predict which pair will probably raise more chicks.',o:['Pair A','Pair B','Both will raise exactly 4','Neither can raise any'],a:0,e:['Correct! Hiding and guarding make it more likely that eggs and chicks survive.','Eggs on open ground are easy for predators to find.','Some eggs may still be lost, even with good care.','Many chicks do survive, especially with care.']},
+g_lc_expl:{g:1,k:'Explanation question',q:'In the simulation, the caring Glimmerbird pair still lost a chick in some seasons. Which explanation is best?',o:['Caring behaviors raise the chance of survival but can’t guarantee it','The parents did the behaviors wrong','Behaviors have no effect on survival','The chicks chose not to survive'],a:0,e:['Yes! Behaviors change the probability, not the certainty.','They did everything right; chance still plays a part.','The caring pair raised many more chicks, so behaviors do matter.','Chicks don’t choose.']},
+g_pl_pollen:{g:1,q:'What is pollination?',o:['Moving pollen from a stamen to a stigma','A seed sprouting','A sperm cell joining an egg cell','A bee making honey'],a:0,e:['Correct!','That’s germination, which comes much later.','That’s fertilization, the step after pollination.','Bees make honey, but pollination is about moving pollen.']},
+g_pl_fert:{g:1,q:'What happens during fertilization in a flower?',o:['Pollen lands on the petals','A sperm cell from pollen joins an egg cell in an ovule','The petals turn into seeds','The bee lays eggs in the flower'],a:1,e:['Pollen has to reach the stigma, and that is pollination, not fertilization.','Correct! The fertilized ovule becomes a seed.','Petals fall off; seeds come from ovules.','Bees don’t lay eggs in flowers.']},
+g_pl_disp:{g:1,q:'A seed is covered in tiny hooks. How is it most likely spread?',o:['By the wind','By sticking to animal fur','By floating on water','By being eaten'],a:1,e:['Wind seeds are usually light and fluffy or winged.','Yes! The hooks catch on fur, and the animal carries the seed away.','Floating seeds usually have hollow, air-filled shells.','Eaten seeds are usually inside sweet fruits.']},
+g_pl_pred:{g:1,k:'Prediction question',q:'Predict: what happens to a field of flowers if all the bees disappear?',o:['The flowers make more seeds','The flowers probably make fewer seeds, because less pollen is carried between them','Nothing changes','The flowers start making honey'],a:1,e:['Without pollinators, fewer flowers are pollinated.','Correct! Many plants depend on animals to carry pollen.','Bees carry a lot of pollen; losing them matters.','Plants don’t make honey.']},
+g_pl_expl:{g:1,k:'Explanation question',q:'Why do many flowers have bright petals, a sweet smell and nectar?',o:['To attract animals that carry pollen, which helps the plant make seeds','To keep the flower warm','Because the plant decided to look pretty','To keep animals away'],a:0,e:['Yes! These structures help the plant reproduce.','Petals don’t mainly keep flowers warm.','Plants don’t decide; flowers with these structures got pollinated more and made more seeds.','They do the opposite: they invite animals in.']}
+});
+BADGES.push({id:'g_life',n:'Life Cycle Ranger',d:'World 2: complete Level 7',ic:'🦋'},{id:'g_mod5',n:'Animal Behavior Expert',d:'World 2: finish Module 5',ic:'B'},
+ {id:'g_garden',n:'Pollination Pilot',d:'World 2: complete Level 8',ic:'🐝'},{id:'g_mod6',n:'Seed Spreader',d:'World 2: finish Module 6',ic:'🌱'});
+G_BUILT=8;
+
 window.__gw={GW,FAC,LABS,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
 
 }
