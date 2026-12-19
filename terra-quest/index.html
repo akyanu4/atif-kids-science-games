@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Terra Quest: Plates, Quakes &amp; Rocks</title>
+<meta name="description" content="Terra Quest is a 3D Earth science game for grades 6-8. Rebuild Pangaea, map the seafloor, push tectonic plates to make volcanoes and earthquakes, run the rock cycle and carve a canyon through deep time (NGSS MS-ESS2-1, MS-ESS2-2, MS-ESS2-3).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1b100b;--panel:rgba(30,17,11,.88);--ink:#fff6ec;--dim:#e6cdb6;--lava:#ff6a2b;--gold:#ffc94a;--teal:#43dccb;--sea:#4aa8ff;--green:#86dd6f;--red:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0}
+button{font:700 16px Fredoka,Nunito,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px;background:rgba(255,255,255,.12)}
+button:hover{background:rgba(255,255,255,.2)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{background:var(--gold);color:#3a2300;box-shadow:0 4px 0 #b4820a}
+.go:hover{background:#ffd96e}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.screen{position:fixed;inset:0;display:none;overflow:auto;padding:24px 16px 40px;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.screen.on{display:block}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:600 22px Fredoka;color:var(--dim);background:var(--bg);text-align:center;padding:20px}
+/* menu */
+#menu{display:none;align-items:center;background:linear-gradient(90deg,rgba(20,10,6,.9) 0,rgba(20,10,6,.6) 45%,rgba(20,10,6,0) 72%)}
+#menu.on{display:flex}
+.menuBox{max-width:460px;padding:0 0 0 clamp(4px,5vw,64px)}
+.home{display:inline-block;color:var(--dim);font-weight:800;text-decoration:none;margin-bottom:14px}
+.home:hover{color:#fff}
+.logo{font-size:clamp(46px,8vw,80px);font-weight:700;color:#fff;text-shadow:0 4px 0 #8a2d0c,0 0 30px rgba(255,106,43,.55)}
+.logo span{color:var(--gold)}
+.sub{font:600 20px Fredoka;color:var(--lava);margin:8px 0 14px}
+.menuBox p{color:var(--dim);margin:0 0 20px;max-width:38ch}
+.mbtn{display:flex;width:100%;max-width:340px;margin:0 0 10px;text-align:left;border:2px solid rgba(255,255,255,.14);font-size:19px;padding:12px 18px;align-items:center;gap:12px}
+.mbtn small{display:block;font:700 13px Nunito;opacity:.8}
+.mbtn.go{border-color:#fff0b8;font-size:22px}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;max-width:340px}
+.toggles button{flex:1;font-size:14px;min-height:40px;padding:6px 10px}
+/* panels */
+.wrap{max-width:1000px;margin:0 auto;background:var(--panel);border:2px solid rgba(255,140,80,.25);border-radius:24px;padding:20px clamp(14px,3vw,28px);backdrop-filter:blur(6px)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.top h2{font-size:clamp(28px,5vw,40px);flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.lv{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;text-align:left;display:block;width:100%;font:inherit;color:inherit}
+.lv h3{font-size:21px;margin:4px 0 6px}
+.lv p{margin:4px 0;color:var(--dim);font-size:15px}
+.lv .n{font:700 14px Fredoka;color:var(--lava)}
+.lv.play{border-color:var(--gold);cursor:pointer}
+.lv.play:hover{background:rgba(255,201,74,.12)}
+.lv.lock{opacity:.55;cursor:default}
+.std{display:inline-block;font:800 12px Nunito;padding:2px 9px;border-radius:99px;background:rgba(67,220,203,.18);color:var(--teal);margin:6px 6px 0 0}
+.stars{color:var(--gold);font-size:20px;letter-spacing:2px}
+.stars i{font-style:normal;color:rgba(255,255,255,.2)}
+.stat{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.stat div{background:rgba(255,255,255,.07);border-radius:14px;padding:8px 14px;font-weight:800}
+.stat b{font:700 24px Fredoka;color:var(--gold);margin-right:6px}
+.help li{margin:6px 0}
+/* hud */
+#hud{position:fixed;top:0;left:0;right:0;display:none;align-items:center;gap:8px;padding:10px;pointer-events:none}
+#hud.on{display:flex}
+#hud>*{pointer-events:auto}
+#hud .t{flex:1;font:600 clamp(16px,2.6vw,22px) Fredoka;text-shadow:0 2px 6px #000;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .xp{background:rgba(0,0,0,.45);border-radius:99px;padding:6px 12px;font-weight:800;color:var(--gold)}
+#hud button{background:rgba(0,0,0,.5);min-width:44px;padding:8px 12px}
+/* task card */
+#task{position:fixed;left:12px;bottom:12px;width:min(440px,calc(100% - 24px));max-height:calc(100% - 80px);overflow:auto;display:none;background:var(--panel);border:2px solid rgba(255,140,80,.35);border-radius:20px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);touch-action:pan-y;-webkit-user-select:text;user-select:text}
+#task.on{display:block}
+#task .step{font:700 13px Nunito;color:var(--lava);text-transform:uppercase;letter-spacing:.06em}
+#task .txt{margin:4px 0 8px;font-size:16.5px}
+#task .txt b{color:var(--gold)}
+#task .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;position:sticky;bottom:-14px;background:linear-gradient(rgba(30,17,11,0),#24140c 30%);padding:6px 0 8px}
+#task .btns:empty{display:none}
+#task .hint{margin-top:8px;font-size:14px;color:var(--dim)}
+#task .hint summary{cursor:pointer;font-weight:800;color:var(--teal)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
+.row label{font-weight:800;font-size:14px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--lava);height:34px}
+.big{font:700 20px Fredoka;color:var(--gold)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13.5px;margin:6px 0}
+.legend>span{display:flex;align-items:center;gap:6px;line-height:1.2}
+.sw{flex:none;width:16px;height:16px;border-radius:4px;border:2px solid rgba(255,255,255,.6)}
+canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.3);border-radius:12px;display:block;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:14px;min-height:40px;padding:6px 12px;border:2px solid transparent}
+.chip.sel{border-color:var(--gold);background:rgba(255,201,74,.18)}
+.chip.ok::after{content:" ✓";color:var(--green)}
+.procs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.procs button{font-size:14px;min-height:46px;padding:6px 8px;text-align:left;line-height:1.15}
+.procs button small{display:block;font:700 11px Nunito;opacity:.75}
+.rockNow{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px;margin:6px 0}
+.rockNow i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #fff}
+.path{font-size:13px;color:var(--dim)}
+.sort{display:grid;gap:6px}
+.sort .card{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border-radius:12px;padding:6px 8px}
+.sort .card span{flex:1;font-weight:800;font-size:14.5px}
+.sort .card button{min-height:38px;padding:4px 10px;font-size:14px}
+.sort .card.right{background:rgba(134,221,111,.2)}
+.sort .card.wrong{background:rgba(255,93,93,.2)}
+/* quiz & done */
+.modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,5,2,.6);padding:16px;z-index:5;overflow:auto}
+.modal.on{display:grid}
+.box{width:min(560px,100%);background:#2a170d;border:2px solid rgba(255,140,80,.45);border-radius:22px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.6);-webkit-user-select:text;user-select:text}
+.box .k{font:700 13px Nunito;color:var(--lava);text-transform:uppercase;letter-spacing:.06em}
+.box h3{font-size:23px;margin:6px 0 14px;line-height:1.2}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;border:2px solid rgba(255,255,255,.12);font:700 16px Nunito}
+.opts button.right{background:rgba(134,221,111,.3);border-color:var(--green)}
+.opts button.wrong{background:rgba(255,93,93,.25);border-color:var(--red)}
+.why{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);display:none}
+.why.on{display:block}
+.box .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.done{text-align:center}
+.done .bigStars{font-size:54px;color:var(--gold);letter-spacing:6px}
+.done .bigStars i{font-style:normal;color:rgba(255,255,255,.18)}
+.badgeIc{display:inline-grid;place-items:center;width:74px;height:74px;border-radius:50%;font-size:36px;background:radial-gradient(circle at 35% 30%,#fff3c4,var(--gold) 55%,#c4810a);box-shadow:0 0 22px rgba(255,201,74,.6);margin:6px 0}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:rgba(20,10,5,.92);border:2px solid var(--gold);border-radius:14px;padding:10px 16px;font-weight:800;max-width:min(520px,92vw);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
+#toast.on{opacity:1}
+@media (max-width:700px){
+  #task{left:8px;right:8px;bottom:8px;width:auto;max-height:52%;padding:12px}
+  #task .txt{font-size:15.5px}
+  #menu{background:linear-gradient(0deg,rgba(20,10,6,.95) 0,rgba(20,10,6,.75) 55%,rgba(20,10,6,.2) 100%);align-items:flex-end}
+  .menuBox{padding:0}
+  .menuBox p{display:none}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D view of the game"></canvas>
+<div id="loading">Loading Terra Quest…</div>
+
+<section id="menu" class="screen" aria-label="Main menu">
+  <div class="menuBox">
+    <a class="home" href="../">← All games</a>
+    <h1 class="logo">Terra <span>Quest</span></h1>
+    <div class="sub">Plates, Quakes &amp; the Rock Cycle</div>
+    <p>Become an Earth detective. Rebuild a lost supercontinent, map the seafloor, push plates until volcanoes grow and the ground shakes, and follow a rock all the way around the rock cycle.</p>
+    <button class="mbtn go" id="bPlay">▶ <span id="playLbl">Play</span></button>
+    <button class="mbtn" id="bLevels">🗺️ <span>Levels<small id="lvSum"></small></span></button>
+    <button class="mbtn" id="bHelp">❓ <span>How to play</span></button>
+    <div class="toggles">
+      <button id="bSound" aria-pressed="true">🔊 Sound on</button>
+      <button id="bVoice" aria-pressed="false">🗣️ Read aloud off</button>
+    </div>
+  </div>
+</section>
+
+<section id="levels" class="screen" aria-label="Levels">
+  <div class="wrap">
+    <div class="top"><button class="back" data-go="menu">← Back</button><h2>Levels</h2></div>
+    <div class="stat" id="stats"></div>
+    <div class="grid" id="lvGrid"></div>
+  </div>
+</section>
+
+<section id="help" class="screen" aria-label="How to play">
+  <div class="wrap help">
+    <div class="top"><button class="back" data-go="menu">← Back</button><h2>How to play</h2></div>
+    <ul>
+      <li><b>Look around:</b> drag the 3D view with a finger or the mouse. Pinch or scroll to zoom.</li>
+      <li><b>Your mission</b> is in the card at the bottom. Read it, then do it in the 3D world: drag continents, move sliders, push plates, pick rock-cycle steps.</li>
+      <li><b>Stuck?</b> Open “Need a hint?” in the card.</li>
+      <li>Each level ends with 3 science questions. Answer right on the first try to earn ⭐⭐⭐, XP and a badge.</li>
+      <li>Finish a level to unlock the next one. Progress is saved in this browser.</li>
+      <li>🗣️ <b>Read aloud</b> reads each mission out loud. 🔊 turns sound effects on or off.</li>
+      <li>Teachers: add <code>?teacher</code> to the web address to unlock every level.</li>
+    </ul>
+    <p style="color:var(--dim)">Standards: NGSS MS-ESS2-1 (rock cycle and the energy that drives it), MS-ESS2-2 (how fast and slow processes change Earth's surface), MS-ESS2-3 (fossil, rock, continent and seafloor evidence of plate motion). Grades 6-8.</p>
+  </div>
+</section>
+
+<div id="hud">
+  <button id="hMenu" aria-label="Back to levels">☰</button>
+  <div class="t" id="hTitle"></div>
+  <div class="xp" id="hXp"></div>
+  <button id="hSay" aria-label="Read the mission aloud">🗣️</button>
+</div>
+
+<div id="task" role="region" aria-live="polite" aria-label="Mission">
+  <div class="step" id="tStep"></div>
+  <div class="txt" id="tTxt"></div>
+  <div id="tExtra"></div>
+  <div class="btns" id="tBtns"></div>
+  <details class="hint" id="tHint"><summary>Need a hint?</summary><div id="tHintTxt"></div></details>
+</div>
+
+<div class="modal" id="quiz" role="dialog" aria-modal="true" aria-labelledby="qQ">
+  <div class="box">
+    <div class="k" id="qK"></div>
+    <h3 id="qQ"></h3>
+    <div class="opts" id="qO"></div>
+    <div class="why" id="qWhy"></div>
+    <div class="btns"><button class="go" id="qNext" hidden>Next ▸</button></div>
+  </div>
+</div>
+
+<div class="modal" id="done" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <div class="box done">
+    <div class="k">Level complete</div>
+    <h3 id="dT"></h3>
+    <div class="bigStars" id="dStars"></div>
+    <div id="dBadge"></div>
+    <p id="dTxt"></p>
+    <div class="btns" style="justify-content:center"><button id="dLevels">🗺️ Levels</button><button class="go" id="dNext">Next level ▸</button></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script src="../cell-quest/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
+<script>
+'use strict';
+/* ================= CORE ================= */
+const $=s=>document.querySelector(s);
+if(!window.THREE){$('#loading').textContent='The 3D engine could not load. Check the internet connection and reload.';throw new Error('three missing')}
+THREE.ColorManagement.legacyMode=false; // treat hex colors as sRGB so they are not washed out
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const lin=v=>Math.pow(v,2.2); // sRGB 0-1 -> linear, for raw vertex colors
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const eio=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const TEACHER=/[?&]teacher\b/.test(location.search);
+const SAVE_KEY='terraquest.v1';
+function loadSave(){const d={xp:0,stars:{},best:{},badges:[],unlocked:1,sound:true,voice:false};try{return Object.assign(d,JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'))}catch(e){return d}}
+let save=loadSave();
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+
+/* ---------- renderer ---------- */
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,.1,400);
+const hemi=new THREE.HemisphereLight(0xfff1e0,0x3a2418,.85);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffffff,.95);sun.position.set(6,14,9);scene.add(sun);
+let world=new THREE.Group();scene.add(world);
+const view={target:V3(0,0,0),yaw:0,pitch:.6,dist:20,base:20,minD:6,maxD:60,yawLim:1.2,pMin:.1,pMax:1.45,shake:0};
+function setView(o){Object.assign(view,o);if(o.target)view.target=o.target.clone();view.base=o.dist||view.base;fitView()}
+function fitView(){const a=innerWidth/innerHeight;view.dist=view.base*Math.max(1,Math.pow(1.45/a,.85));view.maxD=view.dist*2.2;view.minD=view.dist*.35}
+let shiftOn=false;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);
+  // keep the 3D action clear of the mission card: shift the picture right (wide screens) or up (narrow screens)
+  const ox=shiftOn&&w>760?Math.min(230,w*.2):0,oy=shiftOn&&w<=760?h*.17:0;
+  camera.aspect=(w+2*ox)/(h+2*oy);if(ox||oy)camera.setViewOffset(w+2*ox,h+2*oy,0,2*oy,w,h);else camera.clearViewOffset();camera.updateProjectionMatrix();fitView()}
+function setShift(on){if(shiftOn!==on){shiftOn=on;resize()}}
+addEventListener('resize',resize);
+function placeCam(){const v=view,cp=Math.cos(v.pitch);
+  camera.position.set(v.target.x+v.dist*cp*Math.sin(v.yaw),v.target.y+v.dist*Math.sin(v.pitch),v.target.z+v.dist*cp*Math.cos(v.yaw));
+  if(v.shake>0){camera.position.x+=rnd(-1,1)*v.shake;camera.position.y+=rnd(-1,1)*v.shake}
+  camera.lookAt(v.target)}
+
+/* ---------- disposal ---------- */
+function disposeTree(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();const m=n.material;if(m){(Array.isArray(m)?m:[m]).forEach(x=>{if(x.map)x.map.dispose();x.dispose()})}})}
+function newWorld(bg){abortAll();scene.remove(world);disposeTree(world);world=new THREE.Group();scene.add(world);scene.background=new THREE.Color(bg||0x1b100b);scene.fog=null;level=null;ticks.length=0;view.shake=0}
+
+/* ---------- animation + async helpers ---------- */
+const ABORT={abort:true};
+const anims=[];const ticks=[];let pend=new Set();
+function mk(exec){return new Promise((res,rej)=>{const o={rej};pend.add(o);exec(v=>{if(pend.has(o)){pend.delete(o);res(v)}},o)})}
+function abortAll(){const p=[...pend];pend.clear();anims.length=0;p.forEach(o=>o.rej(ABORT))}
+function tween(dur,fn,ease=eio){return mk(done=>{let e=0;anims.push(dt=>{e+=dt;const k=Math.min(1,e/dur);fn(ease(k),k);if(k>=1){done();return false}})})}
+const sleep=s=>tween(s,()=>{});
+function waitFor(cond){return mk(done=>anims.push(()=>{if(cond()){done();return false}}))}
+function fx(dur,fn){let e=0;anims.push(dt=>{e+=dt;const k=Math.min(1,e/dur);fn(k,dt);return k<1})}
+
+/* ---------- materials, labels ---------- */
+function M(color,o={}){return new THREE.MeshStandardMaterial(Object.assign({color,roughness:.85,metalness:0},o))}
+function glow(color,i=1){return new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:i*.7,roughness:.6})}
+function label(text,o={}){
+  const fs=o.size||44,pad=14,c=document.createElement('canvas'),x=c.getContext('2d');
+  x.font=`700 ${fs}px Fredoka, Nunito, sans-serif`;const lines=String(text).split('\n');
+  const w=Math.max(...lines.map(l=>x.measureText(l).width))+pad*2,h=lines.length*fs*1.15+pad*1.4;
+  c.width=Math.ceil(w);c.height=Math.ceil(h);
+  x.font=`700 ${fs}px Fredoka, Nunito, sans-serif`;x.textAlign='center';x.textBaseline='middle';
+  x.fillStyle=o.bg||'rgba(25,12,6,.82)';roundRect(x,2,2,c.width-4,c.height-4,Math.min(24,c.height/2.4));x.fill();
+  if(o.border!==false){x.strokeStyle=o.border||'rgba(255,201,74,.9)';x.lineWidth=4;x.stroke()}
+  x.fillStyle=o.color||'#fff';lines.forEach((l,i)=>x.fillText(l,c.width/2,pad*.7+fs*1.15*(i+.5)));
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:o.depth!==false,transparent:true}));
+  const sc=(o.scale||1)*.0105;s.scale.set(c.width*sc,c.height*sc,1);s.renderOrder=o.depth===false?10:2;return s}
+function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function ring(color,r=1){const m=new THREE.Mesh(new THREE.RingGeometry(r*.92,r,48),new THREE.MeshBasicMaterial({color,transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;return m}
+function wave(pos,color=0xffffff,max=6,dur=1.6){const r=ring(color,1);r.position.copy(pos);world.add(r);fx(dur,k=>{r.scale.setScalar(.2+max*k);r.material.opacity=1-k;if(k>=1){world.remove(r);r.geometry.dispose();r.material.dispose()}})}
+function quake(strength=.35,dur=1.4){fx(dur,k=>{view.shake=strength*(1-k)});sfx.rumble(dur)}
+
+/* ---------- sound ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+addEventListener('pointerdown',()=>ac(),{once:true});
+function tone(f,d=.15,type='sine',v=.15,t0=0,f2){const a=save.sound&&ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02)}
+const sfx={
+  click(){tone(660,.07,'triangle',.08)},
+  snap(){tone(520,.08,'triangle',.14);tone(780,.12,'triangle',.12,.07)},
+  good(){[523,659,784,1047].forEach((f,i)=>tone(f,.16,'triangle',.12,i*.08))},
+  bad(){tone(220,.22,'sawtooth',.07,0,150)},
+  ping(){tone(1400,.5,'sine',.12,0,900)},
+  pop(){tone(300,.12,'sine',.12,0,700)},
+  whoosh(){const a=save.sound&&ac();if(!a)return;noise(.6,800,.08,true)},
+  rumble(d=1.2){noise(d,140,.45)}
+};
+function noise(d,freq,v,sweep){const a=ac();if(!a||!save.sound)return;const n=a.createBuffer(1,a.sampleRate*d,a.sampleRate),c=n.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;
+  const s=a.createBufferSource();s.buffer=n;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;if(sweep)f.frequency.exponentialRampToValueAtTime(freq*4,a.currentTime+d);const g=a.createGain();g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);s.connect(f).connect(g).connect(a.destination);s.start()}
+
+/* ---------- voice ---------- */
+let voicePick=null;
+function pickVoice(){const vs=(speechSynthesis&&speechSynthesis.getVoices())||[];const en=vs.filter(v=>/^en/i.test(v.lang));voicePick=en.find(v=>/natural|neural|enhanced|premium/i.test(v.name))||en.find(v=>/google/i.test(v.name))||en[0]||null}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t,force){if(!window.speechSynthesis||(!save.voice&&!force))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'').replace(/[⭐🌋🔥🧊⛰️🌧️🏖️📡🔩💪⚡🐢]/gu,''));if(voicePick)u.voice=voicePick;u.rate=1;u.pitch=1.05;speechSynthesis.speak(u)}
+
+/* ---------- UI: screens, task card, toast ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+let toastT=0;function toast(t,ms=2600){const e=$('#toast');e.innerHTML=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),ms)}
+let curText='';
+function task(step,text,hint){$('#task').classList.add('on');$('#tStep').textContent=step||'';$('#tTxt').innerHTML=text;curText=text;$('#tExtra').innerHTML='';$('#tBtns').innerHTML='';
+  const h=$('#tHint');h.open=false;h.style.display=hint?'':'none';$('#tHintTxt').innerHTML=hint||'';speak(text);$('#task').scrollTop=0}
+function setText(t){$('#tTxt').innerHTML=t;curText=t}
+function extra(html){const e=$('#tExtra');e.innerHTML=html;return e}
+function btns(list){return mk(done=>{const b=$('#tBtns');b.innerHTML='';list.forEach(o=>{const x=document.createElement('button');x.innerHTML=o.label;if(o.go!==false)x.className='go';x.onclick=()=>{sfx.click();b.innerHTML='';done(o.k)};b.append(x)})})}
+const next=(label='Next ▸')=>btns([{k:1,label}]);
+
+/* ---------- quiz ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function askQ(kicker,q,opts,ans,why){ // ans: index of right answer, or -1 for a prediction (no right answer)
+  return mk(done=>{const m=$('#quiz');m.classList.add('on');$('#qK').textContent=kicker;$('#qQ').innerHTML=q;const W=$('#qWhy');W.classList.remove('on');W.innerHTML='';const N=$('#qNext');N.hidden=true;
+    const O=$('#qO');O.innerHTML='';let first=true,wrong=0;speak(q);
+    shuffle(opts.map((t,i)=>({t,i}))).forEach(o=>{const b=document.createElement('button');b.innerHTML=o.t;O.append(b);
+      b.onclick=()=>{if(!N.hidden)return;
+        if(ans<0){[...O.children].forEach(x=>x.disabled=true);b.classList.add('right');W.innerHTML=typeof why==='function'?why(o.i):why;W.classList.add('on');N.hidden=false;sfx.click();N.onclick=()=>{m.classList.remove('on');done(o.i)};N.focus();return}
+        if(o.i===ans){b.classList.add('right');[...O.children].forEach(x=>x.disabled=true);W.innerHTML=(first?'✅ <b>Right!</b> ':'✅ <b>Yes, that one.</b> ')+why;W.classList.add('on');sfx.good();N.hidden=false;N.onclick=()=>{m.classList.remove('on');done(wrong)};N.focus();speak(why)}
+        else{b.classList.add('wrong');b.disabled=true;first=false;wrong++;sfx.bad();W.innerHTML='Not quite. Think about it and try another answer.';W.classList.add('on')}}})
+    setTimeout(()=>O.firstChild&&O.firstChild.focus(),50)})}
+async function quiz(L){task('Science check',`Great work! Now answer <b>3 questions</b> about what you just discovered.`);await sleep(.6);let wrong=0,i=0;
+  for(const q of L.quiz){i++;wrong+=await askQ(`Question ${i} of ${L.quiz.length}`,q.q,q.o,0,q.why)}return wrong}
+
+/* ---------- pointer: orbit + level drag ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();const ptrs=new Map();let dragMode=null,pinch0=0;
+function setRay(e){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,camera);return ray}
+function planeHit(y=0){const p=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(V3(0,1,0),-y),p)?p:null}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){setRay(e);if(level&&level.down&&level.down(ray,e)){dragMode='level'}else dragMode='orbit'}
+  else if(ptrs.size===2){if(dragMode==='level'&&level.up)level.up(ray);dragMode='pinch';const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p){if(level&&level.hover){setRay(e);level.hover(ray)}return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(dragMode==='level'){setRay(e);level.move&&level.move(ray)}
+  else if(dragMode==='orbit'){view.yaw=clamp(view.yaw-dx*.006,-view.yawLim+view.yaw0,view.yawLim+view.yaw0);view.pitch=clamp(view.pitch+dy*.005,view.pMin,view.pMax)}
+  else if(dragMode==='pinch'&&ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0){view.dist=clamp(view.dist*pinch0/d,view.minD,view.maxD)}pinch0=d}});
+function endPtr(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(dragMode==='level'&&level&&level.up){setRay(e);level.up(ray)}if(ptrs.size===0)dragMode=null}
+canvas.addEventListener('pointerup',endPtr);canvas.addEventListener('pointercancel',endPtr);
+canvas.addEventListener('wheel',e=>{e.preventDefault();view.dist=clamp(view.dist*(1+Math.sign(e.deltaY)*.1),view.minD,view.maxD)},{passive:false});
+view.yaw0=0;
+
+/* ---------- loop ---------- */
+let last=performance.now(),level=null,fps=60,lowQ=false,slow=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;fps=lerp(fps,1/Math.max(dt,.001),.05);
+  if(!lowQ&&fps<22){if(++slow>90){lowQ=true;renderer.setPixelRatio(1);resize()}}else slow=0;
+  for(let i=anims.length-1;i>=0;i--){const f=anims[i];if(f&&f(dt)===false&&anims[i]===f)anims.splice(i,1)}
+  ticks.forEach(f=>f(dt,now/1000));placeCam();renderer.render(scene,camera);requestAnimationFrame(loop)}
+/* ================= LEVEL 1: CONTINENT PUZZLE (MS-ESS2-3) ================= */
+const FOSSILS=[
+  {k:'meso',name:'Mesosaurus',what:'small freshwater reptile',col:'#3f8cff',e:[-1.45,-1.25,1.15,.55,-.5]},
+  {k:'cyno',name:'Cynognathus',what:'land reptile',col:'#ff4f4f',e:[-1.55,-.15,1.25,.42,-.25]},
+  {k:'lyst',name:'Lystrosaurus',what:'land reptile',col:'#ff9a2e',e:[1.5,-2.35,1.75,.62,.35]},
+  {k:'glos',name:'Glossopteris',what:'seed fern plant',col:'#2fd07a',e:[.9,-3.35,3.7,.85,.08]}
+];
+const BELT=[[-3.2,-2.6],[-2.3,-2.55],[-1.5,-2.4],[-.4,-2.6],[.6,-2.75]]; // matching mountain-rock belt (assembled coords)
+const CONTS=[
+  {k:'afr',name:'Africa',fixed:true,pts:[[-1.8,2.2],[-.4,2.6],[1.2,2.4],[1.7,1.4],[2.6,.9],[1.7,.2],[1.45,-1.2],[.8,-2.55],[.15,-2.95],[-.35,-2],[-.55,-.65],[-1.2,.15],[-2.4,.85],[-2.6,1.6]]},
+  {k:'sam',name:'South America',start:[-7.2,-.6,.55],pts:[[-1.35,.35],[-2,1.05],[-3,1.45],[-3.85,1.05],[-4.2,0],[-3.65,-1.2],[-3.1,-2.4],[-2.65,-3.65],[-2.2,-3.2],[-1.9,-2],[-1.4,-.95]]},
+  {k:'ant',name:'Antarctica',start:[1.8,-8.6,.35],pts:[[-.9,-3.55],[.4,-3.25],[1.9,-2.85],[2.6,-3.4],[2.75,-4.6],[1.7,-5.6],[0,-5.85],[-1.3,-5]]},
+  {k:'ind',name:'India',start:[6.4,2.6,-.85],pts:[[1.95,-.55],[3.15,-.7],[2.95,-1.85],[2.45,-2.7],[1.95,-1.8]]},
+  {k:'aus',name:'Australia',start:[7.6,-4.4,.6],pts:[[2.8,-3.05],[3.7,-2.6],[4.55,-3],[4.6,-3.95],[3.85,-4.45],[3,-4.25]]}
+];
+function smoothPts(pts,n=90){const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(p[0],p[1],0)),true,'centripetal');return c.getPoints(n).map(v=>new THREE.Vector2(v.x,v.y))}
+function contTexture(pts,cx,cy,bb){
+  const S=512,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
+  const w=bb.max.x-bb.min.x,h=bb.max.y-bb.min.y,P=(X,Y)=>[(X-cx-bb.min.x)/w*S,(bb.max.y-(Y-cy))/h*S];
+  const g=x.createLinearGradient(0,0,S,S);g.addColorStop(0,'#a7c36b');g.addColorStop(1,'#7fa653');x.fillStyle=g;x.fillRect(0,0,S,S);
+  for(let i=0;i<900;i++){x.fillStyle=`rgba(${Math.random()<.5?'60,90,30':'200,180,110'},.18)`;x.fillRect(Math.random()*S,Math.random()*S,5,5)}
+  FOSSILS.forEach(f=>{const [ex,ey,rx,ry,rot]=f.e,[px,py]=P(ex,ey);x.save();x.translate(px,py);x.rotate(-rot);x.scale(rx/w*S,ry/h*S);
+    x.beginPath();x.arc(0,0,1,0,7);x.restore();x.fillStyle=f.col+'99';x.fill();x.save();x.clip();x.strokeStyle=f.col;x.lineWidth=5;
+    for(let i=-S;i<S*2;i+=22){x.beginPath();x.moveTo(i,0);x.lineTo(i-S,S);x.stroke()}x.restore()});
+  x.strokeStyle='#4a3426';x.lineWidth=12;x.setLineDash([22,14]);x.beginPath();BELT.forEach((b,i)=>{const [px,py]=P(b[0],b[1]);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.repeat.set(1/w,1/h);t.offset.set(-bb.min.x/w,-bb.min.y/h);return t}
+function buildContinent(d){
+  let cx=0,cy=0;d.pts.forEach(p=>{cx+=p[0];cy+=p[1]});cx/=d.pts.length;cy/=d.pts.length;
+  const sp=smoothPts(d.pts.map(p=>[p[0]-cx,p[1]-cy]));const shape=new THREE.Shape(sp);
+  const geo=new THREE.ExtrudeGeometry(shape,{depth:.28,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:2,curveSegments:4});
+  geo.computeBoundingBox();const bb=geo.boundingBox;
+  const mesh=new THREE.Mesh(geo,[M(0xffffff,{map:contTexture(d.pts,cx,cy,bb)}),M(0x8a6a45)]);mesh.rotation.x=-Math.PI/2;
+  const g=new THREE.Group();g.add(mesh);g.userData={d,home:V3(cx,0,-cy)};
+  const lb=label(d.name,{size:38,scale:.9});lb.position.set(0,1.1,0);g.add(lb);
+  // ghost target outline
+  const gl=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(sp.map(v=>V3(v.x+cx,.03,-(v.y+cy)))),new THREE.LineDashedMaterial({color:0xffffff,dashSize:.25,gapSize:.15,transparent:true,opacity:.75}));gl.computeLineDistances();
+  return {g,ghost:gl,cx,cy}}
+
+const L1={id:1,title:'The Continent Puzzle',std:['MS-ESS2-3'],icon:'🧩',badge:'Pangaea Builder',
+  about:'Use fossils, rock belts and coastline shapes to rebuild the supercontinent Gondwana, then watch it drift apart.',
+  quiz:[
+    {q:'Fossils of <b>Mesosaurus</b>, a small reptile that lived in fresh water, are found in both South America and Africa. What is the best explanation?',o:['The two continents were joined when Mesosaurus lived','Mesosaurus swam across the salty Atlantic Ocean','Ocean currents carried the bones across','The fossils formed after the ocean opened'],why:'A small freshwater reptile could not cross a wide salty ocean. The fossils match because the land was one piece back then.'},
+    {q:'Which set of clues is evidence that continents have moved?',o:['Matching coastlines, fossils and rock belts on continents far apart','All continents have rivers and mountains','The oceans are salty','Every continent has the same weather today'],why:'Coastlines that fit, the same fossils and the same mountain rocks on different continents all point to one joined landmass that split apart.'},
+    {q:'Today continents move about as fast as your fingernails grow. About how fast is that?',o:['A few centimeters per year','A few meters per day','A few kilometers per year','They do not move any more'],why:'Plates creep only a few centimeters a year, but over millions of years that adds up to thousands of kilometers.'}],
+  async run(){
+    newWorld(0x0a2a47);scene.fog=new THREE.Fog(0x0a2a47,30,70);
+    setView({target:V3(.5,0,2.2),yaw:0,pitch:1.05,dist:24,yawLim:.7,pMin:.55,pMax:1.45});view.yaw0=0;
+    const sea=new THREE.Mesh(new THREE.PlaneGeometry(80,60,1,1),M(0x0e4f92,{roughness:.9}));sea.rotation.x=-Math.PI/2;sea.position.y=-.05;world.add(sea);
+    const gh=new THREE.GridHelper(80,40,0x5fa8e8,0x3f86c8);gh.material.transparent=true;gh.material.opacity=.25;world.add(gh);
+    const pieces=CONTS.map(d=>{const c=buildContinent(d);world.add(c.g);
+      if(d.fixed){c.g.position.copy(c.g.userData.home);c.placed=true}
+      else{c.g.position.set(d.start[0],0,-d.start[1]);c.g.rotation.y=d.start[2];world.add(c.ghost)}c.d=d;return c});
+    const movable=pieces.filter(p=>!p.d.fixed);let drag=null,off=V3(0,0,0),placed=0;
+    const pick=r=>{const hits=r.intersectObjects(movable.filter(p=>!p.placed).map(p=>p.g),true);return hits.length?movable.find(p=>hits[0].object.parent===p.g||hits[0].object===p.g||p.g.children.includes(hits[0].object)):null};
+    level={
+      down(r){if(!this.on)return false;const p=pick(r);if(!p)return false;drag=p;const h=planeHit(.3);if(h)off.copy(p.g.position).sub(h).setY(0);p.g.position.y=.5;sfx.click();return true},
+      move(r){if(!drag)return;const h=planeHit(.3);if(!h)return;drag.g.position.set(h.x+off.x,.5,h.z+off.z);
+        const d=drag.g.position.distanceTo(drag.g.userData.home);drag.g.rotation.y=drag.d.start[2]*clamp((d-.6)/4,0,1)},
+      up(){if(!drag)return;const p=drag;drag=null;p.g.position.y=0;
+        const d=p.g.position.distanceTo(p.g.userData.home);
+        if(d<1.25){p.placed=true;placed++;const a=p.g.position.clone(),r0=p.g.rotation.y;sfx.snap();world.remove(p.ghost);
+          tween(.35,k=>{p.g.position.lerpVectors(a,p.g.userData.home,k);p.g.rotation.y=r0*(1-k)}).catch(()=>{});
+          toast(['It fits! Look how the fossil colors line up.','Snap! The coastline and rocks match.','Another piece of the supercontinent!','Perfect fit!'][placed-1]||'It fits!');
+          updCount()}
+        else{const near=movable.find(o=>o!==p&&!o.placed&&p.g.position.distanceTo(o.g.userData.home)<1.4);
+          if(near){sfx.bad();toast(`Hmm, ${p.d.name} does not fit there. Compare the coastline shape and the fossil colors.`,3200)}}},
+      on:false};
+    const legend=`<div class="legend">${FOSSILS.map(f=>`<span><i class="sw" style="background:${f.col}"></i><span><b>${f.name}</b><br><small>${f.what}</small></span></span>`).join('')}<span><i class="sw" style="background:repeating-linear-gradient(90deg,#4a3426 0 6px,transparent 6px 10px)"></i><span><b>Mountain rock belt</b><br><small>same rock type</small></span></span></div>`;
+    const updCount=()=>{const e=$('#l1n');if(e)e.textContent=placed};
+    task('Step 1 of 3 · A lost world','About 250 million years ago the continents looked very different. Scientist <b>Alfred Wegener</b> noticed that the same fossils turn up on continents that are now oceans apart. Let\'s find out why.');
+    await next("Let's investigate ▸");
+    task('Step 2 of 3 · Rebuild the supercontinent',`Drag <b>South America, Antarctica, India and Australia</b> back to Africa. Use the clues: coastlines that fit, matching fossil colors and the dashed rock belt. Pieces snap when you get close to their dashed outline. <div class="big" style="margin-top:6px">Placed: <span id="l1n">0</span> of 4</div>`,
+      'South America\'s round east bulge fits into Africa\'s west curve. Antarctica goes below Africa. India sits to the east of Africa, and Australia joins Antarctica. Watch for stripes of the same color continuing across both pieces.');
+    extra(legend);level.on=true;
+    await waitFor(()=>placed>=4);level.on=false;sfx.good();await sleep(.6);
+    task('Step 3 of 3 · Drift through time',`You rebuilt <b>Gondwana</b>, the southern part of the supercontinent <b>Pangaea</b>. The fossils and rock belts now line up! Drag the time slider to <b>today</b> to watch the plates carry the continents apart.`);
+    extra(`<div class="row"><label for="l1t">Time</label><span class="big" id="l1y">250 million years ago</span></div><input id="l1t" type="range" min="0" max="250" value="0" aria-label="Time from 250 million years ago to today">`);
+    const sl=$('#l1t');let reached=false;
+    const homes=movable.map(p=>({p,a:p.g.userData.home.clone(),b:V3(p.d.start[0],0,-p.d.start[1]),r:p.d.start[2]}));
+    const afr=pieces[0],afrA=afr.g.userData.home.clone(),afrB=afrA.clone().add(V3(.6,0,-1.2));
+    sl.oninput=()=>{const k=sl.value/250;homes.forEach(h=>{h.p.g.position.lerpVectors(h.a,h.b,k);h.p.g.rotation.y=h.r*k});afr.g.position.lerpVectors(afrA,afrB,k);
+      const my=250-(+sl.value);$('#l1y').textContent=my<=1?'Today':my+' million years ago';if(my<=1&&!reached){reached=true;sfx.good()}};
+    await waitFor(()=>reached);
+    setText('That is how the continents got where they are today, moving only a few centimeters each year. The fossils on separate continents are the evidence that they were once joined.');
+    await next('Science check ▸');
+    return quiz(this)}
+};
+/* ================= LEVEL 2: SEAFLOOR DETECTIVE (MS-ESS2-3) ================= */
+const floorY=x=>-7.4+3.9*Math.exp(-1*(x/3.4)**2)-.75*Math.exp(-1*(x/.45)**2)+.22*Math.sin(x*2.3)*Math.exp(-1*(x/6)**2);
+const ageAt=x=>Math.round(Math.abs(x)*9);
+// magnetic reversals (million years ago where polarity flips) – a made-up but realistic-looking pattern
+const FLIPS=[0,3,7.5,11,17,21,28,33,40,46,53,58,66,72,79,86,95];
+const polarity=ma=>{let n=0;for(const f of FLIPS)if(ma>=f)n++;return n%2===1}; // true = normal
+function chart(id,w=360,h=150){return `<canvas class="chart" id="${id}" width="${w*2}" height="${h*2}"></canvas>`}
+function drawChart(id,pts,o){const c=$('#'+id);if(!c)return;const x=c.getContext('2d'),W=c.width,H=c.height,L=64,B=52,T=18,R=14;x.clearRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.moveTo(L,T);x.lineTo(L,H-B);x.lineTo(W-R,H-B);x.stroke();
+  x.fillStyle='#e6cdb6';x.font='700 22px Nunito';x.textAlign='center';x.fillText(o.xl,(L+W)/2,H-10);x.save();x.translate(20,(T+H-B)/2);x.rotate(-Math.PI/2);x.fillText(o.yl,0,0);x.restore();
+  x.font='700 19px Nunito';[o.x0,0,o.x1].forEach(v=>{const px=L+(v-o.x0)/(o.x1-o.x0)*(W-L-R);x.fillText(v===0?'ridge':(Math.abs(v)+' km'+(v<0?' W':' E')).replace(' km',''),px,H-B+24)});
+  x.textAlign='right';[o.y0,o.y1].forEach(v=>{const py=o.flip?T+(v-o.y0)/(o.y1-o.y0)*(H-B-T):H-B-(v-o.y0)/(o.y1-o.y0)*(H-B-T);x.fillText(v,L-8,py+6)});
+  const P=p=>[L+(p[0]-o.x0)/(o.x1-o.x0)*(W-L-R),o.flip?T+(p[1]-o.y0)/(o.y1-o.y0)*(H-B-T):H-B-(p[1]-o.y0)/(o.y1-o.y0)*(H-B-T)];
+  const s=pts.slice().sort((a,b)=>a[0]-b[0]);if(o.line&&s.length>1){x.strokeStyle=o.col;x.lineWidth=3;x.beginPath();s.forEach((p,i)=>{const [a,b]=P(p);i?x.lineTo(a,b):x.moveTo(a,b)});x.stroke()}
+  s.forEach(p=>{const [a,b]=P(p);x.fillStyle=o.col;x.beginPath();x.arc(a,b,8,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()})}
+
+const L2={id:2,title:'Seafloor Detective',std:['MS-ESS2-3'],icon:'🚢',badge:'Seafloor Detective',
+  about:'Map the ocean floor with sonar, drill rock cores, and discover how new seafloor is made at a mid-ocean ridge.',
+  quiz:[
+    {q:'Where is the <b>youngest</b> rock on the ocean floor?',o:['At the mid-ocean ridge','Next to the continents','In the deepest trenches','It is all the same age'],why:'Magma rises and hardens at the ridge, so the newest rock is there. It gets older the farther you go from the ridge.'},
+    {q:'The magnetic stripes on one side of the ridge are a <b>mirror image</b> of the stripes on the other side. What does this show?',o:['New seafloor forms at the ridge and spreads out to both sides','The ocean floor is shrinking at the ridge','Ships left magnets on the seafloor','Ocean currents painted the stripes'],why:'Each new strip of rock records Earth\'s magnetic field, then gets split and carried away on both sides. That makes matching stripes like a barcode.'},
+    {q:'A sonar ping takes <b>longer</b> to echo back over spot A than over spot B. What does that tell you?',o:['The ocean is deeper at spot A','The ocean is deeper at spot B','Spot A has younger rock','The water at spot A is warmer'],why:'Sound has farther to travel down and back where the water is deeper, so the echo takes longer.'}],
+  async run(){
+    newWorld(0x0b2236);
+    setView({target:V3(0,-3.2,0),yaw:.12,pitch:.26,dist:19,yawLim:.8,pMin:-.1,pMax:1.2});view.yaw0=.12;
+    const W=20,D=5;
+    // seafloor surface
+    const g=new THREE.PlaneGeometry(W,D,200,10);g.rotateX(-Math.PI/2);const pos=g.attributes.position,cols=[];
+    for(let i=0;i<pos.count;i++){const x=pos.getX(i);pos.setY(i,floorY(x)+rnd(-.04,.04));cols.push(lin(.42),lin(.38),lin(.36))}
+    g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
+    const floorMat=M(0xffffff,{vertexColors:true,transparent:true,opacity:0});const floor=new THREE.Mesh(g,floorMat);world.add(floor);
+    // front cross-section: crust + mantle
+    const sh=new THREE.Shape();sh.moveTo(-W/2,-12);for(let x=-W/2;x<=W/2+.001;x+=.1)sh.lineTo(x,floorY(x));sh.lineTo(W/2,-12);
+    const crust=new THREE.Mesh(new THREE.ShapeGeometry(sh),M(0x4b3a35));crust.position.z=D/2;crust.visible=false;world.add(crust);
+    const mantle=new THREE.Mesh(new THREE.PlaneGeometry(W,3.2),glow(0xc4471a,.55));mantle.position.set(0,-10.4,D/2+.01);world.add(mantle);
+    const ml=label('Mantle (hot, slowly flowing rock)',{size:30,scale:.8});ml.position.set(5,-9.6,D/2+.3);world.add(ml);
+    const chamber=new THREE.Mesh(new THREE.CircleGeometry(1,32),glow(0xe0400f,.7));chamber.scale.set(.7,1.2);chamber.position.set(0,-6.6,D/2+.02);chamber.visible=false;world.add(chamber);
+    // water
+    const water=new THREE.Mesh(new THREE.BoxGeometry(W,7.6,D-.1),new THREE.MeshStandardMaterial({color:0x2a7fd0,transparent:true,opacity:.28,depthWrite:false,roughness:.2}));water.position.y=-3.8;world.add(water);
+    const surf=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshStandardMaterial({color:0x5fb4ff,transparent:true,opacity:.45,roughness:.1,side:THREE.DoubleSide}));surf.rotation.x=-Math.PI/2;world.add(surf);
+    // ship
+    const ship=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(1.6,.4,.7),M(0xe8e2d6));hull.position.y=.15;const cab=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.5),M(0xd94a2b));cab.position.set(-.2,.55,0);
+    const mast=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.7),M(0x333333));mast.position.set(.3,.65,0);ship.add(hull,cab,mast);ship.position.set(-6,0,0);world.add(ship);
+    ticks.push((dt,t)=>{ship.position.y=Math.sin(t*1.6)*.05;ship.rotation.z=Math.sin(t*1.3)*.03});
+    const shipCtl=`<div class="row"><label for="l2s">Move ship</label></div><input id="l2s" type="range" min="-9.5" max="9.5" step=".1" value="-6" aria-label="Ship position">`;
+    const bindShip=()=>{const s=$('#l2s');s.oninput=()=>ship.position.x=+s.value};
+    const marks=new THREE.Group();world.add(marks);
+
+    task('Step 1 of 4 · Into the deep','You are the scientist on a research ship. The ocean floor is hidden under kilometers of dark water. In the 1950s, scientists like <b>Marie Tharp</b> used sound echoes to map it. Let\'s try.');
+    await next('Start mapping ▸');
+    // --- sonar
+    task('Step 1 of 4 · Sonar mapping',`Slide the ship and press <b>📡 Ping</b>. The sound bounces off the seafloor. The longer the echo takes, the deeper the water. Ping in <b>8 different places</b> across the whole ocean.`,
+      'Spread your pings out: some far left, some far right and some in the middle.');
+    extra(shipCtl+chart('l2c')+`<div class="row"><b id="l2n">0</b> of 8 places mapped</div>`);bindShip();
+    const depthPts=[],bins=new Set();let busy=false;
+    const dc=()=>drawChart('l2c',depthPts,{x0:-10,x1:10,y0:0,y1:8,flip:true,xl:'Distance across the ocean',yl:'Depth (km)',col:'#5fd0ff',line:bins.size>=8});
+    dc();
+    $('#tBtns').innerHTML='<button class="go" id="l2p">📡 Ping</button>';
+    $('#l2p').onclick=async()=>{if(busy)return;busy=true;const x=ship.position.x,y=floorY(x);sfx.ping();
+      const cone=new THREE.Mesh(new THREE.ConeGeometry(.6,1,24,1,true),new THREE.MeshBasicMaterial({color:0x7fe3ff,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));world.add(cone);
+      try{await tween(.25+Math.abs(y)*.06,k=>{const L=-y*k;cone.scale.set(1+L*.12,L,1+L*.12);cone.position.set(x,-L/2,0)},k=>k)}catch(e){return}
+      world.remove(cone);cone.geometry.dispose();
+      const m=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),glow(0x7fe3ff,1.4));m.position.set(x,y+.1,0);marks.add(m);
+      depthPts.push([x,-y]);bins.add(Math.floor((x+10)/2.5));$('#l2n').textContent=Math.min(8,bins.size);dc();busy=false};
+    await waitFor(()=>bins.size>=8);$('#l2p').disabled=true;sfx.good();
+    crust.visible=true;tween(1.4,k=>floorMat.opacity=k).then(()=>{floorMat.transparent=false}).catch(()=>{});
+    setText('Look at your depth profile! There is a huge <b>underground mountain range</b> in the middle of the ocean, with a valley down its center. It is called a <b>mid-ocean ridge</b>. Ridges like this wind around the whole planet.');
+    const rl=label('Mid-ocean ridge',{size:36});rl.position.set(0,-2.2,0);world.add(rl);
+    await next('Next ▸');
+    // --- prediction + cores
+    await askQ('Make a prediction','Scientists drilled rock cores from the seafloor. Where do you predict the <b>youngest</b> rock will be?',['Right at the ridge','Far from the ridge, near the continents','It will all be the same age'],-1,
+      i=>i===0?'Interesting prediction. Let\'s test it with real cores!':'Good thinking. Let\'s test your idea with real cores!');
+    task('Step 2 of 4 · Drill rock cores',`Move the ship and press <b>🔩 Drill</b> to bring up a rock core. A lab measures how old the rock is. Drill <b>6 cores</b>, with at least 2 on each side of the ridge.`,'Try the ridge itself, then go farther and farther out on both sides.');
+    extra(shipCtl+chart('l2a')+`<div class="row"><b id="l2k">0</b> of 6 cores</div>`);bindShip();$('#l2s').value=ship.position.x;
+    const ages=[];let L=0,R=0;busy=false;
+    const ac2=()=>drawChart('l2a',ages,{x0:-10,x1:10,y0:0,y1:90,xl:'Distance from the ridge',yl:'Age (million yrs)',col:'#ffc94a',line:ages.length>=6});ac2();
+    $('#tBtns').innerHTML='<button class="go" id="l2d">🔩 Drill</button>';
+    $('#l2d').onclick=async()=>{if(busy)return;busy=true;const x=ship.position.x,y=floorY(x),a=ageAt(x);sfx.whoosh();
+      const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1),M(0xbbbbbb));world.add(pipe);
+      try{await tween(.7,k=>{const L=-y*k;pipe.scale.y=L;pipe.position.set(x,-L/2,0)})}catch(e){return}
+      const core=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.9,14),M(polarity(a)?0xc0563a:0x9aa3b0));core.position.set(x,y+.6,0);marks.add(core);
+      const lb=label(a+' million yrs',{size:30,scale:.75});lb.position.set(x,y+1.6,0);marks.add(lb);sfx.pop();
+      world.remove(pipe);pipe.geometry.dispose();ages.push([x,a]);if(x<-.5)L++;if(x>.5)R++;$('#l2k').textContent=Math.min(6,ages.length);ac2();busy=false};
+    await waitFor(()=>ages.length>=6&&L>=2&&R>=2);$('#l2d').disabled=true;sfx.good();
+    setText('Your graph makes a <b>V shape</b>! The youngest rock is at the ridge and the rock gets <b>older</b> the farther away you go, the same on both sides. So new seafloor must be made at the ridge.');
+    await next('How does that happen? ▸');
+    // --- spreading sim
+    marks.clear();chamber.visible=true;
+    task('Step 3 of 4 · Make new seafloor','Drag the time slider forward. Magma rises at the ridge, cools into new rock and is pushed out to both sides. Watch the compass: Earth\'s magnetic field <b>flips</b> every so often, and each new strip of rock records which way it pointed.');
+    extra(`<div class="row"><label>Time</label><span class="big" id="l2y">95 million years ago</span></div><input id="l2t" type="range" min="0" max="95" step=".5" value="0" aria-label="Time">
+      <div class="legend"><span><i class="sw" style="background:#b8341a"></i>Normal field (like today)</span><span><i class="sw" style="background:#e9edf2"></i>Reversed field</span></div>`);
+    const colA=g.attributes.color,needle=new THREE.Group();const nd=new THREE.Mesh(new THREE.ConeGeometry(.3,1.2,12),glow(0xff4a3a,.6));nd.position.y=.6;needle.add(nd);
+    const nd2=new THREE.Mesh(new THREE.ConeGeometry(.3,1.2,12),M(0xffffff));nd2.position.y=-.6;nd2.rotation.z=Math.PI;needle.add(nd2);needle.position.set(0,2.4,0);world.add(needle);
+    const cl=label('Magnetic field',{size:28,scale:.7});cl.position.set(0,4,0);world.add(cl);
+    const arrows=[-1,1].map(s=>{const a=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,12),glow(0xffc94a,.6));a.rotation.z=-s*Math.PI/2;a.position.set(s*4,-1.4,D/2+.4);world.add(a);return a});
+    let T=0;
+    const paint=()=>{const now=95-T,v=10.5/95;for(let i=0;i<colA.count;i++){const ax=Math.abs(pos.getX(i));let r=.42,gg=.38,b=.36;
+        if(ax<=T*v){if(polarity(now+ax/v)){r=.72;gg=.2;b=.1}else{r=.9;gg=.92;b=.95}} // rock here formed (now + ax/v) million years ago
+        colA.setXYZ(i,lin(r),lin(gg),lin(b))}colA.needsUpdate=true;needle.rotation.z=polarity(now)?0:Math.PI};
+    const sl=$('#l2t');let fin=false;
+    sl.oninput=()=>{const prev=polarity(95-T);T=+sl.value;paint();const ma=95-T;$('#l2y').textContent=ma<=.5?'Today':ma.toFixed(0)+' million years ago';if(polarity(ma)!==prev){sfx.pop();toast('The magnetic field flipped!',1400)}if(T>=95&&!fin){fin=true;sfx.good()}};
+    paint();
+    ticks.push((dt,t)=>{chamber.material.emissiveIntensity=.7+.25*Math.sin(t*3);arrows.forEach((a,i)=>a.position.x=(i?1:-1)*(3.6+((t*.8)%1.2)))});
+    await waitFor(()=>fin);
+    setText('The stripes match on both sides like a <b>mirror</b>. This is <b>seafloor spreading</b>: plates move apart at the ridge and new crust fills the gap. Matching stripes, rock ages and the ridge itself are evidence that plates move.');
+    await next('Science check ▸');
+    return quiz(this)}
+};
+/* ================= LEVEL 3: PLATE BOUNDARY LAB (MS-ESS2-2, MS-ESS2-3) ================= */
+function sideTex(kind){const c=document.createElement('canvas');c.width=64;c.height=256;const x=c.getContext('2d');
+  const crust=kind==='ocean'?['#3b3f4d','#2e313c']:['#c29c7a','#a9805f'],cut=kind==='ocean'?.45:.55;
+  x.fillStyle=crust[0];x.fillRect(0,0,64,256*cut);for(let i=0;i<6;i++){x.fillStyle=crust[i%2];x.fillRect(0,i*256*cut/6,64,4)}
+  x.fillStyle='#6a4434';x.fillRect(0,256*cut,64,256);x.fillStyle='rgba(0,0,0,.15)';for(let i=0;i<120;i++)x.fillRect(Math.random()*64,Math.random()*256,3,3);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+function mkPlate(kind,w,d=6){const th=kind==='ocean'?1:2,top=kind==='ocean'?M(0x274a7a):M(0x7fae5a);const side=M(0xffffff,{map:sideTex(kind)});
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,th,d),[side,side,top,side,side,side]);m.userData.th=th;return m}
+function mkCone(r,h,col){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,28,4),M(col,{flatShading:true}));return m}
+
+const BOUND={
+  div:{name:'Pull apart',sub:'divergent',place:'East African Rift, Iceland',
+    intro:'Two plates are being <b>pulled apart</b>. Drag the slider to run millions of years.',
+    done:'The crust stretched and cracked, making a <b>rift valley</b>. Magma rose to fill the gap and small volcanoes formed. This is happening in the <b>East African Rift</b> today. If it keeps going, an ocean will flood in, like the Red Sea.'},
+  sub:{name:'Ocean meets continent',sub:'convergent',place:'Andes Mountains',
+    intro:'A heavy <b>ocean plate</b> pushes into a lighter <b>continental plate</b>. Drag the slider to push them together.',
+    done:'The denser ocean plate <b>sank under</b> the continent (this is called <b>subduction</b>) and made a deep trench. Deep down it melted, magma rose, and a chain of <b>volcanoes</b> grew. That is how the <b>Andes</b> in South America formed.'},
+  col:{name:'Continent meets continent',sub:'convergent',place:'Himalayas',
+    intro:'Two <b>continental plates</b> crash head-on. Neither one sinks. Drag the slider to push them together.',
+    done:'Neither plate could sink, so the rock <b>crumpled and folded upward</b> into huge mountains. India crashing into Asia built the <b>Himalayas</b>, which are still rising a few millimeters a year.'},
+  tra:{name:'Slide past',sub:'transform',place:'San Andreas Fault',
+    intro:'These plates try to <b>slide past</b> each other, but rough rock makes them stick. Press <b>Push</b> to build up stress until something gives.',
+    done:'Stress built up until the rocks suddenly slipped: an <b>earthquake</b>! The road is now offset. Along the <b>San Andreas Fault</b> in California this happens again and again.'}
+};
+const L3={id:3,title:'Plate Boundary Lab',std:['MS-ESS2-2','MS-ESS2-3'],icon:'🌋',badge:'Plate Boss',
+  about:'Push tectonic plates in a 3D lab to make rift valleys, volcanoes, mountains and earthquakes.',
+  quiz:[
+    {q:'The Himalayas are still getting taller. What is happening there?',o:['Two continental plates are pushing together','Two plates are pulling apart','An ocean plate is sliding past a continent','Magma is rising at a mid-ocean ridge'],why:'India and Asia are both continental plates. When they collide, neither sinks, so the crust crumples upward into mountains.'},
+    {q:'Why are there so many volcanoes along the Andes in South America?',o:['An ocean plate sinks under the continent and melts, making magma','The plates there are sliding past each other','Meteorites hit that area often','The Sun heats the mountains until they melt'],why:'In subduction, the ocean plate dives into the hot mantle. Rock melts, and the magma rises to feed volcanoes.'},
+    {q:'At the San Andreas Fault, two plates slide past each other. What does this mostly cause?',o:['Earthquakes','New ocean floor','Tall volcanoes','Deep ocean trenches'],why:'Plates sliding past each other get stuck, build up stress, then slip suddenly. That sudden slip is an earthquake.'}],
+  async run(){
+    newWorld(0x24150e);
+    setView({target:V3(0,-1.2,0),yaw:.45,pitch:.38,dist:21,yawLim:1,pMin:.05,pMax:1.3});view.yaw0=.45;
+    const mantle=new THREE.Mesh(new THREE.BoxGeometry(24,6.4,6),glow(0xb8461b,.45));mantle.position.y=-5;world.add(mantle);
+    const ml=label('Hot mantle',{size:30,scale:.75});ml.position.set(7,-4.2,3.2);world.add(ml);
+    let grp=null,upd=null,modeK=null;const doneSet=new Set();let p=0;
+    function clear(){if(grp){world.remove(grp);disposeTree(grp)}grp=new THREE.Group();world.add(grp);ticks.length=0}
+    const L=(t,x,y,z,o)=>{const l=label(t,Object.assign({size:30,scale:.8},o));l.position.set(x,y,z);grp.add(l);return l};
+    const build={
+      div(){const a=mkPlate('cont',8),b=mkPlate('cont',8);a.position.set(-4,-.4,0);b.position.set(4,-.4,0);grp.add(a,b);
+        const mag=new THREE.Mesh(new THREE.BoxGeometry(1,1,6),glow(0xff5a12,1.1));grp.add(mag);
+        const cones=[-1,1].map(s=>{const c=mkCone(.7,1.2,0x5a4038);c.visible=false;grp.add(c);return c});const lb=L('Rift valley',0,2.6,0);lb.visible=false;
+        const sea=new THREE.Mesh(new THREE.BoxGeometry(1,.2,6),new THREE.MeshStandardMaterial({color:0x3a8ee0,transparent:true,opacity:.75}));sea.visible=false;grp.add(sea);
+        return k=>{const gap=3.4*k;a.position.x=-4-gap/2;b.position.x=4+gap/2;a.rotation.z=-.05*k;b.rotation.z=.05*k;
+          mag.scale.x=Math.max(.01,gap);mag.position.y=-2.2+1.6*k;mag.visible=k>.02;
+          cones.forEach((c,i)=>{c.visible=k>.45;c.position.set((i?1:-1)*(gap/2+.7),.6+.4*k,i?1.4:-1.2);c.scale.setScalar(clamp((k-.45)*2.2,.01,1))});
+          lb.visible=k>.3;sea.visible=k>.85;sea.scale.x=Math.max(.01,gap);sea.position.y=-.2}},
+      sub(){const cont=mkPlate('cont',8);cont.position.set(4,-.4,0);grp.add(cont);
+        const segs=[];for(let i=0;i<18;i++){const s=mkPlate('ocean',1.04,6.06);grp.add(s);segs.push(s)}
+        const tbl=[];{let x=-12,y=-.5,a=0;for(let u=-12;u<=14;u+=.02){a=u<-.6?0:Math.min((u+.6)/3.2,.62);tbl.push([x,y,a]);x+=Math.cos(a)*.02;y-=Math.sin(a)*.02}}
+        const at=u=>tbl[clamp(Math.round((u+12)/.02),0,tbl.length-1)];
+        const water=new THREE.Mesh(new THREE.BoxGeometry(12,.5,6),new THREE.MeshStandardMaterial({color:0x2f86d8,transparent:true,opacity:.55,depthWrite:false}));water.position.set(-6,.2,0);grp.add(water);
+        const vol=mkCone(1.6,2.6,0x6a4a3c);vol.position.set(3.4,.6,0);grp.add(vol);const lava=new THREE.Mesh(new THREE.SphereGeometry(.35,14,10),glow(0xff5a12,1.5));grp.add(lava);
+        const mts=[1.8,5.2,6.4].map((x,i)=>{const c=mkCone(1.1,1.6,0x76604e);c.position.set(x,.6,i?-1.8:1.6);grp.add(c);return c});
+        const lV=L('Volcano',3.4,3.8,0),lT=L('Trench',-.8,1.2,2.6),lS=L('Ocean plate sinks\n(subduction)',-3,-3.2,3.2);
+        const blobs=[];for(let i=0;i<10;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),glow(0xff7a22,1.6));b.userData.t=i/10;grp.add(b);blobs.push(b)}
+        const smoke=[];for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.4,10,8),new THREE.MeshStandardMaterial({color:0x777777,transparent:true,opacity:.6,depthWrite:false}));s.userData.t=i/6;grp.add(s);smoke.push(s)}
+        ticks.push((dt)=>{blobs.forEach(b=>{b.userData.t=(b.userData.t+dt*.25)%1;const t=b.userData.t,s=at(4.2);b.visible=p>.2;
+            b.position.set(lerp(s[0],3.4,t),lerp(s[1]-.3,.6+2.6*vol.scale.y*.5,t),lerp(2.9,0,0)+Math.sin(t*9)*.15)});
+          smoke.forEach(s=>{s.userData.t=(s.userData.t+dt*.3)%1;const t=s.userData.t;s.visible=p>.65;s.position.set(3.4+t*1.4,.6+2.6*vol.scale.y+t*2.5,Math.sin(t*6)*.3);s.scale.setScalar(.5+t*1.5);s.material.opacity=.6*(1-t)})});
+        return k=>{const sh=3.5*k;segs.forEach((s,i)=>{const u=-12.5+i*1.04+sh,q=at(u);s.position.set(q[0],q[1],0);s.rotation.z=-q[2]});
+          vol.scale.set(.4+.6*k,Math.max(.05,k),.4+.6*k);vol.position.y=.6+1.3*vol.scale.y;lava.position.set(3.4,.6+2.6*vol.scale.y,0);lava.visible=k>.6;
+          mts.forEach(m=>{m.scale.set(1,Math.max(.05,k*.9),1);m.position.y=.6+.8*m.scale.y});lV.position.y=1.4+2.8*k;lV.visible=k>.3;lS.visible=k>.1}},
+      col(){const a=mkPlate('cont',8),b=mkPlate('cont',8);a.position.set(-4,-.4,0);b.position.set(4,-.4,0);grp.add(a,b);
+        const g=new THREE.PlaneGeometry(6,6,60,40);g.rotateX(-Math.PI/2);const P=g.attributes.position,base=[];for(let i=0;i<P.count;i++)base.push(Math.random());
+        g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(P.count*3),3));
+        const mt=new THREE.Mesh(g,M(0xffffff,{vertexColors:true,flatShading:true}));mt.position.y=.61;grp.add(mt);const lb=L('Mountains rise',0,3.5,0);
+        const C=g.attributes.color;
+        return k=>{a.position.x=-4+1.3*k;b.position.x=4-1.3*k;
+          for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),edge=clamp((3-Math.abs(z))/1,0,1),h=k*3.4*Math.exp(-1*(x/1.15)**2)*(.7+.3*Math.sin(z*2.1+x*3)+.25*base[i])*edge;P.setY(i,h);
+            const sn=h>2.4;C.setXYZ(i,lin(sn?.95:.45+h*.04),lin(sn?.96:.38+h*.03),lin(sn?1:.3))}P.needsUpdate=true;C.needsUpdate=true;g.computeVertexNormals();lb.position.y=1.6+3.8*k;lb.visible=k>.25}},
+      tra(){const a=mkPlate('cont',8),b=mkPlate('cont',8);a.position.set(-4,-.4,0);b.position.set(4,-.4,0);grp.add(a,b);
+        [a,b].forEach(pl=>{const r=new THREE.Mesh(new THREE.BoxGeometry(8,.04,.9),M(0x3a3a3e));r.position.y=1.02;pl.add(r);
+          for(let i=0;i<6;i++){const d=new THREE.Mesh(new THREE.BoxGeometry(.6,.05,.1),M(0xffd23f));d.position.set(-3.3+i*1.3,1.03,0);pl.add(d)}
+          for(let i=0;i<5;i++){const t=new THREE.Group(),tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.5),M(0x6b4a2b)),lf=new THREE.Mesh(new THREE.SphereGeometry(.38,10,8),M(0x3f8a3c));lf.position.y=.45;t.add(tr,lf);t.position.set(rnd(-3.5,3.5),1.25,rnd(1,2.6)*(Math.random()<.5?-1:1));pl.add(t)}});
+        const crack=new THREE.Mesh(new THREE.BoxGeometry(.08,.03,6),M(0x111111));crack.position.y=.62;grp.add(crack);L('Fault',0,2,-2.6);
+        const arr=[-1,1].map(s=>{const c=new THREE.Mesh(new THREE.ConeGeometry(.3,.8,12),glow(0xffc94a,.5));c.rotation.x=s*Math.PI/2;c.position.set(s*-5.5,1.6,0);grp.add(c);return c});
+        grp.userData={a,b};return ()=>{}}
+    };
+    function setMode(k){modeK=k;clear();upd=build[k]();p=0;upd(0);const B=BOUND[k];
+      task(`Boundary: ${B.name} (${B.sub})`,B.intro,k==='tra'?'Keep pressing Push. Earthquakes happen when built-up stress is released all at once.':'Drag the slider all the way to the right.');
+      chips();
+      if(k==='tra'){extra(chipHtml()+`<div class="row"><label>Stress in the rocks</label></div><div style="height:18px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden"><div id="l3st" style="height:100%;width:0;background:linear-gradient(90deg,#ffc94a,#ff3d2b);transition:width .2s"></div></div><div class="row">Earthquakes: <b id="l3q">0</b> of 2</div>`);bindChips();
+        $('#tBtns').innerHTML='<button class="go" id="l3push">💪 Push</button>';let st=0,qn=0,busy=false;const {a,b}=grp.userData;
+        $('#l3push').onclick=async()=>{if(busy)return;st+=25;$('#l3st').style.width=st+'%';sfx.click();const z0=a.userData.z||0;a.position.z=z0-.04*st/25;b.position.z=-z0+.04*st/25;
+          if(st>=100){busy=true;await sleep(.2).catch(()=>{});const az=a.position.z,bz=b.position.z,a0=a.userData.z||0;
+            quake(.4,1.6);wave(V3(0,.7,0),0xffc94a,7);setTimeout(()=>wave(V3(0,.7,0),0xff6a2b,9,2),250);toast('💥 EARTHQUAKE! The rocks slipped!',1800);
+            await tween(.3,k=>{a.position.z=lerp(az,a0-1,k);b.position.z=lerp(bz,1-a0,k)}).catch(()=>{});a.userData.z=a0-1;
+            st=0;$('#l3st').style.width='0';qn++;$('#l3q').textContent=qn;busy=false;if(qn>=2)complete('tra')}}}
+      else{extra(chipHtml()+`<div class="row"><label for="l3s">Millions of years</label></div><input id="l3s" type="range" min="0" max="100" value="0" aria-label="Push the plates over millions of years">`);bindChips();
+        const s=$('#l3s');s.oninput=()=>{p=s.value/100;upd(p);if(k==='sub'&&Math.random()<.08)quake(.12,.4);if(p>=1)complete(k)}}}
+    const chipHtml=()=>`<div class="chips" style="margin-bottom:6px">${Object.keys(BOUND).map(k=>`<button class="chip${k===modeK?' sel':''}${doneSet.has(k)?' ok':''}" data-k="${k}">${BOUND[k].name}</button>`).join('')}</div>`;
+    const bindChips=()=>document.querySelectorAll('#tExtra .chip').forEach(b=>b.onclick=()=>{sfx.click();setMode(b.dataset.k)});
+    const chips=()=>{};
+    function complete(k){if(doneSet.has(k))return;doneSet.add(k);sfx.good();setText(BOUND[k].done+(doneSet.size<4?`<br><br>Pick another boundary above. <b>${doneSet.size} of 4</b> explored.`:''));
+      document.querySelectorAll('#tExtra .chip').forEach(b=>b.classList.toggle('ok',doneSet.has(b.dataset.k)))}
+    task('Plate Boundary Lab','Earth\'s outer shell is broken into giant <b>plates</b> that float on the hot, slowly flowing mantle. Where plates meet, amazing things happen. Test all <b>4 kinds of boundaries</b> in this lab.');
+    await next('Open the lab ▸');
+    setMode('div');
+    await waitFor(()=>doneSet.size>=4);await sleep(1.2);
+    $('#tBtns').innerHTML='';const r=btns([{k:1,label:'Science check ▸'}]);await r;
+    return quiz(this)}
+};
+/* ================= LEVEL 4: ROCK CYCLE FACTORY (MS-ESS2-1) ================= */
+const ROCKS={magma:{n:'Magma',fam:'melted rock',c:0xff5a1f},granite:{n:'Granite',fam:'igneous',c:0xd8b6a0,note:'big crystals'},basalt:{n:'Basalt',fam:'igneous',c:0x3b3b44,note:'tiny crystals'},
+  sediment:{n:'Sediment',fam:'loose sand, mud and pebbles',c:0xc9a56a},sandstone:{n:'Sandstone',fam:'sedimentary',c:0xd99a55,note:'cemented sand grains'},
+  gneiss:{n:'Gneiss',fam:'metamorphic',c:0x8d7f95,note:'squeezed into bands'},quartzite:{n:'Quartzite',fam:'metamorphic',c:0xeae3ea,note:'very hard, sparkly'},schist:{n:'Schist',fam:'metamorphic',c:0x5f8270,note:'flaky layers'}};
+const META={granite:'gneiss',sandstone:'quartzite',basalt:'schist',gneiss:'gneiss',quartzite:'quartzite',schist:'schist'};
+const hex=c=>'#'+c.toString(16).padStart(6,'0');
+const topY=x=>{const v=4.4*Math.exp(-1*((x+8)/1.6)**2),m=2.9*Math.exp(-1*((x+1)/2)**2)+1.6*Math.exp(-1*((x+3.5)/1.2)**2),b=-2*clamp((x-4.8)/1.6,0,1);return .5+v+m+b};
+const PROCS=[
+  {k:'melt',ic:'🔥',n:'Melt',e:'inner',d:'Deep heat melts rock into magma'},
+  {k:'slow',ic:'🧊',n:'Cool slowly underground',e:'inner',d:'Magma cools for thousands of years'},
+  {k:'erupt',ic:'🌋',n:'Erupt and cool fast',e:'inner',d:'Lava cools in days at the surface'},
+  {k:'uplift',ic:'⛰️',n:'Uplift',e:'inner',d:'Plates push rock up to the surface'},
+  {k:'weather',ic:'🌧️',n:'Weathering and erosion',e:'sun',d:'Rain, ice and wind break and carry rock'},
+  {k:'deposit',ic:'🏖️',n:'Deposition and cementing',e:'sun',d:'Layers pile up, press and glue together'},
+  {k:'meta',ic:'🗜️',n:'Heat and pressure',e:'inner',d:'Deep burial changes rock without melting'}];
+const L4={id:4,title:'Rock Cycle Factory',std:['MS-ESS2-1'],icon:'🪨',badge:'Rock Cycler',
+  about:'Send one rock all the way around the rock cycle and find out which energy source drives each step.',
+  quiz:[
+    {q:'What energy source drives <b>weathering and erosion</b>?',o:['The Sun, which powers wind, rain and the water cycle','Heat from Earth\'s interior','The Moon\'s gravity alone','Magnets inside Earth'],why:'Sunlight evaporates water and makes wind. Rain, rivers, ice and wind are what break rock and carry the pieces away.'},
+    {q:'Granite has <b>big crystals</b>, but basalt has <b>tiny</b> ones. Why?',o:['Granite cooled slowly underground; basalt cooled fast at the surface','Granite is older than basalt','Basalt was squeezed by pressure','Granite was made from sand'],why:'Crystals need time to grow. Slow cooling deep underground lets big crystals form. Lava at the surface cools too fast for that.'},
+    {q:'Which process turns sandstone into quartzite?',o:['Heat and pressure deep underground','Melting and fast cooling','Weathering by rain','Deposition in a lake'],why:'Deep burial heats and squeezes rock until its minerals change, without melting it. That makes metamorphic rock like quartzite.'}],
+  async run(){
+    newWorld(0x8fc6e8);scene.fog=new THREE.Fog(0x8fc6e8,60,120);
+    setView({target:V3(0,-1.8,0),yaw:.22,pitch:.16,dist:31,yawLim:.8,pMin:-.05,pMax:1.2});view.yaw0=.25;
+    const W=24,D=6,F=D/2;
+    // terrain top
+    const g=new THREE.PlaneGeometry(W,D,160,12);g.rotateX(-Math.PI/2);const P=g.attributes.position,col=[];
+    for(let i=0;i<P.count;i++){const x=P.getX(i),y=topY(x);P.setY(i,y);const c=y>3.4?[.55,.52,.5]:y>1?[.35,.55,.25]:y>-.2?[.85,.76,.5]:[.7,.62,.45];col.push(...c.map(lin))}
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();world.add(new THREE.Mesh(g,M(0xffffff,{vertexColors:true,flatShading:true})));
+    // cross-section front
+    const sh=new THREE.Shape();sh.moveTo(-W/2,-9);for(let x=-W/2;x<=W/2+.001;x+=.1)sh.lineTo(x,topY(x));sh.lineTo(W/2,-9);
+    const front=new THREE.Mesh(new THREE.ShapeGeometry(sh),M(0x8a6248));front.position.z=F;world.add(front);
+    const layers=new THREE.Group();world.add(layers);
+    const addLayer=(i,color)=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(6.6-i*.3,.34),M(color));s.position.set(8.6,-1.7-i*.36,F+.01);layers.add(s);return s};
+    ['#c79a5c','#a87850','#d2b27a','#9c6e4a'].forEach((c,i)=>addLayer(i,new THREE.Color(c).getHex()));
+    const deep=new THREE.Mesh(new THREE.PlaneGeometry(W,2.4),new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.5}));deep.position.set(0,-4.6,F+.02);world.add(deep);
+    const chamber=new THREE.Mesh(new THREE.CircleGeometry(1,32),glow(0xff4d12,1.3));chamber.scale.set(2,1.1,1);chamber.position.set(-8,-7.3,F+.03);world.add(chamber);
+    const conduit=new THREE.Mesh(new THREE.PlaneGeometry(.35,11.5),glow(0xff6a1f,1.2));conduit.position.set(-8,-1.3,F+.025);conduit.visible=false;world.add(conduit);
+    const water=new THREE.Mesh(new THREE.BoxGeometry(7.2,1.5,D),new THREE.MeshStandardMaterial({color:0x2f86d8,transparent:true,opacity:.5,depthWrite:false,roughness:.2}));water.position.set(8.4,-.75,0);world.add(water);
+    const sunM=new THREE.Mesh(new THREE.SphereGeometry(1.1,20,14),new THREE.MeshBasicMaterial({color:0xffe066}));sunM.position.set(9,8.5,-4);world.add(sunM);
+    const cloud=new THREE.Group();[[0,0,.9],[.9,.1,.7],[-.9,.05,.75],[.4,.5,.7]].forEach(c=>{const b=new THREE.Mesh(new THREE.SphereGeometry(c[2],14,10),M(0xffffff));b.position.set(c[0],c[1],0);cloud.add(b)});cloud.position.set(-1,7,0);world.add(cloud);
+    const rain=new THREE.Group();for(let i=0;i<40;i++){const r=new THREE.Mesh(new THREE.BoxGeometry(.03,.35,.03),new THREE.MeshBasicMaterial({color:0x9fd4ff}));r.position.set(rnd(-2.5,1),rnd(3,7),rnd(-2,2.5));rain.add(r)}rain.visible=false;world.add(rain);
+    const L=(t,x,y,z=F+.3,o)=>{const l=label(t,Object.assign({size:30,scale:1.05},o));l.position.set(x,y,z);world.add(l);return l};
+    L('Volcano',-8,6.3,0);L('Magma chamber',-8,-8.6);L('Deep underground: heat and pressure',2.5,-4.6);L('Ocean basin',8.4,.8,0);L('Mountains',-1,5.1,0);L('Sun',9,10,-4);
+    // token
+    const tok=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),M(0xffffff,{flatShading:true,roughness:.7}));world.add(tok);
+    const tokLbl=new THREE.Group();world.add(tokLbl);
+    let st={type:'magma',loc:'deep'},hist=[],busy=false;
+    const POS={magma:V3(-8,-7.3,F+.6),slow:V3(-5,-5.6,F+.6),deep:V3(1,-4.4,F+.6),volc:V3(-8,4.9,.6),mtn:V3(-1,3.4,1.2),river:V3(3.6,.75,1.2),basin:V3(8,-1.3,1.2),buried:V3(8.4,-2.9,F+.6)};
+    const setRock=t=>{st.type=t;const R=ROCKS[t];tok.material.color.setHex(R.c);tok.material.emissive.setHex(t==='magma'?0xff3a00:0);tok.material.emissiveIntensity=t==='magma'?.9:0;
+      tokLbl.clear();const l=label(R.n,{size:32,scale:1});l.position.y=1.1;tokLbl.add(l);tok.scale.setScalar(t==='sediment'?.6:1);hist.push(R.n);renderPanel()};
+    ticks.push((dt,t)=>{tokLbl.position.copy(tok.position);tok.rotation.y+=dt*.8;chamber.material.emissiveIntensity=1.1+.35*Math.sin(t*2.5);
+      if(rain.visible)rain.children.forEach(r=>{r.position.y-=dt*7;if(r.position.y<topY(r.position.x)+.2)r.position.y=7})});
+    const fly=(to,dur=1.2,arc=1.5)=>{const a=tok.position.clone();return tween(dur,k=>{tok.position.lerpVectors(a,to,k);tok.position.y+=Math.sin(k*Math.PI)*arc})};
+    const MISSIONS=[
+      {goal:'granite',txt:'Your rock starts as hot <b>magma</b> deep underground. Mission: make <b>granite</b>, a rock with big crystals.',hint:'Big crystals need time to grow. Should the magma cool fast or slowly?',start:{type:'magma',loc:'deep',at:'magma'}},
+      {goal:'sandstone',txt:'Mission: turn your granite into <b>sandstone</b>, a sedimentary rock.',hint:'Granite is deep underground. Rain cannot reach it there! Uplift it first, then weather it, then let the sediment settle and cement.',start:{type:'granite',loc:'deep',at:'slow'}},
+      {goal:'quartzite',txt:'Mission: change your sandstone into a <b>metamorphic</b> rock called quartzite, without melting it.',hint:'Metamorphic rocks form deep underground when rock is heated and squeezed.',start:{type:'sandstone',loc:'deep',at:'buried'}},
+      {goal:'basalt',txt:'Final mission: close the loop! Turn your quartzite into <b>basalt</b>, the dark rock of lava flows.',hint:'First melt the rock into magma. Then get it to the surface fast.',start:{type:'quartzite',loc:'deep',at:'deep'}}];
+    let mi=0,mDone=false;
+    const resetTo=s=>{hist=[];st.loc=s.loc;tok.position.copy(POS[s.at]);setRock(s.type)};
+    function renderPanel(){const R=ROCKS[st.type],e=$('#l4now');if(!e)return;
+      e.innerHTML=`<i style="background:${hex(R.c)}"></i><div><b>${R.n}</b> · ${R.fam}${R.note?' ('+R.note+')':''}<br><small>${st.loc==='deep'?'Deep underground':st.loc==='surface'?'At the surface':'Being carried by water'}</small></div>`;
+      $('#l4path').textContent='Path: '+hist.join(' → ')}
+    function panel(){extra(`<div class="rockNow" id="l4now"></div><div class="procs">${PROCS.map(p=>`<button data-k="${p.k}">${p.ic} ${p.n}<small>${p.e==='sun'?'☀️ Sun':'🔥 Earth\'s inner heat'}</small></button>`).join('')}</div>
+      <div class="path" id="l4path"></div><div class="row" style="margin-top:6px"><button id="l4re" style="font-size:13px;min-height:36px;padding:4px 10px">↺ Restart this mission</button></div>`);
+      document.querySelectorAll('.procs button').forEach(b=>b.onclick=()=>doProc(b.dataset.k));$('#l4re').onclick=()=>{if(!busy){resetTo(MISSIONS[mi].start);sfx.click()}};renderPanel()}
+    const no=t=>{sfx.bad();toast(t,3600)};
+    async function doProc(k){if(busy||mDone)return;const t=st.type,solid=t!=='magma'&&t!=='sediment';
+      if(k==='melt'){if(t==='magma')return no('It is already melted!');if(st.loc!=='deep')return no('Rock melts only deep underground where it is very hot. This rock is near the surface.');if(t==='sediment')return no('Loose sediment has to settle and be buried first.')}
+      if((k==='slow'||k==='erupt')&&t!=='magma')return no('Only magma (melted rock) can cool into igneous rock. Melt it first!');
+      if(k==='uplift'){if(t==='magma')return no('Magma does not get uplifted as a solid rock. It must cool first, or erupt.');if(st.loc!=='deep')return no('This rock is already at the surface.')}
+      if(k==='weather'){if(!solid)return no(t==='magma'?'Magma is underground and melted. Rain cannot break it.':'It is already broken into sediment!');if(st.loc!=='surface')return no('Rain, wind and ice cannot reach rock deep underground. Uplift it to the surface first!')}
+      if(k==='deposit'&&t!=='sediment')return no('Only loose sediment can settle into layers. Break the rock down with weathering first.');
+      if(k==='meta'){if(!solid)return no(t==='magma'?'Magma is liquid. Heat and pressure change solid rock.':'Loose sediment has to become rock first.');if(st.loc!=='deep')return no('Heat and pressure act deep underground. This rock is at the surface.')}
+      busy=true;document.querySelectorAll('.procs button').forEach(b=>b.disabled=true);sfx.whoosh();
+      try{
+        if(k==='melt'){await fly(POS.magma,1.4,0);setRock('magma');st.loc='deep';sfx.pop()}
+        if(k==='slow'){await fly(POS.slow,1.6,.5);setRock('granite');st.loc='deep';toast('Slow cooling: crystals had time to grow big.')}
+        if(k==='erupt'){conduit.visible=true;quake(.15,.6);await fly(POS.volc,1.1,0);setRock('basalt');st.loc='surface';eruptFx();await sleep(.6);conduit.visible=false;toast('Lava cooled fast: tiny crystals.')}
+        if(k==='uplift'){quake(.1,1.2);await fly(POS.mtn,1.8,0);st.loc='surface';renderPanel();toast('Moving plates pushed the rock up into the mountains.')}
+        if(k==='weather'){rain.visible=true;await sleep(1);setRock('sediment');st.loc='loose';await fly(POS.river,1.2,.3);await fly(POS.basin,1.2,.2);rain.visible=false;toast('Rain broke the rock into bits and a river carried them to the ocean.')}
+        if(k==='deposit'){const n=layers.children.length;const s=addLayer(n,0xd8a35a);s.scale.y=.01;await tween(1,q=>s.scale.y=Math.max(.01,q));await fly(POS.buried,1,0);setRock('sandstone');st.loc='deep';toast('New layers buried the sediment. Pressure and minerals glued the grains into sandstone.')}
+        if(k==='meta'){await fly(POS.deep,1.2,.3);await tween(.8,q=>tok.scale.set(1+.3*Math.sin(q*Math.PI),1-.45*Math.sin(q*Math.PI),1+.3*Math.sin(q*Math.PI)));const nt=META[t];setRock(nt);toast(nt===t?'Squeezed even more, but it is still '+ROCKS[nt].n+'.':'Heat and pressure changed it into '+ROCKS[nt].n+'!')}
+      }catch(e){if(e===ABORT)return;throw e}
+      busy=false;document.querySelectorAll('.procs button').forEach(b=>b.disabled=false);
+      if(st.type===MISSIONS[mi].goal){mDone=true;sfx.good()}
+      else if(mi===0&&st.type==='basalt')setTimeout(()=>toast('That made basalt, which has tiny crystals. Granite needs big crystals. Tap ↺ Restart this mission and try again.',4200),2700)}
+    function eruptFx(){for(let i=0;i<24;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(rnd(.08,.2),8,6),glow(i%3?0xff5a12:0xffb020,1.5));b.position.set(-8,4.9,0);world.add(b);const v=V3(rnd(-2,2),rnd(4,7),rnd(-1.5,1.5));
+      fx(1.4,(k,dt)=>{v.y-=12*dt;b.position.addScaledVector(v,dt);if(k>=1){world.remove(b);b.geometry.dispose();b.material.dispose()}})}}
+    task('Rock Cycle Factory','Rocks are always being recycled! In this factory you control one rock. Each button is a real Earth process. Some are powered by the <b>☀️ Sun</b>, others by <b>🔥 heat from inside Earth</b>.');
+    await next("Let's rock ▸");
+    for(mi=0;mi<MISSIONS.length;mi++){const m=MISSIONS[mi];mDone=false;
+      task(`Mission ${mi+1} of ${MISSIONS.length}`,m.txt,m.hint);resetTo(m.start);panel();
+      await waitFor(()=>mDone);await sleep(.4);
+      toast(['⭐ Granite made!','⭐ Sandstone made!','⭐ Quartzite made!','⭐ Full cycle complete!'][mi],2000);await sleep(1.4)}
+    task('Rock cycle complete!','Your rock went all the way around: igneous → sedimentary → metamorphic → magma → igneous again. Notice the pattern: <b>the Sun</b> powers the surface processes (weathering, erosion, deposition), and <b>Earth\'s inner heat</b> powers melting, metamorphism and uplift. Earth\'s materials keep cycling, driven by both.');
+    await next('Science check ▸');
+    return quiz(this)}
+};
+/* ================= LEVEL 5: DEEP TIME CANYON (MS-ESS2-2) ================= */
+const STRATA=['#6d6a78','#8f6f55','#b5533a','#e6d3aa','#c8794a','#dcc8a0'];
+const L5={id:5,title:'Deep Time Canyon',std:['MS-ESS2-2'],icon:'🏜️',badge:'Time Traveler',
+  about:'Speed up time to watch a river carve a canyon, then compare slow changes with sudden ones like landslides and earthquakes.',
+  quiz:[
+    {q:'A river cuts down about <b>0.3 mm each year</b>. About how long would it take to carve a canyon <b>1.5 km</b> deep? (Hint: 1.5 km = 1,500,000 mm)',o:['About 5 million years','About 500 years','About 50,000 years','About 5 billion years'],why:'1,500,000 mm ÷ 0.3 mm per year = 5,000,000 years. Tiny yearly changes add up to huge ones over millions of years.'},
+    {q:'Which change to Earth\'s surface happens the <b>fastest</b>?',o:['A landslide','A river carving a canyon','Mountains being pushed up','A continent drifting'],why:'A landslide can happen in seconds or minutes. The others take thousands to millions of years.'},
+    {q:'Plates move about <b>5 cm a year</b>. The Atlantic Ocean is about <b>5,000 km</b> wide. About how long did it take to open? (5,000 km = 500,000,000 cm)',o:['About 100 million years','About 1 million years','About 10,000 years','About 1 billion years'],why:'500,000,000 cm ÷ 5 cm per year = 100,000,000 years. That matches the age of the oldest Atlantic seafloor near the continents.'}],
+  async run(){
+    newWorld(0x9fd0f0);scene.fog=new THREE.Fog(0x9fd0f0,55,110);
+    setView({target:V3(0,1.5,0),yaw:.5,pitch:.78,dist:30,yawLim:1.4,pMin:.2,pMax:1.4});view.yaw0=.5;
+    const H0=4,zc=x=>1.6*Math.sin(x*.3+.5),g=new THREE.PlaneGeometry(24,14,140,80);g.rotateX(-Math.PI/2);const P=g.attributes.position,N=P.count,nz=new Float32Array(N);
+    for(let i=0;i<N;i++)nz[i]=Math.sin(P.getX(i)*1.3)*Math.cos(P.getZ(i)*1.7)*.08+rnd(-.03,.03);
+    g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(N*3),3));const C=g.attributes.color,cols=STRATA.map(c=>new THREE.Color(c));
+    const land=new THREE.Mesh(g,M(0xffffff,{vertexColors:true,flatShading:true}));world.add(land);
+    const rg=new THREE.PlaneGeometry(24,.5,140,1);rg.rotateX(-Math.PI/2);const RP=rg.attributes.position,rz0=[];for(let i=0;i<RP.count;i++){rz0.push(RP.getZ(i));RP.setZ(i,RP.getZ(i)+zc(RP.getX(i)))}
+    const rMat=new THREE.MeshStandardMaterial({color:0x3f9be8,roughness:.2,transparent:true,opacity:.9});const river=new THREE.Mesh(rg,rMat);world.add(river);
+    // a cutaway side so the layers show
+    let D=0,riverW=1;
+    function carve(){for(let i=0;i<N;i++){const x=P.getX(i),z=P.getZ(i),d=Math.abs(z-zc(x)),w=.45+3.4*(D/4.6),f=Math.pow(clamp(1-d/w,0,1),.55),
+        step=Math.floor(f*6)/6*.35+f*.65,h=H0+nz[i]-D*step;P.setY(i,h);
+        const band=clamp(Math.floor((H0-h)/.78),0,5),c=cols[5-band];C.setXYZ(i,c.r,c.g,c.b)}
+      P.needsUpdate=true;C.needsUpdate=true;g.computeVertexNormals();
+      for(let i=0;i<RP.count;i++){RP.setY(i,H0-D+.06);RP.setZ(i,rz0[i]*riverW+zc(RP.getX(i)))}RP.needsUpdate=true}
+    carve();
+    const sky=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xfff0a0}));sky.position.set(-10,12,-12);world.add(sky);
+    task('Step 1 of 3 · Speed up time','This flat plateau is made of <b>rock layers</b>, and a small river runs across it. Every year the river scrapes away less than a millimeter of rock. Drag the slider to speed through <b>5 million years</b>.','Drag the slider all the way to the right.');
+    extra(`<div class="row"><label>Time passed</label><span class="big" id="l5y">0 years</span></div><input id="l5t" type="range" min="0" max="100" value="0" aria-label="Time passed"><div class="row">Canyon depth: <b id="l5d">0 m</b></div>`);
+    const s=$('#l5t');let fin=false;s.oninput=()=>{const k=s.value/100;D=4.6*k;carve();const yrs=Math.round(k*5e6);$('#l5y').textContent=yrs>=1e6?(yrs/1e6).toFixed(1)+' million years':yrs.toLocaleString('en-US')+' years';$('#l5d').textContent=Math.round(k*1500).toLocaleString('en-US')+' m';if(k>=1&&!fin){fin=true;sfx.good()}};
+    await waitFor(()=>fin);
+    setText('A canyon <b>1.5 km deep</b>! You can see the rock layers in its walls. This is how the Grand Canyon formed: a <b>slow</b> process, but over millions of years it changed the land enormously.');
+    await next('Next ▸');
+    // fast events
+    task('Step 2 of 3 · Sudden changes','Some changes take millions of years. Others happen in minutes! Try all <b>3 sudden events</b>.');
+    const done=new Set();const B=()=>{$('#tBtns').innerHTML=[['slide','🪨 Landslide'],['flood','🌊 Flash flood'],['quake','💥 Earthquake']].map(([k,t])=>`<button class="${done.has(k)?'':'go'}" data-k="${k}">${t}${done.has(k)?' ✓':''}</button>`).join('');
+      document.querySelectorAll('#tBtns button').forEach(b=>b.onclick=()=>ev(b.dataset.k))};
+    let busy=false;
+    async function ev(k){if(busy)return;busy=true;
+      try{if(k==='slide'||k==='quake'){if(k==='quake'){quake(.45,1.8);wave(V3(2,H0+.1,zc(2)),0xffc94a,8)}else sfx.rumble(1.2);
+          const x0=k==='slide'?-3:4,side=k==='slide'?1:-1;const rocks=[];
+          for(let i=0;i<(k==='slide'?16:8);i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.15,.35)),M(0x8f6f55,{flatShading:true}));const x=x0+rnd(-1,1),z1=zc(x)+side*rnd(2.6,3.4);r.position.set(x,H0+.2,z1);world.add(r);rocks.push({r,a:r.position.clone(),b:V3(x+rnd(-.3,.3),H0-D+.25,zc(x)+side*rnd(.1,.6)),d:rnd(0,.3)})}
+          await tween(1.4,q=>rocks.forEach(o=>{const t=clamp((q-o.d)/(1-o.d),0,1);o.r.position.lerpVectors(o.a,o.b,t*t);o.r.rotation.x+=.2}),k=>k);
+          toast(k==='slide'?'A landslide moved tons of rock in seconds!':'The ground shook and rocks broke loose in a moment!')}
+        if(k==='flood'){sfx.whoosh();rMat.color.setHex(0x8a6a44);await tween(.8,q=>{riverW=1+5*q;carve()});await sleep(1);await tween(1,q=>{riverW=6-5*q;carve()});rMat.color.setHex(0x3f9be8);toast('A flash flood can move boulders and reshape a canyon floor in hours.')}}
+      catch(e){if(e===ABORT)return;throw e}
+      done.add(k);busy=false;B()}
+    B();await waitFor(()=>done.size>=3&&!busy);await sleep(.8);
+    // sorting
+    const CARDS=[['Landslide','fast'],['A river carving a canyon','slow'],['Earthquake','fast'],['Mountains being pushed up','slow'],['Volcanic eruption','fast'],['Continents drifting apart','slow']];
+    task('Step 3 of 3 · Fast or slow?','Sort each change. Is it <b>⚡ fast</b> (seconds to days) or <b>🐢 slow</b> (thousands to millions of years)?','Ask yourself: could you watch it happen in one day?');
+    extra(`<div class="sort">${CARDS.map((c,i)=>`<div class="card" data-i="${i}"><span>${c[0]}</span><button data-a="fast">⚡ Fast</button><button data-a="slow">🐢 Slow</button></div>`).join('')}</div>`);
+    let right=0;document.querySelectorAll('.sort .card').forEach(cd=>cd.querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=CARDS[cd.dataset.i];
+      if(b.dataset.a===c[1]){cd.className='card right';cd.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x!==b)x.style.visibility='hidden'});right++;sfx.snap()}
+      else{cd.className='card wrong';sfx.bad();toast(c[1]==='slow'?'That one is too slow to watch. It takes thousands or millions of years.':'That one happens quickly, in seconds to days.')}}));
+    await waitFor(()=>right>=CARDS.length);sfx.good();
+    setText('Both kinds of change shape Earth. <b>Slow</b> processes like erosion and plate motion work all the time and add up over millions of years. <b>Fast</b> events like landslides, floods, earthquakes and eruptions change the land in moments.');
+    await next('Science check ▸');
+    return quiz(this)}
+};
+/* ================= MENU, LEVELS, PROGRESS ================= */
+const LEVELS=[L1,L2,L3,L4,L5];
+let inMenu=false;
+function menuScene(){newWorld(0x160c07);inMenu=true;
+  const eg=new THREE.Group();world.add(eg);const cut={phiStart:0,phiLength:Math.PI*1.5};
+  const tc=document.createElement('canvas');tc.width=512;tc.height=256;const x=tc.getContext('2d');x.fillStyle='#2a74c4';x.fillRect(0,0,512,256);
+  x.fillStyle='#6fae4d';for(let i=0;i<14;i++){x.beginPath();const cx=rnd(0,512),cy=rnd(40,216);for(let a=0;a<6.3;a+=.5){const r=rnd(14,46);x.lineTo(cx+Math.cos(a)*r*1.4,cy+Math.sin(a)*r)}x.fill()}
+  x.fillStyle='#f4f8ff';x.fillRect(0,0,512,14);x.fillRect(0,242,512,14);
+  const tex=new THREE.CanvasTexture(tc);tex.encoding=THREE.sRGBEncoding;
+  const sp=(r,mat,full)=>{const m=new THREE.Mesh(full?new THREE.SphereGeometry(r,48,32):new THREE.SphereGeometry(r,48,32,cut.phiStart,cut.phiLength),mat);eg.add(m);return m};
+  sp(3,M(0xffffff,{map:tex,roughness:.6}));sp(2.99,M(0x6b4a36,{side:THREE.BackSide}));
+  sp(2.8,glow(0xd2551c,.45)).material.side=THREE.DoubleSide;
+  sp(1.7,glow(0xff9a2a,.8)).material.side=THREE.DoubleSide;
+  sp(.95,glow(0xfff0a0,1.1),true);
+  // flat cut faces (two half-discs per layer) so the layers read clearly
+  [[3,0x6b4a36,.2],[2.8,0xd2551c,.45],[1.7,0xff9a2a,.8]].forEach(([r,c,e])=>{[0,Math.PI*1.5].forEach(ph=>{const d=new THREE.Mesh(new THREE.CircleGeometry(r,48,Math.PI/2,Math.PI),glow(c,e));d.material.side=THREE.DoubleSide;d.rotation.y=ph-Math.PI/2;d.position.multiplyScalar(0);d.renderOrder=-1;eg.add(d)})});
+  eg.rotation.y=Math.PI*.82;eg.rotation.x=.25;
+  const labs=[['Crust',3.2,2.3],['Mantle',2.6,1.2],['Outer core',1.8,.1],['Inner core',.6,-.9]].map(([t,r,y])=>{const l=label(t,{size:30,scale:.7});l.position.set(r*.75,y,r*.75);world.add(l);return l});
+  const stars=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:900},()=>rnd(-60,60)),3)),new THREE.PointsMaterial({color:0xffe9c8,size:.12}));world.add(stars);
+  let t0=0;ticks.push(dt=>{t0+=dt;eg.rotation.y=Math.PI*.82+Math.sin(t0*.3)*.35;labs.forEach(l=>l.visible=Math.abs(Math.sin(t0*.3))<.6)});
+  menuView()}
+function menuView(){const port=innerWidth<700||innerWidth/innerHeight<1;setView({target:port?V3(0,-2.6,0):V3(-3.6,0,0),yaw:.15,pitch:.18,dist:port?12:12,yawLim:.4,pMin:-.2,pMax:.8});view.yaw0=.15}
+addEventListener('resize',()=>{if(inMenu)menuView()});
+function starStr(n){return '★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>'}
+function unlocked(id){return TEACHER||id<=save.unlocked}
+function goMenu(){abortAll();setShift(false);if(window.speechSynthesis)speechSynthesis.cancel();$('#hud').classList.remove('on');$('#task').classList.remove('on');$('#quiz').classList.remove('on');$('#done').classList.remove('on');menuScene();show('menu');updMenu()}
+function updMenu(){const n=Object.keys(save.best).length;$('#playLbl').textContent=n?(n>=LEVELS.length?'Play again':'Continue'):'Play';
+  $('#lvSum').textContent=` ${n} of ${LEVELS.length} done · ${save.xp} XP`;
+  $('#bSound').textContent=save.sound?'🔊 Sound on':'🔇 Sound off';$('#bSound').setAttribute('aria-pressed',save.sound);
+  $('#bVoice').textContent=save.voice?'🗣️ Read aloud on':'🗣️ Read aloud off';$('#bVoice').setAttribute('aria-pressed',save.voice)}
+function goLevels(){goMenu();show('levels');
+  const tot=Object.values(save.best).reduce((a,b)=>a+b,0);
+  $('#stats').innerHTML=`<div><b>${save.xp}</b>XP</div><div><b>${tot}</b>of ${LEVELS.length*3} stars</div><div><b>${save.badges.length}</b>badges</div>${TEACHER?'<div style="color:var(--teal)">Teacher mode: all levels unlocked</div>':''}`;
+  $('#lvGrid').innerHTML=LEVELS.map(L=>{const u=unlocked(L.id),b=save.best[L.id]||0;
+    return `<button class="lv ${u?'play':'lock'}" data-id="${L.id}" ${u?'':'aria-disabled="true"'}><div class="n">LEVEL ${L.id} ${u?'':'🔒'}</div><h3>${L.icon} ${L.title}</h3><p>${L.about}</p>
+      <div class="stars">${starStr(b)}</div>${L.std.map(s=>`<span class="std">${s}</span>`).join('')}${save.badges.includes(L.badge)?`<span class="std" style="background:rgba(255,201,74,.2);color:var(--gold)">🏅 ${L.badge}</span>`:''}</button>`}).join('');
+  document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const id=+b.dataset.id;if(unlocked(id))startLevel(id);else{sfx.bad();toast('Finish the level before it to unlock this one.')}})}
+async function startLevel(id){const L=LEVELS[id-1];inMenu=false;setShift(true);show(null);$('#done').classList.remove('on');$('#hud').classList.add('on');$('#hTitle').textContent=`Level ${id} · ${L.title}`;$('#hXp').textContent=save.xp+' XP';
+  try{const wrong=await L.run();finish(L,wrong)}catch(e){if(e!==ABORT){console.error(e);toast('Oops, something went wrong. Try the level again.')}}}
+function finish(L,wrong){const stars=wrong===0?3:wrong<=2?2:1,prev=save.best[L.id]||0,first=!prev;
+  const gain=first?100+stars*20:Math.max(0,stars-prev)*20+10;save.xp+=gain;save.best[L.id]=Math.max(prev,stars);
+  const newBadge=!save.badges.includes(L.badge);if(newBadge)save.badges.push(L.badge);save.unlocked=Math.max(save.unlocked,L.id+1);persist();
+  $('#hXp').textContent=save.xp+' XP';$('#task').classList.remove('on');sfx.good();
+  $('#dT').textContent=`${L.icon} ${L.title}`;$('#dStars').innerHTML=starStr(stars);
+  $('#dBadge').innerHTML=newBadge?`<div class="badgeIc">🏅</div><div><b>New badge: ${L.badge}</b></div>`:'';
+  $('#dTxt').innerHTML=`+${gain} XP. ${wrong===0?'Every answer right on the first try!':wrong<=2?'Nice work! Replay any time to try for 3 stars.':'You finished it! Replay to earn more stars.'}`+(L.id===LEVELS.length?'<br><br>🎉 You finished every level of Terra Quest!':'');
+  const nx=$('#dNext');nx.style.display=L.id<LEVELS.length?'':'none';nx.onclick=()=>{$('#done').classList.remove('on');startLevel(L.id+1)};
+  $('#dLevels').onclick=()=>goLevels();$('#done').classList.add('on');speak(`Level complete! ${stars} stars.`)}
+$('#bPlay').onclick=()=>{sfx.click();const n=LEVELS.find(L=>!save.best[L.id]);startLevel(n?n.id:1)};
+$('#bLevels').onclick=()=>{sfx.click();goLevels()};
+$('#bHelp').onclick=()=>{sfx.click();show('help')};
+$('#bSound').onclick=()=>{save.sound=!save.sound;persist();updMenu();sfx.click()};
+$('#bVoice').onclick=()=>{save.voice=!save.voice;persist();updMenu();if(save.voice)speak('Read aloud is on.')};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{sfx.click();b.dataset.go==='menu'?goMenu():show(b.dataset.go)});
+$('#hMenu').onclick=()=>{sfx.click();goLevels()};
+$('#hSay').onclick=()=>speak(curText,true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#hud').classList.contains('on')&&!$('#quiz').classList.contains('on'))goLevels()});
+window.__tq={startLevel,LEVELS,camera,get level(){return level},save,view,get world(){return world}};
+resize();goMenu();$('#loading').remove();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
