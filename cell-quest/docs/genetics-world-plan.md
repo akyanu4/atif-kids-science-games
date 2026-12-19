@@ -28,11 +28,15 @@ New framework features (small and backwards compatible):
 | 4 | Mutation Research Center: change a gene, protein machine, neutral, beneficial and harmful outcomes | 6 | ✅ Done |
 | 5 | Animal Life Cycle Park: four life cycles, nesting mission | 7 | ✅ Done |
 | 6 | Plant Reproduction Garden: flower parts, fly a bee, seeds, dispersal, grow a plant | 8 | ✅ Done |
-| 7 | Genetic Variation Research Center: sexual vs asexual simulator | 9 | |
-| 8 | Variation ecosystem and Growth Experiment Laboratory | 10–11 | |
-| 9 | Ultimate challenge, teacher dashboard (levels, scores, mastery, wrong answers, progress report) | 12 | |
+| 7 | Genetic Variation Research Center: sexual vs asexual simulator | 9 | ✅ Done |
+| 8 | Variation ecosystem and Growth Experiment Laboratory | 10–11 | ✅ Done |
+| 9 | Ultimate challenge, teacher dashboard (levels, scores, mastery, wrong answers, progress report) | 12 | ✅ Done |
 
 Each phase: build one complete lab, play it start to finish in a browser on desktop and phone sizes, check the science, then raise `G_BUILT` so the next level opens.
+
+## Testing done for Phases 7–9
+
+- Played Levels 9, 10 and 11 start to finish in headless Chromium in Play mode, including wrong answers on purpose. Played Level 12 (golden helixes, monument, 8-question final, thinking questions, Genetics Champion badge). Opened the teacher dashboard with sample data. No console errors.
 
 ## Testing done for Phases 5–6
 
@@ -48,3 +52,8 @@ Each phase: build one complete lab, play it start to finish in a browser on desk
 - Checked portrait and landscape phone sizes and the World 2 map screen.
 - Checked that the original 8 cell levels and the mitochondria power plant still start and show the rover energy meter.
 - No console errors.
+
+
+## Teacher dashboard
+
+World 2 screen → **Teacher dashboard**: levels complete, stars, percent right first time per level, mastery per module (Mastered ≥ 80%, Developing ≥ 50%, Needs practice), most difficult questions, every wrong answer chosen, and a printable or copyable progress report. Data comes from `save.g.log` in the browser’s localStorage, so it shows one student on one device.
