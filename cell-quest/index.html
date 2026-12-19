@@ -365,7 +365,7 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
 <section id="gw" class="screen"><div class="wrap">
   <div class="top"><h2>World 2: The Genetics &amp; Life Adventure</h2><button class="back" data-back>Back</button></div>
   <p>Become a young genetic scientist. Drive around a research campus and run its labs to discover how living things inherit traits, reproduce, grow and develop.</p>
-  <p class="small">Built around the California NGSS middle-school life science standards MS-LS1-4, MS-LS1-5, MS-LS3-1 and MS-LS3-2. These standards are for grades 6 to 8. Module 1 is ready to play; the other modules arrive in later updates.</p>
+  <p class="small">Built around the California NGSS middle-school life science standards MS-LS1-4, MS-LS1-5, MS-LS3-1 and MS-LS3-2. These standards are for grades 6 to 8. All 8 modules and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.</p>
   <button class="mbtn big" id="gwPlay" style="max-width:360px">Play World 2</button>
   <div id="gwGrid"></div>
 </div></section>
@@ -3448,6 +3448,337 @@ g_pl_expl:{g:1,k:'Explanation question',q:'Why do many flowers have bright petal
 BADGES.push({id:'g_life',n:'Life Cycle Ranger',d:'World 2: complete Level 7',ic:'🦋'},{id:'g_mod5',n:'Animal Behavior Expert',d:'World 2: finish Module 5',ic:'B'},
  {id:'g_garden',n:'Pollination Pilot',d:'World 2: complete Level 8',ic:'🐝'},{id:'g_mod6',n:'Seed Spreader',d:'World 2: finish Module 6',ic:'🌱'});
 G_BUILT=8;
+
+
+/* ================= World 2 · Modules 7-8 + final: reproduction, variation, growth, final challenge ================= */
+Object.assign(FICON,{
+ popI:'<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="4" fill="#f0a05a"/><circle cx="17" cy="12" r="4" fill="#f4f4f4"/><circle cx="12" cy="6" r="4" fill="#7a4a2a"/></svg>',
+ potI:'<svg viewBox="0 0 24 24"><path d="M6 13h12l-2 8H8z" fill="#c0703a"/><path d="M12 13V5M12 8c-3 0-4-2-4-3 3 0 4 1 4 3zm0 0c3 0 4-2 4-3-3 0-4 1-4 3z" stroke="#5df2a2" stroke-width="2" fill="#5df2a2"/></svg>'});
+/* a strip of colored gene bands, drawn on a sprite */
+function bandStrip(cols){const c=document.createElement('canvas');c.width=256;c.height=64;const t=new THREE.CanvasTexture(c),x=c.getContext('2d');
+  const draw=cs=>{x.clearRect(0,0,256,64);x.fillStyle='rgba(6,30,42,.85)';x.beginPath();x.roundRect?x.roundRect(2,2,252,60,16):x.rect(2,2,252,60);x.fill();
+    const w=236/cs.length;cs.forEach((col,i)=>{x.fillStyle=col;x.fillRect(10+i*w,12,w-4,40)});t.needsUpdate=true};draw(cols);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(3,.75,1);s.userData.set=draw;return s}
+
+/* ---------- Level 9: Two Ways to Create Life ---------- */
+const RP={par:['#ff6fa8','#38e1ff','#ffd23f','#5df2a2','#9d8cff','#ff8a3d'],mom:['#ff8a3d','#ff6fa8','#ffd23f','#c9b8ff','#5df2a2','#38e1ff'],dad:['#f6ead0','#c9b8ff','#7fd8ff','#ff5d73','#a8e05f','#ffe14a']};
+const BACX=[-12.5,-10,-7.5,-5],KITX=[4,6.5,9,11.5];
+function makeBac(){const g=new THREE.Group(),m=new THREE.Mesh(new THREE.CapsuleGeometry(.55,1.3,6,14),gloss(0x5df2a2,{emissive:0x1f9c74,emissiveIntensity:.35}));m.rotation.z=Math.PI/2;g.add(m);g.userData.m=m;return g}
+FAC.repro={
+  g:true,noEnergy:true,kick:'Genetic Variation Research Center',title:'Two Ways to Create Life',
+  analogy:'<b>Analogy:</b> asexual reproduction is <i>like</i> a photocopier: every copy matches the original. Sexual reproduction is <i>like</i> shuffling two decks of cards together: every hand is different.',
+  eq:'1 parent → identical genes · 2 parents → a new mix of genes',
+  overview:{p:[-5,11,23],l:[-2.5,3,-3]},
+  summary:'In asexual reproduction one parent makes offspring with the same genetic information as itself. In sexual reproduction each offspring gets half its genes from each of two parents, so offspring vary. Variation can help some offspring survive when the environment changes.',
+  quiz:['g_rp_asex','g_rp_sex','g_rp_var'],
+  outputs:[{k:'off',label:'Offspring',icon:'popI'}],
+  inputs(){return[{k:'p',label:'Parents',icon:'chrI',n:3}]},
+  welcome(){return `<h3>One parent or two?</h3><p>On the left, a single bacterium will reproduce by splitting. On the right, two Glimmerfox parents will have kits. The colored bars show each organism’s genes.</p><p class="small">Gene bars are a simplified model of genetic information.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'predict',uiOnly:1,t:'Make a prediction',cam:{p:[-5,11,23],l:[-2.5,3,-3]},d:'Scientists predict before they test. Look at the parents and their gene bars.'},
+   {id:'make',t:'Make offspring both ways',btn:'Make offspring both ways',cam:{p:[-5,11,23],l:[-2.5,3,-3]},
+    d:'The bacterium copies its DNA and splits in two, then each half splits again. The fox parents each pass on half of their genes to every kit.',
+    real:'Bacteria, yeast, strawberry runners and potato sprouts are real examples of asexual reproduction.'},
+   {id:'compare',uiOnly:1,t:'Compare the gene bars',cam:{p:[-4,10,21],l:[-1.5,3,-2]},d:'Look closely at the offspring’s gene bars and compare them with their parents.'},
+   {id:'sort',uiOnly:1,t:'Sort real examples',cam:{p:[-5,11,23],l:[-2.5,3,-3]},d:'Does each example use one parent or two?'},
+   {id:'disease',t:'A new disease arrives',btn:'Release the disease',cam:{p:[-5,11,23],l:[-2.5,3,-3]},
+    d:'A new disease harms organisms that carry the yellow version of gene 3. Who survives?',
+    real:'Asexual reproduction is fast and needs only one parent, but all the offspring are alike. Sexual reproduction needs two parents, but the variation it creates can help some offspring survive change.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x101e38,0x7fd8ff);
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(.4,5,14),gloss(0x2a3f60));wall.position.set(0,2.5,-4);sc.add(wall);
+    gSign(sc,'One parent (asexual)','#5df2a2',new V3(-8.5,8.6,-7),.9);gSign(sc,'Two parents (sexual)','#ff9fe0',new V3(8,8.6,-7),.9);
+    W.bp=makeBac();W.bp.scale.setScalar(1.2);W.bp.position.set(-8.5,2,-6);sc.add(W.bp);W.bpS=bandStrip(RP.par);W.bpS.position.set(-8.5,4.2,-6);sc.add(W.bpS);
+    W.mom=makeFox({fur:FURC.F,ears:'point',tail:'long'});W.mom.position.set(5,0,-6);sc.add(W.mom);W.momS=bandStrip(RP.mom);W.momS.position.set(5,4.6,-6);sc.add(W.momS);
+    W.dad=makeFox({fur:FURC.f,ears:'round',tail:'short'});W.dad.position.set(10.5,0,-6);sc.add(W.dad);W.dadS=bandStrip(RP.dad);W.dadS.position.set(10.5,4.6,-6);sc.add(W.dadS);
+    W.bacs=BACX.map(x=>{const b=makeBac();b.position.set(x,2,1);b.visible=false;sc.add(b);const s=bandStrip(RP.par);s.scale.set(2.2,.55,1);s.position.set(x,3.6,1);s.visible=false;sc.add(s);b.userData.s=s;return b});
+    W.kits=KITX.map(x=>{const f=makeFox();f.scale.setScalar(.55);f.position.set(x,0,1);f.visible=false;sc.add(f);const s=bandStrip(RP.mom);s.scale.set(2.2,.55,1);s.position.set(x,2.7,1);s.visible=false;sc.add(s);f.userData.s=s;return f});
+    W.ring=gRing(sc);W.ringAt={make:[0,.2,-2,9],disease:[0,.2,1,10]};W.click={};
+    return W},
+  reset(W){W.tw.length=0;W.pred=null;W.kitG=null;[...W.bacs,...W.kits].forEach(o=>{o.visible=false;o.userData.s.visible=false;o.scale.setScalar(o.userData.m?1:.55);o.position.y=o.userData.m?2:0;o.rotation.z=0});
+    W.bacs.forEach(b=>b.userData.m.material.color.setHex(0x5df2a2));fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;W.bp.rotation.y=Math.sin(t)*.2},
+  finish(W,b,m){facIO();if(m==='play'){gPlayed('repro');return '<div class="fb good">You compared asexual and sexual reproduction and saw why variation matters! +40 XP</div>'}
+    gWatched('repro');return '<p>Switch to <b>Play</b> to predict, compare and sort the examples yourself.</p>'}
+};
+{const S=FAC.repro.steps,by=id=>S.find(s=>s.id===id);
+ const PRED=['The one-parent (asexual) offspring','The two-parent (sexual) offspring','Both kinds','Neither kind'];
+ by('predict').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>Prediction:</b> which offspring will have exactly the same genes as their parent?</p><div style="display:grid;gap:5px">${PRED.map((o,i)=>`<button class="sec" data-o="${i}" style="text-align:left;padding:7px 10px">${o}</button>`).join('')}</div></div>`);
+   $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{W.pred=+bt.dataset.o;SFX.collect();actUI(`<span class="small">Prediction saved: <b>${PRED[W.pred]}</b>. Now let’s test it.</span>`);fWait(1600,go)})};
+ by('predict').run=(W,b,done)=>{toast('Prediction: one-parent offspring will be identical');W.pred=0;fWait(1800,done)};
+ const kitGenes=()=>{let g;do{g=RP.mom.map((c,i)=>Math.random()<.5?'m':'d')}while(g.every(x=>x==='m')||g.every(x=>x==='d'));return g};
+ by('make').run=(W,b,done)=>{SFX.scan();
+   // asexual: split twice
+   [[0,1],[2,3]].forEach((pair,r)=>fWait(r*1800,()=>pair.forEach(i=>{const o=W.bacs[i];o.visible=true;gTween(W,o,W.bp.position.clone(),new V3(BACX[i],2,1),1.2,()=>{o.userData.s.visible=true;facAdd('off',1)});SFX.collect()})));
+   // sexual: each kit gets a new mix
+   let gs;do{gs=W.kits.map(kitGenes)}while(!(gs.some(g=>g[2]==='m')&&gs.some(g=>g[2]==='d')));W.kitG=gs;
+   W.kits.forEach((k,i)=>fWait(600+i*700,()=>{const g=gs[i];setFox(k,{fur:g[0]==='m'?FURC.F:FURC.f,ears:g[1]==='m'?'point':'round',tail:g[4]==='m'?'long':'short'});
+     k.userData.s.userData.set(g.map((x,j)=>x==='m'?RP.mom[j]:RP.dad[j]));k.visible=true;gTween(W,k,new V3(7.7,0,-5),new V3(KITX[i],0,1),1,()=>{k.userData.s.visible=true;facAdd('off',1)});tone(500+i*80,.12,'triangle',.1)}));
+   fWait(4600,()=>{SFX.good();done()})};
+ const CQ=[{q:'How many one-parent offspring have exactly the parent’s gene bar?',o:['0','2','All 4','It changes every time'],a:2,h:'Compare each bacterium’s bar with the parent’s bar, band by band.'},
+   {q:'How many fox kits have exactly the same gene bar as Mom or Dad?',o:['None','1','2','All 4'],a:0,h:'Each kit’s bar mixes bands from Mom’s bar and Dad’s bar.'}];
+ by('compare').ui=(W,b,go)=>{let i=0;const ask=()=>{const r=CQ[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>${r.q}</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">${r.o.map((o,k)=>`<button class="sec" data-o="${k}" style="padding:7px">${o}</button>`).join('')}</div><div id="rFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{if(+bt.dataset.o===r.a){SFX.good();i++;if(i<CQ.length)fWait(300,ask);else{const ok=W.pred===0;
+       actUI(`<span class="small"><b style="color:${ok?'#c9ffe3':'#ffe9a6'}">${ok?'Your prediction was right!':'Your prediction was different from the result, and that’s fine: now you know.'}</b> One parent gives offspring identical genes. Two parents give each offspring a new mix, so they vary.</span>`);fWait(3600,go)}}
+     else{SFX.try();bt.disabled=true;$('#rFb').innerHTML=`<b style="color:#ffe9a6">Look again.</b> ${r.h}`}})};ask()};
+ by('compare').run=(W,b,done)=>{toast('All 4 bacteria match their parent');fWait(1800,()=>toast('No kit matches Mom or Dad exactly'));fWait(3800,done)};
+ const SORT=[['A bacterium splits in two','one'],['A strawberry plant sends out runners that grow new plants','one'],['A potato left in a cupboard grows sprouts that become new plants','one'],['Frog eggs are fertilized and grow into tadpoles','two'],['Pollen from one flower fertilizes another flower','two'],['A dog has a litter of puppies','two']];
+ by('sort').ui=(W,b,go)=>{let i=0;const ask=()=>{const [t,a]=SORT[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px" data-ans="${a}">${i+1} of ${SORT.length}: <b>${t}</b></p><div style="display:flex;gap:6px"><button class="sec" data-s="one" style="flex:1;padding:8px">One parent</button><button class="sec" data-s="two" style="flex:1;padding:8px">Two parents</button></div><div id="sFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.s===a){SFX.good();i++;$$('#fAct [data-s]').forEach(x=>x.disabled=true);$('#sFb').innerHTML=`<b style="color:#c9ffe3">Right!</b> ${a==='one'?'The new organisms have the same genes as the parent.':'Offspring get genes from two parents.'}`;fWait(1400,()=>{if(i<SORT.length)ask();else go()})}
+     else{SFX.try();$('#sFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${a==='one'?'Only one parent is involved here.':'This needs cells from two parents to join.'}`}})};ask()};
+ by('sort').run=(W,b,done)=>{SORT.forEach(([t,a],i)=>fWait(i*900,()=>toast((a==='one'?'One parent: ':'Two parents: ')+t)));fWait(SORT.length*900+800,done)};
+ by('disease').run=(W,b,done)=>{SFX.alarm();
+   W.bacs.forEach((o,i)=>fWait(400+i*300,()=>{o.userData.m.material.color.setHex(0x6a7078);rampV(W,o.scale,'y',.4,800);tone(260-i*20,.2,'sawtooth',.05)}));
+   let saved=0;const gs=W.kitG||W.kits.map(()=>['m','m','d','m','m','m']);
+   W.kits.forEach((k,i)=>fWait(1800+i*400,()=>{if(gs[i][2]==='m'){rampV(W,k.rotation,'z',1.4,800);tone(240,.2,'sawtooth',.05)}else{saved++;SFX.collect()}}));
+   fWait(4000,()=>{const n=gs.filter(g=>g[2]==='d').length;$('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">All 4 bacteria got sick: they were identical, and all had the yellow version. ${n} of 4 kits stayed healthy because they got Dad’s version of gene 3.</div>`);SFX.good();fWait(3800,done)})};
+}
+
+/* ---------- Level 10: Genetic Variation Ecosystem ---------- */
+const ECOC={white:0xf4f4f4,orange:0xf0a05a,brown:0x6a3f22,grey:0x8a9098},ECON={white:'White',orange:'Orange',brown:'Brown',grey:'Grey'};
+const ENV={snow:{n:'Snowy tundra',c:0xeef6ff,tr:0xdfeaf2,s:{white:.85,grey:.6,orange:.45,brown:.4}},forest:{n:'Autumn forest',c:0x2a4018,tr:0x1f4a1a,s:{brown:.85,orange:.65,grey:.5,white:.35}},rocks:{n:'Grey rocks',c:0x5f646c,tr:0x4a4f56,s:{grey:.85,brown:.6,white:.5,orange:.45}}};
+FAC.eco={
+  g:true,noEnergy:true,kick:'Genetic Variation Research Center',title:'The Variation Ecosystem',
+  analogy:'<b>Analogy:</b> a varied population is <i>like</i> a team with players of many different skills: when the game changes, someone is ready for it.',
+  eq:'Variation + environment → who survives and reproduces',
+  overview:{p:[0,12,17],l:[0,4,-5]},
+  summary:'Individuals in a population vary because of their genes. In a given environment some variations help individuals survive and reproduce, so those traits become more common over generations. Organisms don’t change their genes on purpose.',
+  quiz:['g_ec_why','g_ec_purpose','g_ec_variety'],
+  outputs:[{k:'gen',label:'Generations',icon:'cycI'}],
+  inputs(){return[{k:'pop',label:'Foxes',icon:'popI',n:12}]},
+  welcome(){return `<h3>A changing world</h3><p>You’ll build a population of Glimmerfoxes with different fur colors, choose their habitat and watch hawks hunt them for several generations. Then the environment changes!</p><p class="small">In this model, kits have the same fur color as their parent.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'build',uiOnly:1,t:'Build a varied population',cam:{p:[0,12,17],l:[0,4,-5]},d:'Choose 12 Glimmerfoxes. Fur color is inherited. Include at least three different colors.'},
+   {id:'env',uiOnly:1,t:'Choose a habitat',cam:{p:[0,12,17],l:[0,4,-5]},d:'Where will your population live?'},
+   {id:'gens',t:'Run 4 generations',btn:'Run 4 generations',cam:{p:[0,12,17],l:[0,4,-5]},
+    d:'Hawks spot foxes that stand out against the ground more easily. Survivors have kits with their own fur color.',
+    real:'This is natural selection: the environment doesn’t change the foxes; it changes which foxes survive and have more kits.'},
+   {id:'change',uiOnly:1,t:'The environment changes',cam:{p:[0,12,17],l:[0,4,-5]},d:'Years later the habitat changes. Make a prediction.'},
+   {id:'gens2',t:'Run 4 more generations',btn:'Run 4 more generations',cam:{p:[0,12,17],l:[0,4,-5]},
+    d:'Watch which fur colors become more common in the new habitat.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x0f2030,0x7fd8ff);
+    W.ground=new THREE.Mesh(new THREE.CylinderGeometry(12,12.4,.5,48),M3(0xeef6ff,{envMapIntensity:.3}));W.ground.position.set(0,.25,-2);sc.add(W.ground);
+    W.trees=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,t=new THREE.Mesh(new THREE.ConeGeometry(1,3.4,8),M3(0xdfeaf2));t.position.set(Math.cos(a)*10.5,2,-2+Math.sin(a)*10.5);sc.add(t);W.trees.push(t)}
+    W.foxes=[];for(let i=0;i<16;i++){const f=makeFox();f.scale.setScalar(.68);f.position.set(-7.5+(i%6)*3,.5,-6.5+Math.floor(i/6)*3.8+(i%2)*.6);f.rotation.y=rnd(-.6,.6);f.visible=false;sc.add(f);W.foxes.push(f)}
+    W.scr=gScreen(sc,14,6,new V3(0,8.2,-14.5),0);
+    W.envSign=gSign(sc,'Habitat','#ffffff',new V3(0,4.3,-13.8),.9);
+    W.hawk=new THREE.Group();{S3(W.hawk,M3(0x6b4a3a),.5,.4,1.2);[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.BoxGeometry(2.6,.1,.9),M3(0x8a6a50));w.position.x=s*1.5;W.hawk.add(w)})}W.hawk.visible=false;sc.add(W.hawk);
+    W.ring=gRing(sc);W.ringAt={gens:[0,.6,-2,12.5],gens2:[0,.6,-2,12.5]};W.click={gens:W.ground,gens2:W.ground};
+    return W},
+  setEnv(W,k){const e=ENV[k];W.env=k;W.ground.material.color.setHex(e.c);W.trees.forEach(t=>{t.material.color.setHex(e.tr);t.visible=k!=='rocks'});W.envSign.visible=false;
+    const s=gSign(W.grp,'Habitat: '+e.n,'#ffffff',new V3(0,4.3,-13.8),.9);W.grp.remove(W.envSign);W.envSign=s},
+  show(W){const order=[];Object.keys(ECOC).forEach(c=>{for(let i=0;i<Math.round(W.pop[c]||0);i++)order.push(c)});const tot=order.length,sc=tot>16?16/tot:1;
+    const shown=tot>16?Object.keys(ECOC).flatMap(c=>Array(Math.round((W.pop[c]||0)*sc)).fill(c)):order;
+    W.foxes.forEach((f,i)=>{const c=shown[i];f.visible=!!c;if(c)setFox(f,{fur:ECOC[c]})})},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.font='700 20px Fredoka, sans-serif';x.fillStyle='#ffffff';x.textAlign='left';
+    x.fillText(`Generation ${W.hist.length-1} · ${ENV[W.env]?ENV[W.env].n:'choose a habitat'}`,14,28);
+    const cols=Object.keys(ECOC),H=W.hist,n=H.length,bw=Math.min(26,(w-40)/Math.max(1,n)/1.1),mx=Math.max(16,...H.map(p=>cols.reduce((a,c)=>a+(p[c]||0),0)));
+    H.forEach((p,j)=>{let y=h-20;cols.forEach(c=>{const v=(p[c]||0)/mx*(h-70);x.fillStyle='#'+ECOC[c].toString(16).padStart(6,'0');x.fillRect(20+j*bw*1.1,y-v,bw,v);y-=v});
+      if(p.mark){x.fillStyle='#ffd23f';x.fillRect(20+j*bw*1.1-4,40,3,h-60)}});
+    cols.forEach((c,i)=>{x.fillStyle='#'+ECOC[c].toString(16).padStart(6,'0');x.fillRect(w-120,42+i*24,16,16);x.fillStyle='#fff';x.font='700 16px Nunito, sans-serif';x.fillText(`${ECON[c]} ${Math.round(H[n-1][c]||0)}`,w-98,56+i*24)})})},
+  reset(W){W.tw.length=0;W.pop={white:3,orange:3,brown:3,grey:3};W.hist=[{...W.pop}];W.env=null;W.env2=null;W.pred=null;this.setEnv(W,'snow');W.env=null;W.envSign.visible=false;W.foxes.forEach(f=>f.visible=false);W.hawk.visible=false;W.hawkT=-1;this.chart(W);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    if(W.hawkT>=0){W.hawkT+=dt;const a=W.hawkT*1.3;W.hawk.position.set(Math.cos(a)*7,9+Math.sin(a*2),-2+Math.sin(a)*7);W.hawk.rotation.y=-a}},
+  finish(W,b,m){facIO();const top=k=>Object.keys(ECOC).sort((a,b2)=>(W.pop[b2]||0)-(W.pop[a]||0))[0];
+    const sum=`<p>After the change to the <b>${ENV[W.env].n.toLowerCase()}</b>, the most common fur color became <b>${ECON[top()].toLowerCase()}</b>.</p>`;
+    if(m==='play'){gPlayed('eco');return `<div class="fb good">You watched natural selection at work! +40 XP</div>${sum}`}
+    gWatched('eco');return sum+'<p>Switch to <b>Play</b> to build your own population and make predictions.</p>'}
+};
+{const S=FAC.eco.steps,by=id=>S.find(s=>s.id===id),E=FAC.eco;
+ by('build').ui=(W,b,go)=>{const draw=()=>{const tot=Object.values(W.pop).reduce((a,v)=>a+v,0),kinds=Object.values(W.pop).filter(v=>v>0).length;
+     actUI(`<div style="width:100%">${Object.keys(ECOC).map(c=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:16px;height:16px;border-radius:50%;background:#${ECOC[c].toString(16).padStart(6,'0')}"></span><span style="flex:1">${ECON[c]}</span><button class="sec" data-m="${c}" style="min-height:34px;padding:2px 12px">−</button><b style="width:22px;text-align:center">${W.pop[c]}</b><button class="sec" data-p="${c}" style="min-height:34px;padding:2px 12px">+</button></div>`).join('')}
+       <button class="pri" id="eGo" style="width:100%;margin-top:6px">Release the population</button><div id="eFb" class="small" style="margin-top:4px">${tot} of 12 foxes · ${kinds} colors</div></div>`);
+     $$('#fAct [data-m]').forEach(bt=>bt.onclick=()=>{const c=bt.dataset.m;if(W.pop[c]>0){W.pop[c]--;tone(400,.06,'triangle',.06);draw()}});
+     $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{const c=bt.dataset.p;if(tot<12){W.pop[c]++;tone(600,.06,'triangle',.06);draw()}else{SFX.try();$('#eFb').innerHTML='<b style="color:#ffe9a6">12 foxes is the limit.</b> Take one away first.'}});
+     $('#eGo').onclick=()=>{if(tot!==12){SFX.try();$('#eFb').innerHTML=`<b style="color:#ffe9a6">Choose exactly 12 foxes</b> (you have ${tot}).`;return}
+       if(kinds<3){SFX.try();$('#eFb').innerHTML='<b style="color:#ffe9a6">Add more variety:</b> use at least three fur colors.';return}
+       SFX.good();W.hist=[{...W.pop}];E.show(W);E.chart(W);fac.io.pop=12;actUI('<span class="small">Your varied population is ready.</span>');fWait(1200,go)}};draw()};
+ by('build').run=(W,b,done)=>{W.pop={white:3,orange:3,brown:3,grey:3};W.hist=[{...W.pop}];E.show(W);E.chart(W);fWait(1600,done)};
+ by('env').ui=(W,b,go)=>{actUI(`<div style="width:100%"><div style="display:grid;gap:6px">${Object.keys(ENV).map(k=>`<button class="sec" data-e="${k}" style="text-align:left;padding:8px 10px">${ENV[k].n}</button>`).join('')}</div></div>`);
+   $$('#fAct [data-e]').forEach(bt=>bt.onclick=()=>{E.setEnv(W,bt.dataset.e);E.chart(W);SFX.good();actUI(`<span class="small">Habitat: <b>${ENV[W.env].n}</b>.</span>`);fWait(1200,go)})};
+ by('env').run=(W,b,done)=>{E.setEnv(W,'snow');E.chart(W);fWait(1400,done)};
+ const gen=W=>{const s=ENV[W.env].s,np={};let tot=0;
+   /* survivors have kits with their own fur color; the habitat holds about 16 foxes; a little chance in each generation */
+   Object.keys(ECOC).forEach(c=>{const v=(W.pop[c]||0)*s[c]*(.85+Math.random()*.3);np[c]=v;tot+=v});
+   Object.keys(np).forEach(c=>{np[c]=np[c]*16/tot;if(np[c]<.5)np[c]=0});
+   W.pop=np;W.hist.push({...np});E.show(W);E.chart(W);facAdd('gen',1)};
+ const runGens=(W,n,done)=>{W.hawk.visible=true;W.hawkT=0;SFX.alarm();for(let g=0;g<n;g++)fWait(900+g*1500,()=>{gen(W);tone(420+g*60,.15,'triangle',.1)});fWait(900+n*1500+400,()=>{W.hawk.visible=false;W.hawkT=-1;done()})};
+ by('gens').run=(W,b,done)=>{if(!W.env)E.setEnv(W,'snow');runGens(W,4,()=>{const best=Object.keys(ECOC).sort((a,c)=>(W.pop[c]||0)-(W.pop[a]||0))[0];
+   $('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">${ECON[best]} foxes are now the most common in the ${ENV[W.env].n.toLowerCase()}. They blend in, so more of them survived to have kits.</div>`);fWait(3000,done)})};
+ by('change').ui=(W,b,go)=>{const to=W.env==='snow'?'forest':'snow';W.env2=to;
+   actUI(`<div style="width:100%"><p style="margin:0 0 6px">${to==='forest'?'The climate warms. The snow melts and an autumn forest grows.':'The climate cools. Snow now covers the ground all year.'} <b>Predict:</b> which fur color will become most common?</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Object.keys(ECOC).map(c=>`<button class="sec" data-c="${c}" style="padding:8px">${ECON[c]}${(W.pop[c]||0)?'':' (none left)'}</button>`).join('')}</div></div>`);
+   $$('#fAct [data-c]').forEach(bt=>bt.onclick=()=>{W.pred=bt.dataset.c;SFX.collect();E.setEnv(W,to);W.hist[W.hist.length-1].mark=1;E.chart(W);actUI(`<span class="small">Prediction saved: <b>${ECON[W.pred]}</b>. The habitat is now the ${ENV[to].n.toLowerCase()}.</span>`);fWait(1800,go)})};
+ by('change').run=(W,b,done)=>{const to=W.env==='snow'?'forest':'snow';W.env2=to;E.setEnv(W,to);W.hist[W.hist.length-1].mark=1;E.chart(W);toast('The habitat changed to the '+ENV[to].n.toLowerCase());fWait(2000,done)};
+ by('gens2').run=(W,b,done)=>{if(W.env2&&W.env!==W.env2)E.setEnv(W,W.env2);runGens(W,4,()=>{const best=Object.keys(ECOC).sort((a,c)=>(W.pop[c]||0)-(W.pop[a]||0))[0],gone=Object.keys(ECOC).filter(c=>!(W.pop[c]>0));
+   $('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">${ECON[best]} is now the most common color.${W.pred?(W.pred===best?' Your prediction was right!':' Your prediction was '+ECON[W.pred].toLowerCase()+'; the population surprised you.'):''} ${gone.length?'Colors that disappeared ('+gone.map(c=>ECON[c].toLowerCase()).join(', ')+') can’t come back unless a new mutation happens. ':''}No fox changed its fur on purpose: the variation was already there.</div>`);fWait(4200,done)})};
+}
+
+/* ---------- Level 11: The Growth Experiment ---------- */
+const GRV={dwarf:15,medium:30,tall:45},GFAC={low:.45,med:.8,high:1},GWAT={low:.45,med:.85,high:.75};
+function makePlant(){const g=new THREE.Group(),stem=new THREE.Mesh(HX.cyl,M3(0x3fa34d));stem.scale.set(.12,1,.12);g.add(stem);
+  const leaves=[0,1,2].map(i=>{const l=S3(g,M3(0x4fc24f),.5,.08,.22,0,0,0);return l});const head=makeFlower(0xd63a8f,.4);head.children[0].visible=false;g.add(head);
+  const pot=new THREE.Mesh(new THREE.CylinderGeometry(.9,.65,1.2,14),M3(0xc0703a));pot.position.y=-.6;g.add(pot);
+  g.userData.setH=h=>{h=Math.max(.05,h);stem.scale.y=h;stem.position.y=h/2;const hs=Math.min(1,.4+h*.15);head.position.y=h-2.5*hs;head.scale.setScalar(hs);head.visible=h>1.2;leaves.forEach((l,i)=>{l.position.set(i%2?.4:-.4,h*(.25+i*.22),0);l.rotation.z=i%2?-.4:.4;l.visible=h>.4+i*.5})};g.userData.setH(.05);return g}
+FAC.growth={
+  g:true,noEnergy:true,kick:'Growth Experiment Laboratory',title:'Genes and Environment',
+  analogy:'<b>Analogy:</b> genes are <i>like</i> a recipe and the environment is <i>like</i> the kitchen. A great recipe still needs good ingredients and a working oven.',
+  eq:'Growth = genes (what’s possible) + environment (what actually happens)',
+  overview:{p:[1,10,20],l:[1,3,-4]},
+  summary:'Genes set the range of how an organism can grow. Environmental factors such as light, water, nutrients and food decide where in that range it ends up. Both affect growth.',
+  quiz:['g_gr_env','g_gr_gene','g_gr_fair'],
+  outputs:[{k:'pl',label:'Plants grown',icon:'potI'}],
+  inputs(){return[{k:'v',label:'Varieties',icon:'seedI',n:3}]},
+  welcome(){return `<h3>Why do plants grow differently?</h3><p>Is it their genes, or the conditions they grow in? You’ll run two fair tests to find out.</p><p class="small">Heights are from a simple model of a made-up plant.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'fair',uiOnly:1,t:'Plan a fair test',cam:{p:[-6,9,15],l:[-6,5,-4]},d:'Experiment 1: three pots, all with seeds from the same tall-variety packet, so their genes are alike. Change only one factor so the test is fair.'},
+   {id:'grow1',t:'Grow for 4 weeks',btn:'Grow for 4 weeks',cam:{p:[-6,9,15],l:[-6,5,-4]},d:'Same genes, different environment. Watch the heights.',real:'Too little of something holds a plant back, and sometimes too much can hurt it too, like soggy roots from too much water.'},
+   {id:'vars',t:'Same conditions, different genes',btn:'Grow three varieties',cam:{p:[5,9,15],l:[6,5,-4]},d:'Experiment 2: a dwarf, a medium and a tall variety grow side by side with the same light, water and nutrients.',real:'Breeders choose plant varieties and animal breeds for their genes. A big cattle breed grows larger than a small breed on the same food.'},
+   {id:'sort',uiOnly:1,t:'Genes or environment?',cam:{p:[1,10,20],l:[1,3,-4]},d:'Sort each factor that affects growth.'},
+   {id:'both',uiOnly:1,t:'The mix-up test',cam:{p:[1,7,12],l:[1,3,-4]},d:'A tall-variety plant grows in a dark, dry corner. A dwarf-variety plant grows in perfect conditions.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x14261a,0xa8e05f);
+    const t1=new THREE.Mesh(new THREE.BoxGeometry(12,.4,3),M3(0x6a5a4a));t1.position.set(-6,1,-4);sc.add(t1);const t2=t1.clone();t2.position.x=7;sc.add(t2);
+    gSign(sc,'Experiment 1: same genes','#a8e05f',new V3(-6,14.2,-5),.85);gSign(sc,'Experiment 2: same conditions','#ffd23f',new V3(7,14.2,-5),.85);
+    W.p1=[-10,-6,-2].map(x=>{const p=makePlant();p.position.set(x,2.4,-4);sc.add(p);const t=plate('','#ffffff',.8);t.position.set(x,.2,-2.2);t.scale.set(2.6,1.3,1);sc.add(t);p.userData.t=t;return p});
+    W.p2=[3,7,11].map((x,i)=>{const p=makePlant();p.position.set(x,2.4,-4);sc.add(p);const t=plate(['Dwarf','Medium','Tall'][i],'#ffd23f',.8);t.position.set(x,.2,-2.2);t.scale.set(2.6,1.3,1);sc.add(t);p.userData.t=t;return p});
+    W.h1=[0,0,0].map((_,i)=>{const t=plate('','#5df2a2',.7);t.position.set([-10,-6,-2][i],11.4,-4);sc.add(t);return t});W.h2=[0,0,0].map((_,i)=>{const t=plate('','#5df2a2',.7);t.position.set([3,7,11][i],11.4,-4);sc.add(t);return t});
+    W.lamps=[-10,-6,-2].map(x=>{const l=S3(sc,M3(0xfff2a0,{emissive:0xffe070,emissiveIntensity:.8}),.7,.25,.7,x,12.8,-4);return l});
+    W.mix=[-1,3].map((x,i)=>{const p=makePlant();p.position.set(x,.6,4);sc.add(p);const t=plate(i?'Dwarf · perfect':'Tall · dark and dry','#ffffff',.7);t.position.set(x,-.2,6.2);t.scale.set(3.2,1.6,1);sc.add(t);p.userData.t=t;p.visible=false;t.visible=false;return p});
+    W.mixH=[-1,3].map(x=>{const t=plate('','#5df2a2',.7);t.position.set(x,8,4);sc.add(t);t.visible=false;return t});
+    W.ring=gRing(sc);W.ringAt={grow1:[-6,1.3,-4,7],vars:[7,1.3,-4,7]};W.click={grow1:t1,vars:t2};
+    return W},
+  reset(W){W.tw.length=0;W.factor=null;[...W.p1,...W.p2,...W.mix].forEach(p=>{p.userData.setH(.05);p.userData.hv={v:.05}});W.p1.forEach(p=>p.userData.t.userData.set('?'));W.h1.forEach(t=>t.userData.set(''));W.h2.forEach(t=>t.userData.set(''));
+    W.lamps.forEach(l=>l.material.emissiveIntensity=.8);W.mix.forEach(p=>{p.visible=false;p.userData.t.visible=false});W.mixH.forEach(t=>t.visible=false);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;[...W.p1,...W.p2,...W.mix].forEach(p=>p.userData.hv&&p.userData.setH(p.userData.hv.v))},
+  finish(W,b,m){facIO();if(m==='play'){gPlayed('growth');return '<div class="fb good">You separated the effects of genes and environment with fair tests! +40 XP</div>'}
+    gWatched('growth');return '<p>Switch to <b>Play</b> to plan the fair test and sort the factors yourself.</p>'}
+};
+{const S=FAC.growth.steps,by=id=>S.find(s=>s.id===id);
+ const FN={light:'Light',water:'Water',nut:'Nutrients'},LV=['low','med','high'],LVN={low:'Low',med:'Medium',high:'High'};
+ const setFactor=(W,f)=>{W.factor=f;W.p1.forEach((p,i)=>{const lab=['Light','Water','Food'].map((n,j)=>`${n}: ${f===['light','water','nut'][j]?LVN[LV[i]]:'Med'}`);p.userData.t.userData.set(`${FN[f]}: ${LVN[LV[i]]}`)});W.lamps.forEach((l,i)=>l.material.emissiveIntensity=f==='light'?[.15,.6,1.2][i]:.6)};
+ const grow=(W,p,cm,t,ms)=>{rampV(W,p.userData.hv,'v',cm/6,ms||2400,()=>{t.userData.set(Math.round(cm)+' cm');t.visible=true})};
+ by('fair').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Which factor will you change between the three pots?</p><div style="display:grid;gap:5px">${Object.keys(FN).map(k=>`<button class="sec" data-f="${k}" style="text-align:left;padding:8px 10px">Only ${FN[k].toLowerCase()} (low, medium, high)</button>`).join('')}<button class="sec" data-f="all" style="text-align:left;padding:8px 10px">Change light, water and nutrients all at once</button></div><div id="gFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-f]').forEach(bt=>bt.onclick=()=>{const f=bt.dataset.f;if(f==='all'){SFX.try();$('#gFb').innerHTML='<b style="color:#ffe9a6">Not a fair test.</b> If you change everything at once, you can’t tell which factor caused the difference.';return}
+     SFX.good();setFactor(W,f);actUI(`<span class="small">Fair test: only <b>${FN[f].toLowerCase()}</b> changes. Everything else stays at medium.</span>`);fWait(1600,go)})};
+ by('fair').run=(W,b,done)=>{setFactor(W,'light');toast('Testing light: low, medium, high');fWait(1800,done)};
+ by('grow1').run=(W,b,done)=>{if(!W.factor)setFactor(W,'light');const T=W.factor==='water'?GWAT:GFAC;SFX.step();
+   W.p1.forEach((p,i)=>grow(W,p,GRV.tall*T[LV[i]]*(W.factor==='water'?1:.95),W.h1[i]));facAdd('pl',3);
+   fWait(3200,()=>{const hs=LV.map(l=>Math.round(GRV.tall*T[l]*(W.factor==='water'?1:.95)));$('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">Same genes, different heights: ${hs.join(' cm, ')} cm. ${W.factor==='water'?'Medium water grew tallest; too much water held the plant back a little.':'More '+FN[W.factor].toLowerCase()+' meant more growth.'} The environment changed how the plants grew.</div>`);SFX.good();fWait(3000,done)})};
+ by('vars').run=(W,b,done)=>{SFX.step();['dwarf','medium','tall'].forEach((v,i)=>grow(W,W.p2[i],GRV[v]*.9,W.h2[i]));facAdd('pl',3);
+   fWait(3200,()=>{$('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">Same conditions, different heights: about 14, 27 and 41 cm. These differences come from their genes.</div>');SFX.good();fWait(3000,done)})};
+ const SORT=[['Plant variety (dwarf or tall)','g'],['Amount of sunlight','e'],['Water during a drought','e'],['Fur color inherited from parents','g'],['Fertilizer in the soil','e'],['How much food an animal eats','e'],['Being a large breed of cattle','g'],['Space to grow in a crowded field','e']];
+ by('sort').ui=(W,b,go)=>{let i=0;const ask=()=>{const [t,a]=SORT[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px" data-ans="${a}">${i+1} of ${SORT.length}: <b>${t}</b></p><div style="display:flex;gap:6px"><button class="sec" data-s="g" style="flex:1;padding:8px">Genetic factor</button><button class="sec" data-s="e" style="flex:1;padding:8px">Environmental factor</button></div><div id="sFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.s===a){SFX.good();i++;$$('#fAct [data-s]').forEach(x=>x.disabled=true);$('#sFb').innerHTML=`<b style="color:#c9ffe3">Right!</b> ${a==='g'?'This is inherited through genes.':'This comes from the surroundings.'}`;fWait(1300,()=>{if(i<SORT.length)ask();else go()})}
+     else{SFX.try();$('#sFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${a==='g'?'This is passed from parents to offspring.':'This comes from the surroundings, not from parents.'}`}})};ask()};
+ by('sort').run=(W,b,done)=>{SORT.forEach(([t,a],i)=>fWait(i*800,()=>toast((a==='g'?'Genes: ':'Environment: ')+t)));fWait(SORT.length*800+800,done)};
+ const mixRun=(W,done)=>{W.mix.forEach(p=>{p.visible=true;p.userData.t.visible=true});const hs=[Math.round(GRV.tall*GFAC.low*.95),Math.round(GRV.dwarf)];W.mix.forEach((p,i)=>grow(W,p,hs[i],W.mixH[i]));fWait(3000,()=>done(hs))};
+ const MIXO=['The tall variety: genes are all that matter','The dwarf variety: conditions are all that matter','Hard to say: genes and environment both matter'];
+ by('both').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>Predict:</b> which will grow taller?</p><div style="display:grid;gap:5px">${MIXO.map((o,i)=>`<button class="sec" data-o="${i}" style="text-align:left;padding:7px 10px">${o}</button>`).join('')}</div><div id="bFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{const k=+bt.dataset.o;$$('#fAct [data-o]').forEach(x=>x.disabled=true);SFX.collect();$('#bFb').innerHTML='Growing…';
+     mixRun(W,hs=>{$('#bFb').innerHTML=`<b style="color:#c9ffe3">Tall variety: ${hs[0]} cm. Dwarf variety: ${hs[1]} cm.</b> The tall plant only reached ${hs[0]} of its possible 45 cm, and the dwarf grew to its full 15 cm. ${k===2?'Good thinking: both genes and environment mattered.':'Neither genes nor environment alone decided it: both mattered.'}`;SFX.good();fWait(4600,go)})})};
+ by('both').run=(W,b,done)=>mixRun(W,()=>{toast('Both genes and environment affect growth');fWait(2000,done)});
+}
+
+/* ---- intro art, levels 9-12, questions, badges ---- */
+Object.assign(GART,{
+ grepro:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#101e38"/><line x1="120" y1="10" x2="120" y2="110" stroke="#2a3f60" stroke-width="4"/>${[30,60,90].map((x,i)=>`<rect x="${x-12}" y="${50}" width="24" height="14" rx="7" fill="#5df2a2" class="gw-blink" style="animation-delay:${i*.3}s"/>`).join('')}${[150,180,210].map((x,i)=>`<circle cx="${x}" cy="57" r="10" fill="${['#f0a05a','#f6ead0','#f0a05a'][i]}"/><circle cx="${x}" cy="57" r="4" fill="${['#ff6fa8','#c9b8ff','#ffd23f'][i]}"/>`).join('')}<text x="60" y="95" fill="#5df2a2" font-size="13" text-anchor="middle" font-family="Fredoka, sans-serif">identical</text><text x="180" y="95" fill="#ff9fe0" font-size="13" text-anchor="middle" font-family="Fredoka, sans-serif">varied</text></svg>`,
+ geco:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#eef6ff"/><rect y="80" width="240" height="40" fill="#dfeaf2"/>${[[40,'#f4f4f4'],[90,'#f0a05a'],[140,'#6a3f22'],[190,'#8a9098']].map(([x,c],i)=>`<ellipse cx="${x}" cy="82" rx="14" ry="10" fill="${c}" stroke="#0002"/>`).join('')}<path d="M100 30 l20 -8 l20 8 l-20 -3 z" fill="#6b4a3a" class="gw-scan"/></svg>`,
+ ggrow:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#14261a"/>${[[50,30],[120,55],[190,80]].map(([x,h],i)=>`<rect x="${x-14}" y="96" width="28" height="18" fill="#c0703a"/><rect x="${x-2}" y="${96-h}" width="4" height="${h}" fill="#3fa34d"/><circle cx="${x}" cy="${96-h}" r="8" fill="#d63a8f" class="gw-blink" style="animation-delay:${i*.4}s"/>`).join('')}</svg>`,
+ gfinal:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0e1f38"/>${[...Array(12)].map((_,i)=>{const x=24+i*17;return `<line x1="${x}" y1="${30+Math.sin(i)*8}" x2="${x}" y2="${90-Math.sin(i)*8}" stroke="${['#ff6fa8','#ffd23f','#5df2a2','#38e1ff'][i%4]}" stroke-width="5"/>`}).join('')}<text x="120" y="66" fill="#ffd23f" font-size="26" text-anchor="middle" font-family="Fredoka, sans-serif" class="gw-blink">★ FINAL ★</text></svg>`});
+LAB('variation').rooms=[{fac:'repro',lv:9,n:'Two ways to make offspring'},{fac:'eco',lv:10,n:'Variation ecosystem'}];
+GDEF[9]=labLevel({lab:'variation',fac:'repro',title:'Two Ways to Create Life',art:'grepro',playT:'Run the reproduction lab in Play mode',
+  body:'<p>Some living things need two parents to make offspring. Others need just one! In the <b>Genetic Variation Research Center</b> you’ll run both kinds of reproduction side by side and compare the offspring’s genes.</p><p>First collect 4 <b>cell samples</b> around the campus.</p>',
+  collect:{type:'cell',n:4,spawn:6,t:'Collect 4 cell samples',d:k=>`Grab the green cell samples (${k}/4).`},
+  assess:['g_rp_pred','g_rp_expl'],badge:'g_repro',teaser:'Next: what happens to a varied population when its world changes?'});
+GTOK.cell={c:0x5df2a2,l:'C',msg:'Cell sample collected! Every living thing is made of cells.'};
+GDEF[10]=labLevel({lab:'variation',fac:'eco',title:'A Changing World',art:'geco',playT:'Run the variation ecosystem in Play mode',
+  body:'<p>Glimmerfoxes come in different fur colors, and fur color is inherited. Hawks hunt them from the sky. What happens to the population over many generations, and what happens when the environment changes?</p><p>Head back to the <b>Genetic Variation Research Center</b> and choose the <b>Variation ecosystem</b> room.</p>',
+  assess:['g_ec_pred','g_ec_expl'],badge:'g_eco',teaser:'Next: do genes or the environment decide how big something grows?'});
+GDEF[11]=labLevel({lab:'growth',fac:'growth',title:'The Growth Experiment',art:'ggrow',
+  body:'<p>Two plants from the same packet of seeds can end up very different sizes. Two different varieties in the same garden can too. Why?</p><p>Collect 4 <b>seed packets</b>, then run fair tests in the <b>Growth Experiment Laboratory</b>.</p>',
+  collect:{type:'seedpk',n:4,spawn:6,t:'Collect 4 seed packets',d:k=>`Grab the green seed packets (${k}/4).`},
+  assess:['g_gr_pred','g_gr_expl'],badge:'g_growth',teaser:'Next: the Ultimate Genetics Challenge at the giant DNA monument!'});
+GTOK.seedpk={c:0xa8e05f,l:'S',msg:'Seed packet collected! Every seed holds genes from its parent plants.'};
+GTOK.gold={c:0xffd23f,l:'★',msg:'Golden helix collected!'};
+const FINQ=['g_fin_1','g_fin_2','g_fin_3','g_fin_4','g_fin_5','g_fin_6','g_fin_7','g_fin_8'];
+GDEF[12]={intro:{title:'The Ultimate Genetics Challenge',art:'gfinal',body:'<p>You’ve explored every lab on the campus. Now it’s time to prove you’re a true young geneticist!</p><p>Collect <b>8 golden helixes</b>, one for each module, then drive to the <b>giant DNA monument</b> in the middle of the campus and take the final challenge.</p>',btn:'Start the challenge'},
+  spawn:()=>{for(let i=0;i<10;i++)gSpawn('gold')},
+  steps:[
+   {t:'Collect 8 golden helixes',item:1,d:()=>`One for each module (${Math.min(8,L.inv.gold||0)}/8).`,ok:()=>(L.inv.gold||0)>=8,target:()=>gNearestItem('gold')},
+   {t:'Drive to the giant DNA monument',d:()=>'It’s in the middle of the campus.',ok:()=>Math.hypot(car.pos.x,car.pos.z)<17,target:()=>new V3(0,0,0)},
+   {t:'Take the final challenge',d:()=>'Press <kbd>E</kbd> (or <b>Use</b>) at the monument. 8 questions, one from every module.',ok:()=>!!L.flags.final,target:()=>new V3(0,0,0)}],
+  assess:['g_fin_pred','g_fin_expl'],badge:'g_champ',teaser:'',
+  monument(){if(L.flags.final||L.step<2)return null;return{l:'Start the final challenge',f:()=>card({kick:'Ultimate Genetics Challenge',title:'8 questions, 8 modules',body:'<p>One question from every module: DNA, inheritance, Punnett squares, mutations, life cycles, plants, reproduction and growth. Take your time!</p>',btn:'Begin'},()=>chain(FINQ,()=>{L.flags.final=true;L.xp+=100;hudXP();toast('Final challenge complete! +100 XP',true);updMission()}))}}};
+GLV[11].g=['Collect a golden helix for every module','Answer the final challenge at the DNA monument'];
+GMODS[6].badge='g_mod7';GMODS[7].badge='g_mod8';
+Object.assign(Q,{
+g_rp_asex:{g:1,q:'Offspring made by asexual reproduction have…',o:['the same genetic information as their one parent','genes from two parents','completely new genes','no genes at all'],a:0,e:['Correct! One parent, identical genes.','That’s sexual reproduction.','They copy the parent’s genes.','Every living thing has genes.']},
+g_rp_sex:{g:1,q:'Why do offspring from sexual reproduction vary?',o:['Each one gets a different mix of genes from two parents','They choose which genes they want','Their parents change their genes each time','They don’t vary'],a:0,e:['Yes! Half from each parent, mixed by chance.','Offspring can’t choose their genes.','Parents pass on genes they already have.','They do vary, as your kits showed.']},
+g_rp_var:{g:1,q:'How can variation help a population survive a new disease?',o:['Some individuals may have genes that protect them','Variation makes everyone sick','The disease picks only identical organisms','It can’t help at all'],a:0,e:['Correct! With variety, some may survive.','Variation means not everyone is affected the same way.','Diseases affect organisms based on their traits, not whether they are identical.','In your test, varied kits survived when the identical bacteria didn’t.']},
+g_rp_pred:{g:1,k:'Prediction question',q:'A strawberry plant makes 5 new plants from its runners. Predict how their genes compare with the parent plant’s.',o:['They are the same as the parent’s','Each plant has a different mix','They have half the parent’s genes','They have no genes yet'],a:0,e:['Correct! Runners are asexual reproduction.','That would need two parents.','Each new plant has a full set of genes, copied from the parent.','Every living plant has genes.']},
+g_rp_expl:{g:1,k:'Explanation question',q:'A farmer grows only identical banana plants made from cuttings. A new disease could wipe them all out. Which explanation is best?',o:['They are genetically identical, so if one can’t resist the disease, none can','Bananas are always weak','Cuttings make plants grow too fast','Diseases only attack farms'],a:0,e:['Yes! No variation means no plants that happen to resist it.','Many bananas are healthy; the risk comes from all being the same.','Growth speed isn’t the problem.','Diseases can spread anywhere.']},
+g_ec_why:{g:1,q:'Why did foxes that matched the ground become more common?',o:['They were harder for hawks to spot, so more survived and had kits','They changed their fur to match','Hawks only hunt in the morning','They ate more food'],a:0,e:['Correct! That is natural selection.','Foxes can’t change their fur color on purpose.','Timing wasn’t part of the model.','Food wasn’t part of this model.']},
+g_ec_purpose:{g:1,q:'Did any fox change its genes because the environment changed?',o:['Yes, to survive','No: the variation was already there, and the environment affected who survived','Only the white ones did','Only the babies did'],a:1,e:['Organisms can’t change their genes on purpose.','Correct!','No fox changed its genes.','Kits inherit fur color from their parents.']},
+g_ec_variety:{g:1,q:'Why is a population with lots of variation more likely to survive a change?',o:['Some individuals may already have traits that suit the new conditions','Variation makes animals stronger','All individuals are the same','It isn’t more likely'],a:0,e:['Yes!','Variation means differences, not strength.','That’s a population with no variation.','Your simulation showed variety helps.']},
+g_ec_pred:{g:1,k:'Prediction question',q:'Brown and white rabbits live in a forest. Then the area gets snow all year. Predict what happens over many generations.',o:['White rabbits become more common','Brown rabbits turn white','Nothing changes','All rabbits disappear right away'],a:0,e:['Correct! White rabbits are harder to spot on snow.','Rabbits can’t change their fur on purpose.','The environment affects which rabbits survive.','Some rabbits, the white ones, can survive well.']},
+g_ec_expl:{g:1,k:'Explanation question',q:'Long ago, most foxes in a snowy valley were orange. Now most are white. Which explanation is best?',o:['White foxes survived and reproduced more, so the white-fur gene became more common','The foxes wanted to be white','Snow bleached their fur','Hawks prefer white foxes'],a:0,e:['Yes! That’s natural selection over generations.','Wanting doesn’t change genes.','Fur color is inherited, not bleached.','Hawks spot white foxes less on snow.']},
+g_gr_env:{g:1,q:'Three plants with the same genes grow to different heights. What caused the difference?',o:['Their environment, such as light or water','Their genes','They chose different heights','Nothing; they are the same height'],a:0,e:['Correct! Same genes, different conditions.','Their genes were alike.','Plants don’t choose.','Your experiment showed different heights.']},
+g_gr_gene:{g:1,q:'Three plant varieties grow in exactly the same conditions but reach different heights. Why?',o:['They have different genes','The soil was different','One got more light','They are the same'],a:0,e:['Correct!','The conditions were the same.','They all got the same light.','They grew to different heights.']},
+g_gr_fair:{g:1,q:'Why do scientists change only one factor in a fair test?',o:['So they know which factor caused the result','To make the experiment faster','Because plants only notice one factor','It doesn’t matter'],a:0,e:['Yes!','Speed isn’t the reason.','Plants respond to many factors.','It matters: otherwise the results are confusing.']},
+g_gr_pred:{g:1,k:'Prediction question',q:'Two puppies of the same large breed: one gets plenty of healthy food, the other gets too little. Predict how they grow.',o:['The well-fed puppy will probably grow larger','They will grow exactly the same because their genes are alike','The underfed puppy will grow larger','Food has nothing to do with growth'],a:0,e:['Correct! Genes set what’s possible; food affects how much they grow.','Environment matters too.','Too little food slows growth.','Food is an important environmental factor.']},
+g_gr_expl:{g:1,k:'Explanation question',q:'A tall-variety plant in a dark corner grew shorter than expected. Which explanation is best?',o:['Its genes allow it to grow tall, but too little light limited its growth','Its genes changed in the dark','It is really a dwarf variety','Light has no effect on plants'],a:0,e:['Yes! Both genes and environment affect growth.','The environment doesn’t change its genes.','Its genes are for a tall variety.','Plants need light to make food.']},
+g_fin_1:{g:1,q:'Module 1: What is a gene?',o:['A section of DNA with instructions that affect a trait','A whole chromosome','A type of cell','A protein spool'],a:0,e:['Correct!','A chromosome holds many genes.','Cells contain genes.','Spools are proteins DNA wraps around.']},
+g_fin_2:{g:1,q:'Module 2: A baby gets its alleles for each gene from…',o:['one parent','both parents, one allele from each','its grandparents only','the environment'],a:1,e:['It gets one from each parent.','Correct!','Grandparents’ alleles come through the parents.','Alleles are inherited.']},
+g_fin_3:{g:1,q:'Module 3: Tt × tt. What is the chance of a tt offspring?',o:['0%','25%','50%','100%'],a:2,e:['tt is possible: both parents can pass on t.','That’s for Tt × Tt.','Correct! Two of the four boxes are tt.','Tt can also pass on T.']},
+g_fin_4:{g:1,q:'Module 4: A mutation is always…',o:['harmful','helpful','a change in DNA that can be harmful, neutral or helpful','a change in an organism’s behavior'],a:2,e:['Many mutations are neutral, and some help.','Some are harmful.','Correct!','Mutations are changes in DNA.']},
+g_fin_5:{g:1,q:'Module 5: Which behavior helps baby birds survive?',o:['Parents keeping the eggs warm and feeding the chicks','Leaving the nest alone','Building the nest on open ground','Singing loudly at the nest all night'],a:0,e:['Correct!','Unprotected eggs are easy for predators.','Open ground is risky.','That could attract predators.']},
+g_fin_6:{g:1,q:'Module 6: What happens right after pollen lands on a stigma of the same kind of flower?',o:['A pollen tube grows down to the ovule for fertilization','The flower closes forever','The petals turn into seeds','The bee lays an egg'],a:0,e:['Correct!','Flowers don’t close for good.','Seeds come from ovules.','Bees don’t lay eggs in flowers.']},
+g_fin_7:{g:1,q:'Module 7: Which produces offspring with the most variation?',o:['Sexual reproduction','Asexual reproduction','Both the same','Neither'],a:0,e:['Correct! Genes from two parents are mixed.','Asexual offspring are identical.','They are different.','Sexual reproduction makes variation.']},
+g_fin_8:{g:1,q:'Module 8: What decides how tall a plant grows?',o:['Only its genes','Only its environment','Both its genes and its environment','Luck alone'],a:2,e:['The environment matters too.','Genes matter too.','Correct!','Genes and environment explain most of it.']},
+g_fin_pred:{g:1,k:'Prediction question',q:'Two parents are both Ff (orange). Predict the chance their kit is ff (cream).',o:['0%','25%','50%','75%'],a:1,e:['Each parent can pass on f.','Correct! 1 box in 4.','That’s for Ff × ff.','75% is the chance of orange.']},
+g_fin_expl:{g:1,k:'Explanation question',q:'Two sibling flowers from the same parents look different, and one grows taller. Which explanation is best?',o:['They inherited different mixes of alleles, and their environments may differ too','They chose to look different','One is an exact copy of a parent','Flowers never vary'],a:0,e:['Yes! Genes and environment both play a part.','Organisms don’t choose their traits.','Sexual reproduction mixes alleles from two parents.','Siblings often vary.']}
+});
+BADGES.push({id:'g_repro',n:'Reproduction Researcher',d:'World 2: complete Level 9',ic:'⚤'},{id:'g_eco',n:'Ecosystem Explorer',d:'World 2: complete Level 10',ic:'🦊'},{id:'g_mod7',n:'Variation Expert',d:'World 2: finish Module 7',ic:'V'},
+ {id:'g_growth',n:'Growth Scientist',d:'World 2: complete Level 11',ic:'📏'},{id:'g_mod8',n:'Genes + Environment Pro',d:'World 2: finish Module 8',ic:'G'},{id:'g_champ',n:'Genetics Champion',d:'World 2: complete the Ultimate Genetics Challenge',ic:'🏆'});
+G_BUILT=12;
+
+/* ---- Teacher dashboard (World 2) ---- */
+const QLV={dna:1,ch:2,gn:3,fa:4,pu:5,mu:6,lc:7,pl:8,rp:9,ec:10,gr:11,fin:12};
+const gqLevel=k=>QLV[k.split('_')[1]]||0;
+function renderTeacher(){const lg=save.g.log||{},keys=Object.keys(lg).filter(k=>Q[k]);
+  const lvRows=GLV.map((l,i)=>{const n=i+1,st=save.g.stars[n]||0,ks=keys.filter(k=>gqLevel(k)===n),a=ks.reduce((s,k)=>s+lg[k].n,0),f=ks.reduce((s,k)=>s+lg[k].first,0);
+    return `<tr><td>${n}</td><td>${l.t}</td><td>${st?'Done '+starStr(st):n<=save.g.unlocked?'Open':'Locked'}</td><td>${a?Math.round(f/a*100)+'% ('+f+'/'+a+')':'–'}</td></tr>`}).join('');
+  const mods=GMODS.map(m=>{const ks=keys.filter(k=>m.lv.includes(gqLevel(k))),a=ks.reduce((s,k)=>s+lg[k].n,0),f=ks.reduce((s,k)=>s+lg[k].first,0),p=a?f/a:null;
+    return{m,p,a,lab:p==null?'Not started':p>=.8?'Mastered':p>=.5?'Developing':'Needs practice'}});
+  const hard=keys.filter(k=>lg[k].wrong.length).sort((a,b)=>lg[b].wrong.length-lg[a].wrong.length).slice(0,6);
+  const wrongRows=keys.filter(k=>lg[k].wrong.length).map(k=>{const u=[...new Set(lg[k].wrong)];return `<li><b>L${gqLevel(k)}:</b> ${Q[k].q}<br><span class="small">Wrong answers chosen: ${u.map(i=>'“'+Q[k].o[i]+'”').join(', ')} · correct: “${Q[k].o[Q[k].a]}”</span></li>`}).join('');
+  const done=Object.keys(save.g.stars).length,tot=keys.reduce((s,k)=>s+lg[k].n,0),first=keys.reduce((s,k)=>s+lg[k].first,0);
+  $('#gwtBody').innerHTML=`<div class="tdash">
+   <div class="tsum"><div><b>${done}/12</b><span>levels complete</span></div><div><b>${tot?Math.round(first/tot*100)+'%':'–'}</b><span>questions right first time</span></div><div><b>${tot}</b><span>questions answered</span></div><div><b>${mods.filter(x=>x.lab==='Mastered').length}/9</b><span>modules mastered</span></div></div>
+   <h3>Mastery by module</h3><div class="tmods">${mods.map(x=>`<div class="tm"><div><b>${x.m.n<9?'Module '+x.m.n:''}</b> ${x.m.t}</div><div class="tbar"><i style="width:${x.p==null?0:Math.round(x.p*100)}%;background:${x.p==null?'#3a5878':x.p>=.8?'#5df2a2':x.p>=.5?'#ffd23f':'#ff5d73'}"></i></div><span class="small">${x.lab}${x.a?' · '+Math.round(x.p*100)+'% first try':''}</span></div>`).join('')}</div>
+   <h3>Levels and quiz scores</h3><table class="tt"><tr><th>#</th><th>Level</th><th>Status</th><th>Right first time</th></tr>${lvRows}</table>
+   <h3>Most difficult topics</h3>${hard.length?`<ol>${hard.map(k=>`<li>${Q[k].q} <span class="small">(${lg[k].wrong.length} wrong ${lg[k].wrong.length>1?'answers':'answer'}, Level ${gqLevel(k)})</span></li>`).join('')}</ol>`:'<p class="small">No wrong answers recorded yet.</p>'}
+   <h3>Incorrect answers</h3>${wrongRows?`<ul class="tw">${wrongRows}</ul>`:'<p class="small">None yet.</p>'}
+   <p class="small">Progress is saved in this browser on this device only. Standards: MS-LS1-4, MS-LS1-5, MS-LS3-1, MS-LS3-2 (grades 6–8).</p></div>`;
+  W2REPORT=()=>[`Cell Quest World 2 progress report (${new Date().toLocaleDateString()})`,`Levels complete: ${done}/12`,`Questions right first time: ${tot?Math.round(first/tot*100)+'%':'n/a'} of ${tot}`,'',...mods.map(x=>`${x.m.n<9?'Module '+x.m.n+' ':''}${x.m.t}: ${x.lab}${x.a?' ('+Math.round(x.p*100)+'%)':''}`),'','Most difficult:',...hard.map(k=>'- '+Q[k].q)].join('\n')}
+let W2REPORT=()=>'';
+{const sec=document.createElement('section');sec.id='gwt';sec.className='screen';
+ sec.innerHTML=`<div class="wrap"><div class="top"><h2>Teacher dashboard · World 2</h2><button class="back" id="gwtBack">Back</button></div><div class="row" style="justify-content:flex-start;gap:8px;margin:6px 0 10px"><button class="sec" id="gwtPrint">Print report</button><button class="sec" id="gwtCopy">Copy report text</button></div><div id="gwtBody"></div></div>`;
+ $('#gw').after(sec);screens.push('gwt');
+ const st=document.createElement('style');st.textContent=`.tdash h3{margin:18px 0 8px;font-family:Fredoka}.tsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tsum div{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px}.tsum b{display:block;font:700 28px Fredoka;color:#ffd23f}.tsum span{font-size:14px;color:var(--dim)}
+ .tmods{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.tm{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}.tbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);margin:6px 0 4px;overflow:hidden}.tbar i{display:block;height:100%}
+ .tt{width:100%;border-collapse:collapse;font-size:15px}.tt td,.tt th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}.tw li{margin:6px 0}
+ #gwt .wrap{overflow:auto;max-height:100%}@media print{body *{visibility:hidden}#gwt,#gwt *{visibility:visible}#gwt{position:absolute;inset:0;background:#fff;color:#000}#gwt .row,#gwtBack{display:none}}`;document.head.appendChild(st);
+ const btn=document.createElement('button');btn.className='sec';btn.id='gwTeach';btn.textContent='Teacher dashboard';btn.style.cssText='margin:8px 0 0 8px';$('#gwPlay').after(btn);
+ btn.onclick=()=>{show('gwt');renderTeacher()};$('#gwtBack').onclick=()=>show('gw');$('#gwtPrint').onclick=()=>window.print();
+ $('#gwtCopy').onclick=()=>{const t=W2REPORT();const fb=()=>{openModal(`<h2>Progress report</h2><textarea readonly style="width:100%;height:240px;font:14px Nunito;background:#0b1a2a;color:#fff;border-radius:10px;padding:8px">${t.replace(/</g,'&lt;')}</textarea><div class="row"><button class="pri" data-close>Close</button></div>`,null);bindClose()};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Report copied'),fb)}}
 
 window.__gw={GW,FAC,LABS,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
 
