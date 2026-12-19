@@ -1818,7 +1818,7 @@ function nextFacStep(){
   $('#fExplain').innerHTML=`<h3>${fac.i+1}. ${s.t}</h3><p>${s.d}</p>${s.real?`<div class="real">${s.real}</div>`:''}`;
   cfg.highlight(fac.W,fac.mode==='play'?s.id:null);
   if(fac.mode==='discover'){$('#fAct').innerHTML='<span class="small">Watching…</span>';fWait(900,()=>runFacStep())}
-  else if(s.ui){s.ui(fac.W,fac.batch,()=>{if(fac&&fac.cfg.steps[fac.i]===s&&!fac.busy&&fac.mode==='play')runFacStep()})}
+  else if(s.ui){s.ui(fac.W,fac.batch,()=>{if(fac&&fac.cfg.steps[fac.i]===s&&!fac.busy&&fac.mode==='play'){if(s.uiOnly){fac.busy=true;fWait(400,()=>{if(fac){fac.busy=false;nextFacStep()}})}else runFacStep()}})}
   else{
     $('#fAct').innerHTML=s.taps?`<button class="pri pulse" id="fGo">${s.btn}</button><div class="ftap"><div id="fTapBar"></div></div><span class="small">Tap the button or click the glowing machine ${s.taps} times.</span>`:`<button class="pri pulse" id="fGo">${s.btn}</button><span class="small">Or click the glowing machine.</span>`;
     $('#fGo').onclick=()=>facOperate();$('#fGo').focus({preventScroll:true});
@@ -2058,9 +2058,9 @@ FAC.mito={
    each lab is a FAC config. Built in phases: Module 1 (Levels 1-3)
    is playable now; later modules are listed on the world map.
    ================================================================ */
-const G_BUILT=3; // levels playable so far
+let G_BUILT=3; // levels playable so far (raised as modules are added)
 const GMODS=[
- {n:1,t:'The Genetic Library',d:'DNA, chromosomes and genes',lv:[1,2,3]},
+ {n:1,t:'The Genetic Library',d:'DNA, chromosomes and genes',lv:[1,2,3],badge:'g_mod1'},
  {n:2,t:'The Family Tree',d:'Passing traits from parents to offspring',lv:[4]},
  {n:3,t:'The Trait Laboratory',d:'Alleles and Punnett squares',lv:[5]},
  {n:4,t:'The DNA Repair Lab',d:'Mutations and their effects',lv:[6]},
@@ -2092,7 +2092,8 @@ const LABS=[
  {k:'garden',n:'Plant Reproduction Garden',a:225,c:0xff9fe0,lv:8},
  {k:'variation',n:'Genetic Variation Research Center',a:265,c:0x7fd8ff,lv:9},
  {k:'growth',n:'Growth Experiment Laboratory',a:305,c:0xa8e05f,lv:11}];
-LABS.forEach(l=>{const r=l.a*Math.PI/180;l.p=new V3(Math.sin(r)*70,0,Math.cos(r)*70);l.door=new V3(Math.sin(r)*57,0,Math.cos(r)*57)});
+const ROOMS={dna:[{fac:'dna',lv:1,n:'Double helix lab'},{fac:'genes',lv:3,n:'Gene scanner'}],variation:[{fac:'repro',lv:9,n:'Two ways to make offspring'},{fac:'eco',lv:10,n:'Variation ecosystem'}]};
+LABS.forEach(l=>{l.rooms=ROOMS[l.k]||[{fac:l.k,lv:l.lv,n:l.n}];const r=l.a*Math.PI/180;l.p=new V3(Math.sin(r)*70,0,Math.cos(r)*70);l.door=new V3(Math.sin(r)*57,0,Math.cos(r)*57)});
 const LAB=k=>LABS.find(l=>l.k===k);
 const BASEC={A:0xff6fa8,T:0xffd23f,G:0x5df2a2,C:0x38e1ff},PAIR={A:'T',T:'A',G:'C',C:'G'};
 const BASEHEX={A:'#ff6fa8',T:'#ffd23f',G:'#5df2a2',C:'#38e1ff'};
@@ -2146,7 +2147,7 @@ function setFox(g,t){
 }
 function letterSprite(ch,col,size){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
   x.fillStyle='rgba(6,30,42,.75)';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.strokeStyle=col;x.lineWidth=8;x.stroke();
-  x.fillStyle=col;x.font='700 78px Fredoka, Nunito, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,70);
+  x.fillStyle=col;const lo=ch!==ch.toUpperCase();x.font=lo?'800 84px Nunito, sans-serif':'700 78px Fredoka, Nunito, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,lo?50:70);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(size,size,1);return s}
 
 /* ---- the campus scene (built the first time World 2 opens) ---- */
@@ -2248,10 +2249,12 @@ const SPOOLG=new THREE.CylinderGeometry(.9,.9,1.3,18);
 function gSpawn(type,ch){
   const g=new THREE.Group();
   if(type==='base'){const b=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),gloss(BASEC[ch],{emissive:BASEC[ch],emissiveIntensity:.5}));g.add(b);const s=letterSprite(ch,BASEHEX[ch],2.2);s.position.y=1.9;g.add(s);g.add(glowSprite(BASEC[ch],4,.6))}
+  else if(GTOK[type]){const t=GTOK[type],o=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),gloss(t.c,{emissive:t.c,emissiveIntensity:.5,flatShading:true}));g.add(o);const sp=letterSprite(t.l,'#'+t.c.toString(16).padStart(6,'0'),2.2);sp.position.y=2;g.add(sp);g.add(glowSprite(t.c,4,.6))}
   else{const s=new THREE.Mesh(SPOOLG,gloss(0x9d8cff,{emissive:0x5b2bd6,emissiveIntensity:.5}));s.rotation.z=Math.PI/2;g.add(s);const w=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),mat(0xeae6ff));w.rotation.y=Math.PI/2;g.add(w);g.add(glowSprite(0x9d8cff,4,.6))}
   let p;for(let k=0;k<40;k++){const a=rnd(0,Math.PI*2),r=rnd(18,108);p=new V3(Math.cos(a)*r,1.6,Math.sin(a)*r);if(GW.solids.every(s=>s.p.distanceTo(new V3(p.x,0,p.z))>s.r+4)&&p.distanceTo(new V3(0,1.6,100))>14)break}
   g.position.copy(p);GW.scene.add(g);GW.items.push({g,type,ch,ph:rnd(0,7)});
 }
+const GTOK={};
 function gClearItems(){GW.items.forEach(i=>GW.scene.remove(i.g));GW.items.length=0}
 
 /* ---- level definitions (steps reuse the Cell Quest mission box) ---- */
@@ -2282,6 +2285,22 @@ const GDEF={
   assess:['g_gn_pred','g_gn_expl'],badge:'g_genes',teaser:''}
 };
 const LAB_FAC=n=>n===3?'genes':null;
+/* a standard lab level: (optional collecting) -> drive to lab -> run it in Play mode -> 3 questions -> thinking questions */
+function labLevel(o){const L0=LAB(o.lab),steps=[];
+  if(o.collect){const c=o.collect;steps.push({t:c.t,item:1,d:()=>c.d(Math.min(c.n,L.inv[c.type]||0)),ok:()=>(L.inv[c.type]||0)>=c.n,target:()=>gNearestItem(c.type)})}
+  steps.push({t:'Go to the '+L0.n,d:()=>'Follow the arrow and drive up to the lab’s door.',ok:()=>near(o.lab),target:()=>L0.door},
+   {t:o.playT||'Run the lab in Play mode',d:()=>'Press <kbd>E</kbd> at the door, then choose <b>Play: run it</b>.',ok:()=>!!L.flags['played_'+o.fac],target:()=>L0.door},
+   {t:'Answer the lab’s 3 questions',d:()=>'Finish the questions at the end of the lab run.',ok:()=>!!L.flags['q_'+o.fac],target:()=>L0.door});
+  return{intro:{title:o.title,art:o.art,body:o.body,btn:'Start mission'},spawn:()=>{if(o.collect)for(let i=0;i<o.collect.spawn;i++)gSpawn(o.collect.type)},steps,assess:o.assess,badge:o.badge,teaser:o.teaser||''}}
+/* mark a lab run done (Play mode) once */
+function gPlayed(key,xp){if(L&&L.g&&!L.flags['played_'+key]){L.flags['played_'+key]=true;addXP(xp||40)}}
+function gWatched(key){if(L&&L.g&&!L.flags['disc_'+key]){L.flags['disc_'+key]=true;addXP(10)}}
+/* text plate sprite (for alleles, genotypes, counters) */
+function plate(text,color,h){const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');let fs=70;const t=new THREE.CanvasTexture(c);
+  const draw=(tx,col)=>{col=col||color;fs=70;const ff=/^[A-Za-z]{2}$/.test(tx)?'800 FSpx Nunito, sans-serif':'700 FSpx Fredoka, Nunito, sans-serif',fy=/^[A-Za-z]{2}$/.test(tx)&&/[a-z]/.test(tx)?58:68;x.font=ff.replace('FS',fs);while(x.measureText(tx).width>220&&fs>24){fs-=4;x.font=ff.replace('FS',fs)}
+    x.clearRect(0,0,256,128);x.fillStyle='rgba(6,30,42,.85)';x.beginPath();x.roundRect?x.roundRect(8,10,240,108,30):x.rect(8,10,240,108);x.fill();x.strokeStyle=col;x.lineWidth=8;x.stroke();x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';x.fillText(tx,128,fy);t.needsUpdate=true};
+  draw(text);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(h*2,h,1);s.userData.set=draw;return s}
+const rampV=(W,obj,key,to,ms,done)=>{const from=obj[key],t0=performance.now();const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const k=Math.min(1,(performance.now()-t0)/ms);obj[key]=from+(to-from)*ezIO(k);if(k>=1){clearInterval(iv);done&&done()}},30)};
 function gNearestItem(type){let b=null,bd=1e9;for(const i of GW.items)if(i.type===type){const d=i.g.position.distanceTo(car.pos);if(d<bd){bd=d;b=i.g.position}}return b}
 
 let G=false,gfly=null;
@@ -2319,13 +2338,15 @@ function gLeave(){if(!G)return;G=false;$('#bScan').textContent='Scan';gClearItem
 function gAction(){
   for(const l of LABS){if(Math.hypot(car.pos.x-l.door.x,car.pos.z-l.door.z)>11)continue;
     if(!labOpen(l))return{l:l.lv<=G_BUILT?`${l.n}: opens at Level ${l.lv}`:`${l.n}: opens in a later update`,lock:true,f:()=>{SFX.try();toast(l.lv<=G_BUILT?'Finish the earlier levels to open this lab.':'This lab is still being built. It opens in a later update!')}};
-    if(l.k==='dna'&&L.n!==1&&L.n!==3&&save.g.unlocked>=3)return{l:'Enter the DNA lab',f:()=>gPickDnaRoom()};
-    const key=l.k==='dna'&&L.n===3?'genes':l.k;
-    return{l:'Enter the '+(key==='genes'?'gene scanner':l.n),f:()=>enterFacility(key)}}
+    const cur=l.rooms.find(r=>r.lv===L.n),open=l.rooms.filter(r=>r.lv<=G_BUILT&&r.lv<=save.g.unlocked);
+    if(cur)return{l:'Enter: '+(l.rooms.length>1?cur.n:l.n),f:()=>enterFacility(cur.fac)};
+    if(open.length>1)return{l:'Enter the '+l.n,f:()=>gPickRoom(l,open)};
+    return{l:'Enter the '+l.n,f:()=>enterFacility(open[0].fac)}}
+  if(L.n===12&&Math.hypot(car.pos.x,car.pos.z)<17&&GDEF[12]&&GDEF[12].monument)return GDEF[12].monument();
   return null;
 }
-function gPickDnaRoom(){openModal(`<div class="kick">DNA Research Laboratory</div><h2>Which room?</h2><div class="opts"><button class="opt" id="rD"><b>1</b>Double helix lab (Level 1)</button><button class="opt" id="rG"><b>2</b>Gene scanner (Level 3)</button></div><div class="row"><button class="sec" data-close>Cancel</button></div>`,null);bindClose();
-  $('#rD').onclick=()=>{$('#modal').classList.remove('on');mode='play';enterFacility('dna')};$('#rG').onclick=()=>{$('#modal').classList.remove('on');mode='play';enterFacility('genes')}}
+function gPickRoom(l,rooms){openModal(`<div class="kick">${l.n}</div><h2>Which room?</h2><div class="opts">${rooms.map((r,i)=>`<button class="opt" data-r="${i}"><b>${i+1}</b>${r.n} (Level ${r.lv})</button>`).join('')}</div><div class="row"><button class="sec" data-close>Cancel</button></div>`,null);bindClose();
+  $$('#mbox [data-r]').forEach(b=>b.onclick=()=>{$('#modal').classList.remove('on');mode='play';enterFacility(rooms[+b.dataset.r].fac)})}
 
 const gtmp=new V3(),gfwd=new V3();
 function gUpdate(dt){
@@ -2350,7 +2371,7 @@ function gUpdate(dt){
   // collect items
   for(let i=GW.items.length-1;i>=0;i--){const it=GW.items[i],p=it.g.position;p.y=1.8+Math.sin(t*2+it.ph)*.5;it.g.rotation.y+=dt*1.5;
     if(Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<4.2){GW.scene.remove(it.g);GW.items.splice(i,1);L.inv[it.type]=(L.inv[it.type]||0)+1;addXP(3);SFX.collect();
-      toast(it.type==='base'?`Base ${it.ch} collected! ${({A:'A pairs with T',T:'T pairs with A',G:'G pairs with C',C:'C pairs with G'})[it.ch]}.`:'Protein spool collected! DNA wraps around proteins like these.');
+      toast(it.type==='base'?`Base ${it.ch} collected! ${({A:'A pairs with T',T:'T pairs with A',G:'G pairs with C',C:'C pairs with G'})[it.ch]}.`:GTOK[it.type]?GTOK[it.type].msg:'Protein spool collected! DNA wraps around proteins like these.');
       if(save.g.cur)save.g.cur.inv=Object.assign({},L.inv);updMission()}}
   if(!L.done){const s=L.def.steps[L.step];if(s&&s.ok&&s.ok())nextStep()}
   L.mt-=dt;if(L.mt<=0){L.mt=.5;updMission()}
@@ -2382,7 +2403,7 @@ function gDrawMap(){
   let [ox,oy]=P(0,0);mx.fillStyle='rgba(56,225,255,.08)';mx.beginPath();mx.arc(ox,oy,124*s,0,7);mx.fill();mx.strokeStyle='#38e1ff';mx.lineWidth=5;mx.stroke();
   mx.fillStyle='#ff6fa8';mx.beginPath();mx.arc(ox,oy,9,0,7);mx.fill();
   for(const l of LABS){const[x,y]=P(l.p.x,l.p.z);mx.globalAlpha=labOpen(l)?1:.35;mx.fillStyle='#'+l.c.toString(16).padStart(6,'0');mx.beginPath();mx.arc(x,y,11,0,7);mx.fill()}mx.globalAlpha=1;
-  for(const i of GW.items){const[x,y]=P(i.g.position.x,i.g.position.z);mx.fillStyle=i.type==='base'?BASEHEX[i.ch]:'#9d8cff';mx.fillRect(x-4,y-4,8,8)}
+  for(const i of GW.items){const[x,y]=P(i.g.position.x,i.g.position.z);mx.fillStyle=i.type==='base'?BASEHEX[i.ch]:GTOK[i.type]?'#'+GTOK[i.type].c.toString(16).padStart(6,'0'):'#9d8cff';mx.fillRect(x-4,y-4,8,8)}
   if(L&&L.target){const[x,y]=P(L.target.x,L.target.z);mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.arc(x,y,14+Math.sin(performance.now()/200)*3,0,7);mx.stroke()}
   mx.restore();mx.fillStyle='#fff';mx.beginPath();mx.moveTo(c,c-14);mx.lineTo(c+10,c+10);mx.lineTo(c,c+5);mx.lineTo(c-10,c+10);mx.closePath();mx.fill();
 }
@@ -2397,14 +2418,14 @@ function gFinish(){
   const labFirst=!!L.flags.labAllFirst,asFirst=(L.qFirst-L.aStart.f)===(L.qTotal-L.aStart.t);
   const extra=[[labFirst,'Lab questions right first time'],[asFirst,'Thinking questions right first time']],stars=1+extra.filter(x=>x[0]).length;
   L.xp+=100+25*stars;
-  const earned=[def.badge].concat(n===3?['g_mod1']:[]).filter(id=>!save.badges.includes(id));earned.forEach(id=>save.badges.push(id));
+  const modEnd=GMODS.find(m=>m.lv[m.lv.length-1]===n),earned=[def.badge].concat(modEnd&&modEnd.badge?[modEnd.badge]:[]).filter(id=>id&&!save.badges.includes(id));earned.forEach(id=>save.badges.push(id));
   save.g.stars[n]=Math.max(save.g.stars[n]||0,stars);save.g.unlocked=Math.max(save.g.unlocked,Math.min(G_BUILT,n+1));
   const gained=L.xp;save.xp+=gained;L.xp=0;save.g.cur=null;store();hudXP();updMission();refreshLabs();SFX.win();
   const nx=n<G_BUILT?n+1:0;
-  card({kick:`World 2 · Level ${n} complete`,title:n===3?'Module 1 complete!':'Mission accomplished!',
+  card({kick:`World 2 · Level ${n} complete`,title:n===12?'Genetics Champion!':modEnd&&modEnd.n<9?`Module ${modEnd.n} complete!`:'Mission accomplished!',
     body:`<div class="bigstars">${starStr(stars)}</div><p class="small" style="text-align:center">★ Finished the level${extra.map(x=>` &nbsp; ${x[0]?'★':'☆'} ${x[1]}`).join('')}</p>
     <p style="text-align:center"><b style="color:#ffd23f;font-size:24px">+${gained} XP</b>${earned.length?'<br>New badge: <b>'+earned.map(id=>BADGES.find(b=>b.id===id).n).join(', ')+'</b>':''}</p>
-    ${nx?`<div class="fn"><b>Next: Level ${nx}, ${GLV[nx-1].t}.</b> ${def.teaser||''}</div>`:'<div class="fn">You finished <b>The Genetic Library</b>: DNA, chromosomes and genes. Next up is <b>Module 2: The Family Tree</b>, where Glimmerfox parents pass their genes to their babies. It opens in the next update.</div>'}`,
+    ${nx?`<div class="fn"><b>Next: Level ${nx}, ${GLV[nx-1].t}.</b> ${def.teaser||''}</div>`:n===12?'<div class="fn">You finished every lab on the campus: DNA, genes, inheritance, Punnett squares, mutations, life cycles, pollination, reproduction, variation and growth. You are a true young geneticist!</div>':'<div class="fn">You finished every level built so far. More labs open in the next update!</div>'}`,
     btn:nx?'Next level':'Keep exploring',extra:`${nx?'<button class="sec" id="dStay">Keep exploring</button>':''}<button class="sec" id="dMenu">Main menu</button>`},nx?()=>gStart(nx):null);
   if(nx)$('#dStay').onclick=()=>{modalReturn=null;closeModal()};
   $('#dMenu').onclick=()=>{modalReturn=null;$('#modal').classList.remove('on');toMenu()};
@@ -2785,6 +2806,314 @@ BADGES.push(
  {id:'g_chromo',n:'Chromosome Packer',d:'World 2: complete Level 2',ic:'X'},
  {id:'g_genes',n:'Gene Hunter',d:'World 2: find all 5 Glimmerfox genes',ic:'5'},
  {id:'g_mod1',n:'Genetic Library Graduate',d:'World 2: finish Module 1',ic:'L'});
+
+/* ================================================================
+   MODULES 2-4: Family tree, Punnett squares, mutations
+   ================================================================ */
+const FURC={F:0xf0a05a,f:0xf6ead0},AHEX={F:'#ff8a3d',f:'#f6ead0',E:'#ff6fa8',e:'#c9b8ff',P:'#b06bff',p:'#ffffff'};
+const sortG=g=>g.split('').sort((a,b)=>(a===a.toUpperCase()?0:1)-(b===b.toUpperCase()?0:1)||a.localeCompare(b)).join('');
+const foxLook=g=>({fur:/F/.test(g.fur)?FURC.F:FURC.f,ears:/E/.test(g.ears)?'point':'round',grey:false,tail:'long',spots:false,eyes:0x2b2b2b});
+const furWord=g=>/F/.test(g.fur)?'orange':'cream',earWord=g=>/E/.test(g.ears)?'pointed':'round';
+function foxIcon(g,w){const c='#'+(/F/.test(g.fur)?FURC.F:FURC.f).toString(16).padStart(6,'0'),pt=/E/.test(g.ears);
+  return `<svg viewBox="0 0 60 50" width="${w||44}" height="${(w||44)*50/60}"><ellipse cx="30" cy="34" rx="20" ry="13" fill="${c}"/><circle cx="30" cy="20" r="11" fill="${c}"/>${pt?`<path d="M21 14 L19 2 L27 10Z M39 14 L41 2 L33 10Z" fill="${c}"/>`:`<circle cx="21" cy="10" r="5" fill="${c}"/><circle cx="39" cy="10" r="5" fill="${c}"/>`}<circle cx="26" cy="19" r="1.8" fill="#222"/><circle cx="34" cy="19" r="1.8" fill="#222"/></svg>`}
+
+/* ---------------- LEVEL 4: FAMILY GENETICS LABORATORY ---------------- */
+const FAM={gpa:{n:'Grandpa Rufus',fur:'FF',ears:'EE'},gma:{n:'Grandma Willow',fur:'ff',ears:'ee'},mom:{n:'Mom Juniper',fur:'Ff',ears:'Ee'},
+  dads:[{n:'Dax',fur:'Ff',ears:'ee'},{n:'Bo',fur:'ff',ears:'Ee'},{n:'Rex',fur:'FF',ears:'EE'}]};
+FAC.family={
+  g:true,noEnergy:true,kick:'Family Genetics Laboratory',title:'The Family Tree',
+  analogy:'<b>Analogy:</b> each parent is <i>like</i> a deck with two cards for every gene. A baby gets one card from each parent’s deck, picked by chance.',
+  eq:'Baby = 1 allele from Mom + 1 allele from Dad (for each gene)',
+  overview:{p:[0,13,26],l:[0,4,-2]},
+  summary:'Offspring inherit one allele of each gene from each parent. They get a new mix, so they are not exact copies of either parent, and brothers and sisters can differ.',
+  quiz:['g_fa_where','g_fa_copy','g_fa_sib'],
+  outputs:[{k:'kids',label:'Babies',icon:'geneI'}],
+  inputs(){return[{k:'par',label:'Parents',icon:'chrI',n:2}]},
+  welcome(){return `<h3>Meet a Glimmerfox family</h3><p>We’ll follow two genes: <b>fur color</b> and <b>ear shape</b>. Each gene comes in versions called <b>alleles</b>.</p><p><b style="color:#ff8a3d">F</b> = orange fur, <b>f</b> = cream fur. <b style="color:#ff6fa8">E</b> = pointed ears, <b style="color:#c9b8ff">e</b> = round ears.</p><p class="small">Glimmerfoxes are made up, so each trait here follows one gene. Real traits are usually more complicated.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'meet',t:'Choose a father',cam:{p:[0,11,22],l:[2,3,-3]},
+    d:'Grandpa Rufus and Grandma Willow are Mom Juniper’s parents. Now choose a father for Juniper’s babies.'},
+   {id:'scan',t:'Inspect their alleles',btn:'Scan everyone’s genes',cam:{p:[0,12,18],l:[0,5,-5]},
+    d:'Every Glimmerfox has <b>two alleles</b> for each gene, one from its mother and one from its father. <b>F</b> and <b>E</b> are <b>dominant</b>: if a fox has even one, that’s the trait you see. <b>f</b> and <b>e</b> are <b>recessive</b>: they only show when a fox has two.',
+    real:'Look at Mom Juniper: she has orange fur but carries a hidden <b>f</b> she got from Grandma Willow.'},
+   {id:'baby',t:'Make a baby',cam:{p:[0,9,20],l:[0,3,2]},
+    d:'Draw one fur allele and one ear allele from Mom, and one of each from Dad. Which allele each parent passes on is a matter of chance.',
+    real:'In real life this mixing happens when egg and sperm cells form: each one carries just one allele of each gene.'},
+   {id:'sibs',t:'Hatch the siblings',cam:{p:[0,12,24],l:[0,3,0]},
+    d:'Hatch three more babies from the same parents. Compare them with each other, with their parents and with their grandparents.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x2a1d10,0xffd23f);
+    const tier=(z,y,w)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,y,5),gloss(0x3a3050,{roughness:.5}));m.position.set(0,y/2,z);sc.add(m)};
+    tier(-11,3.2,22);tier(-3.5,1.6,28);
+    const put=(g,x,y,z)=>{const f=makeFox(foxLook(g));f.position.set(x,y,z);sc.add(f);return f};
+    W.gpa=put(FAM.gpa,-9,3.2,-11);W.gma=put(FAM.gma,-3,3.2,-11);W.mom=put(FAM.mom,-6,1.6,-3.5);
+    W.dads=FAM.dads.map((d,i)=>{const f=put(d,3+i*5,1.6,-3.5);f.userData.home=f.position.clone();return f});
+    W.names=[[W.gpa,FAM.gpa.n],[W.gma,FAM.gma.n],[W.mom,FAM.mom.n]].concat(W.dads.map((f,i)=>[f,FAM.dads[i].n])).map(([f,n])=>{const s=gSign(sc,n,'#ffd23f',f.position.clone().add(new V3(0,4.6,0)),.55);return s});
+    gSign(sc,'Grandparents','#ffd23f',new V3(-6,9.5,-11),.8);gSign(sc,'Parents','#ffd23f',new V3(10.5,6.6,-3.5),.7);gSign(sc,'Babies','#ffd23f',new V3(10,4,4),.7);
+    W.lines=new THREE.Group();sc.add(W.lines);
+    const tube=(a,b,c)=>{const t=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,a.clone().lerp(b,.5).add(new V3(0,1.2,0)),b]),20,.12,6),mat(c,{emissive:c,emissiveIntensity:.6}));W.lines.add(t);return t};
+    W.tube=tube;tube(new V3(-6,4.5,-11),new V3(-6,3.4,-4.6),0xffd23f);
+    W.alle=new THREE.Group();sc.add(W.alle);W.kids=[];W.kidG=new THREE.Group();sc.add(W.kidG);
+    W.egg=new THREE.Mesh(HX.sph,gloss(0xfff3d6,{emissive:0xffd23f,emissiveIntensity:.15}));W.egg.scale.set(1.1,1.4,1.1);W.egg.position.set(-6,1.4,4);W.egg.visible=false;sc.add(W.egg);
+    W.ring=gRing(sc);W.ringAt={};W.pick=W.dads;
+    return W},
+  reset(W){W.tw.length=0;W.dad=-1;W.names.forEach(n=>n.visible=true);W.dads.forEach((f,i)=>{f.visible=true;f.position.copy(f.userData.home);W.names[3+i].visible=true;W.names[3+i].position.copy(f.position).add(new V3(0,4.6,0))});W.alle.clear();W.kidG.clear();W.kids=[];W.egg.visible=false;
+    while(W.lines.children.length>1)W.lines.remove(W.lines.children[1]);W.drawn=null;fac&&(fac.io.kids=0)},
+  highlight(W,id){},
+  update(W,dt,t){gTweens(W,dt);W.kids.forEach((k,i)=>k.rotation.y=Math.sin(t+i)*.5);if(W.egg.visible)W.egg.rotation.z=Math.sin(t*10)*.1},
+  finish(W,b,m){fac.io.kids=W.kids.length;facIO();const n=W.kids.length,cream=W.kids.filter(k=>!/F/.test(k.userData.g.fur)).length,round=W.kids.filter(k=>!/E/.test(k.userData.g.ears)).length;
+    const sum=`<p>Your ${n} babies: ${n-cream} orange and ${cream} cream; ${n-round} with pointed ears and ${round} with round ears.</p>`;
+    if(m==='play'){gPlayed('family');return `<div class="fb good">You built a three-generation family tree! +40 XP</div>${sum}<p class="small">No baby is an exact copy of a parent: each got its own mix of alleles.</p>`}
+    gWatched('family');return sum+'<p>Switch to <b>Play</b> to choose the father and draw the alleles yourself.</p>'}
+};
+{const S=FAC.family.steps,by=id=>S.find(s=>s.id===id);
+ const DADX=4;
+ const chooseDad=(W,i)=>{if(W.dad>=0)return;W.dad=i;SFX.good();W.dads.forEach((f,j)=>{if(j!==i){f.visible=false;W.names[3+j].visible=false}});
+   const f=W.dads[i];gTween(W,f,f.position,new V3(DADX,1.6,-3.5),.9,()=>{W.names[3+i].position.set(DADX,6.2,-3.5)});W.tube(new V3(-6,1.9,-1),new V3(DADX,1.9,-1),0xff6fa8)};
+ by('meet').ui=(W,b,go)=>{W.onPick=i=>{chooseDad(W,i);fWait(1200,go)};
+   actUI(`<div style="width:100%"><div class="small" style="margin-bottom:6px">Tap a father here or in the room.</div><div style="display:grid;gap:6px">${FAM.dads.map((d,i)=>`<button class="opt" data-d="${i}" style="padding:4px 10px">${foxIcon(d,40)}<span>${d.n}: ${furWord(d)} fur, ${earWord(d)} ears</span></button>`).join('')}</div></div>`);
+   $$('#fAct [data-d]').forEach(bt=>bt.onclick=()=>W.onPick(+bt.dataset.d))};
+ by('meet').pick=(W,o)=>{while(o&&!W.dads.includes(o))o=o.parent;if(o&&W.onPick)W.onPick(W.dads.indexOf(o))};
+ by('meet').run=(W,b,done)=>{if(W.dad<0)chooseDad(W,0);fWait(1400,done)};
+ const tags=(W,f,g)=>{[g.fur,g.ears].forEach((pair,row)=>pair.split('').forEach((a,k)=>{const s=letterSprite(a,AHEX[a],1.1);s.position.copy(f.position).add(new V3(-.6+k*1.2,5.8+row*1.2,0));W.alle.add(s)}))};
+ by('scan').run=(W,b,done)=>{SFX.scan();const who=[[W.gpa,FAM.gpa],[W.gma,FAM.gma],[W.mom,FAM.mom],[W.dads[W.dad],FAM.dads[W.dad]]];
+   W.names.forEach(n=>n.visible=false);who.forEach(([f,g],i)=>fWait(i*500,()=>{tags(W,f,g);tone(500+i*100,.12,'triangle',.1)}));fWait(who.length*500+2600,done)};
+ const DRAWS=[['mom','fur'],['mom','ears'],['dad','fur'],['dad','ears']];
+ function hatch(W,g,x){const f=makeFox(foxLook(g));f.scale.setScalar(.7);f.position.set(x,0,4);f.userData.g=g;W.kidG.add(f);W.kids.push(f);
+   const s=plate(sortG(g.fur)+' '+sortG(g.ears),'#5df2a2',.8);s.position.set(x,3.6,4);W.kidG.add(s);W.tube(new V3((DADX-6)/2,1.9,-1),new V3(x,2.4,4),0x5df2a2);facAdd('kids',1);SFX.win()}
+ const randKid=W=>{const d=FAM.dads[W.dad],pick=s=>s[Math.random()<.5?0:1];return{fur:pick(FAM.mom.fur)+pick(d.fur),ears:pick(FAM.mom.ears)+pick(d.ears)}};
+ by('baby').ui=(W,b,go)=>{const got={mom:{},dad:{}};let k=0;W.egg.visible=true;const d=FAM.dads[W.dad];
+   const draw=()=>{actUI(`<div style="width:100%">${DRAWS.map(([p,gn],i)=>{const par=p==='mom'?FAM.mom:d,v=got[p][gn];return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="flex:1">${p==='mom'?'Mom':'Dad'}’s ${gn==='fur'?'fur':'ear'} alleles <b>${par[gn]}</b></span>${v?`<b style="font-size:22px;color:${AHEX[v]}">${v}</b>`:`<button class="pri" data-k="${i}" ${i!==k?'disabled':''} style="padding:6px 10px;min-height:38px">Draw</button>`}</div>`}).join('')}<div id="bFb" class="small"></div></div>`);
+     $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>{const [p,gn]=DRAWS[k],par=p==='mom'?FAM.mom:d,a=par[gn][Math.random()<.5?0:1];got[p][gn]=a;tone(600+k*80,.12,'triangle',.1);
+       const s=letterSprite(a,AHEX[a],1.1);const from=(p==='mom'?W.mom:W.dads[W.dad]).position.clone().add(new V3(0,4,0));s.position.copy(from);W.alle.add(s);gTween(W,s,from,new V3(-6.6+k*.45,3.6+(gn==='ears'?.9:0),4),.8);
+       k++;if(k<4)draw();else{const g={fur:got.mom.fur+got.dad.fur,ears:got.mom.ears+got.dad.ears};draw();
+         fWait(900,()=>{W.egg.visible=false;hatch(W,g,-6);const same=(x)=>sortG(x.fur)===sortG(g.fur)&&sortG(x.ears)===sortG(g.ears);
+           $('#bFb').innerHTML=`<b style="color:#c9ffe3">It’s a ${furWord(g)}, ${earWord(g)}-eared baby: ${sortG(g.fur)} ${sortG(g.ears)}.</b> ${same(FAM.mom)?'Same alleles as Mom this time, by chance':same(d)?'Same alleles as Dad this time, by chance':'A new mix: not an exact copy of Mom or Dad'}.`;fWait(2600,go)})}})};
+   draw()};
+ by('baby').run=(W,b,done)=>{if(W.kids.length){done();return}W.egg.visible=true;fWait(1200,()=>{W.egg.visible=false;hatch(W,randKid(W),-6);fWait(1500,done)})};
+ by('sibs').ui=(W,b,go)=>{const draw=()=>{const n=W.kids.length;actUI(`<div style="width:100%"><button class="pri" id="hB" ${n>=4?'disabled':''} style="width:100%">Hatch baby ${Math.min(4,n+1)} of 4</button><div id="sFb" class="small" style="margin-top:6px">${n>=2?'Notice how the siblings can differ, even with the same parents.':''}</div></div>`);
+     const hb=$('#hB');if(hb)hb.onclick=()=>{hatch(W,randKid(W),-6+W.kids.length*4);if(W.kids.length>=4){const cream=W.kids.some(k=>!/F/.test(k.userData.g.fur));actUI(`<div class="small">${cream?'A cream baby appeared! Its <b>f</b> alleles came from both parents. Cream skipped Mom’s generation and came back from Grandma.':'All orange this time. Cream was possible if both parents carry <b>f</b>, but chance decides each baby.'}</div>`);fWait(3200,go)}else draw()}};draw()};
+ by('sibs').run=(W,b,done)=>{let d=0;while(W.kids.length+d<4){const x=-6+(W.kids.length+d)*4;fWait(d*900,()=>hatch(W,randKid(W),x));d++}fWait(d*900+1800,done)};
+}
+
+/* ---------------- LEVEL 5: PUNNETT SQUARE EXPERIMENT ROOM ---------------- */
+const PCOL={purple:0x8a2cff,white:0xf8f4ff};
+function makeFlower(col,tilt){const g=new THREE.Group(),st=new THREE.Mesh(HX.cyl,mat(0x3fa34d));st.scale.set(.12,2.4,.12);st.position.y=1.2;g.add(st);
+  const hd=new THREE.Group();hd.position.y=2.5;hd.rotation.x=tilt==null?.55:tilt;g.add(hd);
+  const pm=mat(col,{emissive:col,emissiveIntensity:.4,roughness:.6});for(let i=0;i<6;i++){const p=new THREE.Mesh(HX.sph,pm);p.scale.set(.6,.16,.36);const a=i/6*Math.PI*2;p.position.set(Math.cos(a)*.55,0,Math.sin(a)*.55);p.rotation.y=-a;p.rotation.z=.25;hd.add(p)}
+  const c=new THREE.Mesh(HX.sph,mat(0xffd23f,{emissive:0xffb000,emissiveIntensity:.4}));c.scale.setScalar(.27);c.position.y=.08;hd.add(c);g.userData.pm=pm;return g}
+const phen=g=>/P/.test(g)?'purple':'white';
+FAC.punnett={
+  g:true,noEnergy:true,kick:'Punnett Square Experiment Room',title:'Predicting Offspring',
+  analogy:'<b>Analogy:</b> a Punnett square is <i>like</i> a chart of every way two coin flips can land. It shows what <i>could</i> happen and how likely it is.',
+  eq:'Glowbloom flowers: P = purple (dominant) · p = white (recessive)',
+  overview:{p:[0,12,26],l:[0,5,-3]},
+  summary:'A Punnett square shows the possible allele combinations from two parents and the chance of each. It predicts probabilities, not what any one offspring will be.',
+  quiz:['g_pu_geno','g_pu_dom','g_pu_prob'],
+  outputs:[{k:'pur',label:'Purple',icon:'geneI'},{k:'wh',label:'White',icon:'geneI'}],
+  inputs(){return[{k:'seed',label:'Seeds',icon:'baseI',n:fac.mode==='discover'?'demo':20}]},
+  welcome(){return `<h3>The Glowbloom experiment</h3><p>Glowblooms are made-up flowers with one simple color gene. <b style="color:#b06bff">P</b> makes purple flowers and is <b>dominant</b>. <b>p</b> makes white flowers and is <b>recessive</b>.</p><p class="small">We use a made-up flower because most real traits, especially in people, are controlled by many genes and don’t follow this simple pattern.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'pheno',uiOnly:1,t:'Genotype to phenotype',cam:{p:[-4,8,14],l:[-6,3,-4]},
+    d:'The two alleles a plant has are its <b>genotype</b> (like Pp). The trait you can see is its <b>phenotype</b> (like purple). Predict the color for each genotype.'},
+   {id:'square',uiOnly:1,t:'Fill the Punnett square',cam:{p:[0,10,16],l:[0,7,-8]},
+    d:'Both parent plants are <b>Pp</b>. One parent’s alleles go across the top, the other’s down the side. Drag alleles into each box: one from its column and one from its row.'},
+   {id:'ratio',uiOnly:1,t:'Read the ratios',cam:{p:[0,10,16],l:[0,7,-8]},
+    d:'Count the boxes. Each box is one possible combination, and each has the same chance: 1 in 4.'},
+   {id:'plant',t:'Plant 20 seeds',btn:'Plant 20 seeds',cam:{p:[9,12,16],l:[9,1,0]},
+    d:'The square predicts about 3 purple for every 1 white. Let’s see what really grows.',
+    real:'Each seed is like a new coin flip. Small groups often don’t match the prediction exactly; bigger groups usually come closer.'},
+   {id:'cross',uiOnly:1,t:'Try other crosses',cam:{p:[0,10,16],l:[0,7,-8]},
+    d:'Choose different parent genotypes and run the square. Try at least two new crosses.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x1a1238,0x9d8cff);
+    const board=new THREE.Mesh(new THREE.BoxGeometry(14,12,.6),gloss(0x2a1c48,{roughness:.5}));board.position.set(0,7.5,-9);sc.add(board);
+    W.cells=[];for(let i=0;i<2;i++)for(let j=0;j<2;j++){const c=new THREE.Mesh(new THREE.BoxGeometry(4.4,4.4,.3),gloss(0x3a2c60,{emissive:0x000000}));c.position.set(-1+i*4.8,8.6-j*4.8,-8.5);sc.add(c);
+      const t=plate('?','#ffffff',1.1);t.position.set(-1+i*4.8,8.6-j*4.8+1.2,-8.1);sc.add(t);const f=makeFlower(PCOL.purple,1.25);f.scale.setScalar(.6);f.position.set(-1+i*4.8,8.6-j*4.8-2,-7.9);f.visible=false;sc.add(f);W.cells.push({c,t,f,i,j})}
+    W.top=[0,1].map(i=>{const s=letterSprite('P',AHEX.P,1.6);s.position.set(-1+i*4.8,12.4,-8.2);sc.add(s);return s});W.side=[0,1].map(j=>{const s=letterSprite('P',AHEX.P,1.6);s.position.set(-5.4,8.6-j*4.8,-8.2);sc.add(s);return s});
+    gSign(sc,'Punnett square','#9d8cff',new V3(0,14.6,-8.6),.8);
+    W.trio=['PP','Pp','pp'].map((g,i)=>{const f=makeFlower(0x777777);f.position.set(-10+i*3.2,0,-3);sc.add(f);const s=plate(g,'#ffd23f',.7);s.position.set(-10+i*3.2,3.8,-3);sc.add(s);return f});
+    W.field=[];for(let k=0;k<20;k++){const f=makeFlower(PCOL.purple);f.position.set(5+(k%5)*2.2,0,-3+Math.floor(k/5)*2.2);f.scale.setScalar(.01);sc.add(f);W.field.push(f)}
+    const bed=new THREE.Mesh(new THREE.BoxGeometry(12,.4,9),mat(0x5a3a22,{roughness:.9}));bed.position.set(9.4,.2,.3);sc.add(bed);gSign(sc,'Seed bed','#5df2a2',new V3(9.4,5,-4),.6);
+    W.ring=gRing(sc);W.ringAt={plant:[9.4,.5,.3,7]};W.click={plant:bed};
+    return W},
+  setSquare(W,a,b,show){const A=a.split(''),B=b.split('');W.top.forEach((s,i)=>{s.material.map=letterSprite(A[i],AHEX[A[i]],1).material.map});W.side.forEach((s,j)=>{s.material.map=letterSprite(B[j],AHEX[B[j]],1).material.map});
+    W.cells.forEach(c=>{const g=sortG(A[c.i]+B[c.j]);if(show){c.t.userData.set(g,phen(g)==='purple'?AHEX.P:'#ffffff');c.f.visible=true;c.f.userData.pm.color.setHex(PCOL[phen(g)]);c.f.userData.pm.emissive.setHex(PCOL[phen(g)])}else{c.t.userData.set('?');c.f.visible=false}})},
+  reset(W){W.tw.length=0;this.setSquare(W,'Pp','Pp',false);W.trio.forEach(f=>{f.userData.pm.color.setHex(0x777777);f.userData.pm.emissive.setHex(0)});W.field.forEach(f=>f.scale.setScalar(.01));W.crosses=new Set();fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35},
+  finish(W,b,m){facIO();if(m==='play'){gPlayed('punnett');return '<div class="fb good">You predicted offspring with Punnett squares and tested the predictions! +40 XP</div>'}gWatched('punnett');return '<p>Switch to <b>Play</b> to drag the alleles yourself.</p>'}
+};
+{const S=FAC.punnett.steps,by=id=>S.find(s=>s.id===id);
+ const colorTrio=(W,i,g)=>{const c=PCOL[phen(g)];W.trio[i].userData.pm.color.setHex(c);W.trio[i].userData.pm.emissive.setHex(c)};
+ by('pheno').ui=(W,b,go)=>{let i=0;const G=['PP','Pp','pp'];
+   const ask=()=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Genotype <b style="font-size:22px">${G[i]}</b>: what color is the flower?</p><div style="display:flex;gap:6px"><button class="pri" data-c="purple" style="flex:1;background:#b06bff;color:#fff">Purple</button><button class="pri" data-c="white" style="flex:1;background:#fff;color:#222">White</button></div><div id="pFb" class="small" style="margin-top:6px"></div></div>`);
+     $$('#fAct [data-c]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.c===phen(G[i])){SFX.good();colorTrio(W,i,G[i]);i++;if(i<3)fWait(400,ask);else{actUI('<span class="small">Right! One P is enough for purple. Only pp is white.</span>');fWait(1800,go)}}
+       else{SFX.try();$('#pFb').innerHTML=G[i]==='Pp'?'<b style="color:#ffe9a6">Not quite.</b> P is dominant, so one P is enough to make purple.':'<b style="color:#ffe9a6">Not quite.</b> White only shows when there is no P at all.'}})};ask()};
+ by('pheno').run=(W,b,done)=>{['PP','Pp','pp'].forEach((g,i)=>fWait(i*600,()=>{colorTrio(W,i,g);SFX.collect()}));fWait(2600,done)};
+ /* drag (or tap) alleles into the boxes */
+ by('square').ui=(W,b,go)=>{const A='Pp',B='Pp',fill=[[],[],[],[]];let sel=null;
+   const need=k=>{const c=W.cells[k];return[A[c.i],B[c.j]]};
+   const draw=()=>{actUI(`<div style="width:100%"><div class="pq" id="pq" style="margin:0 auto 8px;max-width:260px"><div></div>${[0,1].map(i=>`<div class="h">${A[i]}</div>`).join('')}${[0,1].map(j=>`<div class="v">${B[j]}</div>${[0,1].map(i=>{const k=W.cells.findIndex(c=>c.i===i&&c.j===j);const f=fill[k];return `<button data-box="${k}" class="${f.length===2?'ok':''}" style="min-height:64px">${f.length?`<span style="color:${AHEX[f[0]]}">${f[0]}</span>${f[1]?`<span style="color:${AHEX[f[1]]}">${f[1]}</span>`:''}`:''}</button>`}).join('')}`).join('')}</div>
+     <div style="display:flex;gap:8px;justify-content:center">${['P','p'].map(a=>`<div class="allele" data-a="${a}" style="touch-action:none;cursor:grab;width:56px;height:56px;border-radius:12px;display:grid;place-items:center;font:700 28px Fredoka;background:${sel===a?'#ffd23f':'rgba(255,255,255,.12)'};color:${sel===a?'#3b2600':AHEX[a]}">${a}</div>`).join('')}</div><div id="qFb" class="small" style="margin-top:6px;text-align:center">Drag an allele into a box, or tap an allele then a box.</div></div>`);
+     $$('#fAct [data-a]').forEach(el=>{el.onclick=()=>{sel=el.dataset.a;draw()};el.onpointerdown=e=>{const a=el.dataset.a,gh=el.cloneNode(true);gh.style.cssText+=';position:fixed;z-index:30;pointer-events:none;opacity:.9';document.body.appendChild(gh);
+       const mv=ev=>{gh.style.left=(ev.clientX-28)+'px';gh.style.top=(ev.clientY-28)+'px'};mv(e);let moved=false;const mm=ev=>{moved=true;mv(ev)};
+       const up=ev=>{removeEventListener('pointermove',mm);removeEventListener('pointerup',up);gh.remove();if(!moved)return;const t=document.elementFromPoint(ev.clientX,ev.clientY),bx=t&&t.closest('[data-box]');if(bx)drop(+bx.dataset.box,a)};
+       addEventListener('pointermove',mm);addEventListener('pointerup',up)}});
+     $$('#fAct [data-box]').forEach(bx=>bx.onclick=()=>{if(sel)drop(+bx.dataset.box,sel)})};
+   const drop=(k,a)=>{const f=fill[k],nd=need(k).slice();f.forEach(x=>{const ix=nd.indexOf(x);if(ix>=0)nd.splice(ix,1)});
+     if(f.length>=2){SFX.try();$('#qFb').innerHTML='That box is already full.';return}
+     if(!nd.includes(a)){SFX.try();$('#qFb').innerHTML=`<b style="color:#ffe9a6">That box needs ${nd.join(' and ')}.</b> Look at the letter at the top of its column and at the start of its row.`;return}
+     f.push(a);f.sort((x,y)=>x===x.toUpperCase()?-1:1);SFX.collect();
+     if(f.length===2){const c=W.cells[k],g=sortG(f.join(''));c.t.userData.set(g,phen(g)==='purple'?AHEX.P:'#fff');c.f.visible=true;c.f.userData.pm.color.setHex(PCOL[phen(g)]);c.f.userData.pm.emissive.setHex(PCOL[phen(g)]);SFX.good()}
+     draw();if(fill.every(x=>x.length===2)){$('#qFb').innerHTML='<b style="color:#c9ffe3">Square complete: PP, Pp, Pp and pp.</b>';fWait(1600,go)}};
+   draw()};
+ by('square').run=(W,b,done)=>{W.cells.forEach((c,k)=>fWait(k*500,()=>{const g=sortG('Pp'[c.i]+'Pp'[c.j]);c.t.userData.set(g,phen(g)==='purple'?AHEX.P:'#fff');c.f.visible=true;c.f.userData.pm.color.setHex(PCOL[phen(g)]);c.f.userData.pm.emissive.setHex(PCOL[phen(g)]);SFX.collect()}));fWait(2800,done)};
+ const RQ=[{q:'Genotype ratio?',o:['1 PP : 2 Pp : 1 pp','2 PP : 2 pp','4 Pp','3 PP : 1 pp'],a:0,h:'Count each genotype in the four boxes: PP once, Pp twice, pp once.'},{q:'Phenotype ratio?',o:['3 purple : 1 white','1 purple : 1 white','All purple','1 purple : 3 white'],a:0,h:'PP and both Pp boxes are purple. Only pp is white.'}];
+ by('ratio').ui=(W,b,go)=>{let i=0;const ask=()=>{const r=RQ[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>${r.q}</b></p><div style="display:grid;gap:5px">${r.o.map((o,k)=>`<button class="sec" data-o="${k}" style="text-align:left;padding:8px 10px">${o}</button>`).join('')}</div><div id="rFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{if(+bt.dataset.o===r.a){SFX.good();i++;if(i<RQ.length)fWait(300,ask);else{actUI('<span class="small">Expected: 1 PP : 2 Pp : 1 pp, so 3 purple : 1 white. That means a 3 in 4 (75%) chance of purple for each seed.</span>');fWait(2600,go)}}else{SFX.try();bt.disabled=true;$('#rFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${r.h}`}})};ask()};
+ by('ratio').run=(W,b,done)=>fWait(2500,done);
+ by('plant').run=(W,b,done)=>{let pu=0,wh=0;SFX.step();W.field.forEach((f,k)=>fWait(k*150,()=>{const g=sortG('Pp'[Math.random()<.5?0:1]+'Pp'[Math.random()<.5?0:1]),c=PCOL[phen(g)];f.userData.pm.color.setHex(c);f.userData.pm.emissive.setHex(c);phen(g)==='purple'?pu++:wh++;
+     const t0=performance.now();const iv=setInterval(()=>{const k2=Math.min(1,(performance.now()-t0)/500);f.scale.setScalar(.01+k2*.6);if(k2>=1)clearInterval(iv)},30);fac.io={pur:pu,wh};facIO();tone(500+k*20,.06,'triangle',.06)}));
+   fWait(20*150+800,()=>{$('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">${pu} purple and ${wh} white. The prediction was about 15 purple and 5 white. ${Math.abs(pu-15)<=1?'Very close!':'Not exact, because each seed is decided by chance.'}</div>`);fWait(3200,done)})};
+ const CR=['PP','Pp','pp'];
+ by('cross').ui=(W,b,go)=>{let a=0,c=2;const run=()=>{const A=CR[a],B=CR[c];FAC.punnett.setSquare(W,A,B,true);SFX.scan();const gs=[0,1].flatMap(i=>[0,1].map(j=>sortG(A[i]+B[j]))),pu=gs.filter(g=>phen(g)==='purple').length;
+     const key=[A,B].sort().join('x');if(key!=='Ppx'+'Pp'&&!(A==='Pp'&&B==='Pp'))W.crosses.add(key);
+     $('#cFb').innerHTML=`<b>${A} × ${B}</b>: ${gs.join(', ')}. Expected: <b>${pu*25}% purple</b>, ${100-pu*25}% white. New crosses tried: ${W.crosses.size} of 2`;
+     if(W.crosses.size>=2&&!W.goDone){W.goDone=true;$('#cFb').insertAdjacentHTML('beforeend','<br><b style="color:#c9ffe3">Great experimenting!</b>');fWait(2600,go)}};
+   actUI(`<div style="width:100%"><div class="small">Parent 1</div><div class="seg" id="s1">${CR.map((g,i)=>`<button data-i="${i}" class="${i===a?'on':''}">${g}</button>`).join('')}</div><div class="small" style="margin-top:6px">Parent 2</div><div class="seg" id="s2">${CR.map((g,i)=>`<button data-i="${i}" class="${i===c?'on':''}">${g}</button>`).join('')}</div>
+     <button class="pri" id="cGo" style="width:100%;margin-top:8px">Run the cross</button><div id="cFb" class="small" style="margin-top:6px"></div></div>`);
+   W.goDone=false;const seg=(id,f)=>$$(`#${id} button`).forEach(bt=>bt.onclick=()=>{f(+bt.dataset.i);$$(`#${id} button`).forEach(x=>x.classList.toggle('on',x===bt))});seg('s1',i=>a=i);seg('s2',i=>c=i);$('#cGo').onclick=run};
+ by('cross').run=(W,b,done)=>{const pairs=[['PP','pp'],['Pp','pp']];pairs.forEach(([A,B],i)=>fWait(i*2600,()=>{FAC.punnett.setSquare(W,A,B,true);SFX.scan();toast(`${A} × ${B}: ${A==='PP'?'100% purple':'50% purple, 50% white'}`)}));fWait(pairs.length*2600+600,done)};
+}
+
+/* ---------------- LEVEL 6: MUTATION RESEARCH CENTER ---------------- */
+const CODON=(()=>{const b='TCAG',aa='FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG',t={};let k=0;for(const x of b)for(const y of b)for(const z of b)t[x+y+z]=aa[k++];return t})();
+const AAN={A:'Alanine',W:'Tryptophan',K:'Lysine',E:'Glutamate',N:'Asparagine',T:'Threonine',P:'Proline',S:'Serine',R:'Arginine',G:'Glycine',V:'Valine',D:'Aspartate',Q:'Glutamine',L:'Leucine',I:'Isoleucine',M:'Methionine',F:'Phenylalanine',Y:'Tyrosine',C:'Cysteine',H:'Histidine','*':'STOP'};
+const AAC=c=>c==='*'?0xff5d73:new THREE.Color().setHSL(('ACDEFGHIKLMNPQRSTVWY'.indexOf(c)/20),.7,.6).getHex();
+const MGENES={pig:{n:'Fur pigment gene',seq:'GCATGGAAA',job:'makes the orange pigment in Glimmerfox fur',broken:'beneficial'},dig:{n:'Berry-digesting gene',seq:'AAAGAATGG',job:'makes an enzyme that breaks down berries, the Glimmerfox’s main food',broken:'harmful'}};
+const translate=s=>{let p='';for(let i=0;i<s.length;i+=3){const a=CODON[s.slice(i,i+3)];p+=a;if(a==='*')break}return p};
+function mutOutcome(gk,seq){const g=MGENES[gk],p0=translate(g.seq),p1=translate(seq);
+  if(p1===p0)return{k:'neutral',why:'The changed three-letter code still stands for the same building block, so the protein is exactly the same.'};
+  if(p1.includes('*'))return{k:g.broken,why:'The change created a STOP signal, so the protein is cut short and can’t do its job.'};
+  if(p1[1]!==p0[1])return{k:g.broken,why:'The change swapped the building block in the most important part of the protein, so it no longer works.'};
+  return{k:'neutral',why:'The protein changed in a part that doesn’t affect its job, so the Glimmerfox looks and works the same.'}}
+FAC.mutation={
+  g:true,noEnergy:true,kick:'Mutation Research Center',title:'The Mutation Simulator',
+  analogy:'<b>Analogy:</b> a mutation is <i>like</i> a typo in a recipe. Some typos change nothing, some ruin the dish, and once in a while one makes it better for a certain meal.',
+  eq:'DNA change → protein change? → trait change?',
+  overview:{p:[0,12,25],l:[0,5,-2]},
+  summary:'A mutation is a change in the DNA of a gene. It can change a protein, and through it a trait. Mutations can be neutral, harmful or beneficial, and the effect can depend on the environment.',
+  quiz:['g_mu_what','g_mu_effect','g_mu_how'],
+  outputs:[{k:'tests',label:'Experiments',icon:'geneI'}],
+  inputs(){return[{k:'g',label:'Genes',icon:'dnaI',n:2}]},
+  welcome(){return `<h3>The Snowy Valley Glimmerfoxes</h3><p>Glimmerfoxes in the snowy valley are hunted by hawks. Your mission: test changes to two made-up genes and find the mutation that changes how well a Glimmerfox can survive here.</p><p class="small">This is a simplified model. Real proteins are hundreds of building blocks long, but the idea is the same.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'normal',t:'Build the normal proteins',btn:'Read both genes',cam:{p:[-7,12,13],l:[-5,4.5,-7]},
+    d:'The protein machine reads a gene three bases at a time. Each group of three stands for one building block (an <b>amino acid</b>), or a STOP signal. The chain of building blocks folds into a <b>protein</b>.',
+    real:'The three-letter codes here are the real genetic code that living things use.'},
+   {id:'mutate',uiOnly:1,t:'Run mutation experiments',cam:{p:[-7,12,13],l:[-5,4.5,-7]},
+    d:'Pick a gene, tap a base and change it. Find three kinds of outcome: <b>neutral</b>, <b>harmful</b> and <b>beneficial</b>.'},
+   {id:'valley',t:'Test in the snowy valley',btn:'Release two foxes',cam:{p:[11,10,16],l:[13,2,-2]},
+    d:'Mutations happen by chance. A Glimmerfox with the white-fur mutation is now living in the snowy valley next to an orange one. Watch the hawk.',
+    real:'The fox did not change its gene because it needed to. The change happened first, by chance. Then the environment made it helpful. In a green forest, the same mutation could be harmful.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x10283a,0xff8a3d);
+    const bench=new THREE.Mesh(new THREE.BoxGeometry(16,1,4),gloss(0x2a3f60,{metalness:.4}));bench.position.set(-4,1,-4);sc.add(bench);
+    W.rows={};['pig','dig'].forEach((gk,r)=>{const row=[];for(let i=0;i<9;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2),gloss(0xffffff,{emissive:0,roughness:.4}));b.position.set(-10+i*1.4,2.3,-5+r*2.2);sc.add(b);const s=letterSprite('A','#fff',1);s.position.set(-10+i*1.4,3.5,-5+r*2.2);sc.add(s);row.push({b,s})}W.rows[gk]=row;
+      gSign(sc,MGENES[gk].n,'#ff8a3d',new V3(4.3,3.2,-5+r*2.2),.55)});
+    gSign(sc,'Gene bench','#ff8a3d',new V3(-4,6.6,-4),.7);
+    const mach=new THREE.Mesh(new THREE.BoxGeometry(5,5,4),gloss(0x56606b,{metalness:.5}));mach.position.set(-4,2.5,-11);sc.add(mach);gSign(sc,'Protein machine','#ffd23f',new V3(-1,6,-11),.7);
+    W.prot={pig:new THREE.Group(),dig:new THREE.Group()};W.prot.pig.position.set(-9,9.4,-11);W.prot.dig.position.set(-9,7.6,-11);sc.add(W.prot.pig);sc.add(W.prot.dig);
+    // snowy diorama
+    const snow=new THREE.Mesh(new THREE.CylinderGeometry(7,7.4,.6,40),mat(0xf4fbff,{roughness:.8}));snow.position.set(13,.3,-2);sc.add(snow);
+    for(let i=0;i<6;i++){const tr=new THREE.Mesh(new THREE.ConeGeometry(.9,3,8),mat(0xe8f4ff));const a=i/6*Math.PI*2;tr.position.set(13+Math.cos(a)*5.6,2,-2+Math.sin(a)*5.6);sc.add(tr)}
+    gSign(sc,'Snowy valley','#ffffff',new V3(13,7.4,-2),.7);
+    W.fox=makeFox(foxLook({fur:'FF',ears:'EE'}));W.fox.position.set(13,.6,-1);sc.add(W.fox);
+    W.fox2=makeFox({fur:0xfbfbff});W.fox2.position.set(15,.6,-3);W.fox2.visible=false;sc.add(W.fox2);
+    W.hawk=new THREE.Group();{const b=new THREE.Mesh(HX.sph,mat(0x6b4a3a));b.scale.set(.5,.4,1.2);W.hawk.add(b);[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.BoxGeometry(2.6,.1,.9),mat(0x8a6a50));w.position.x=s*1.5;W.hawk.add(w)})}W.hawk.visible=false;sc.add(W.hawk);
+    W.energy=new THREE.Mesh(new THREE.BoxGeometry(.8,3,.8),mat(0x5df2a2,{emissive:0x1f9c74,emissiveIntensity:.6}));W.energy.position.set(20,1.5,-6);sc.add(W.energy);gSign(sc,'Energy from food','#5df2a2',new V3(20,4.6,-6),.5);
+    W.ring=gRing(sc);W.ringAt={normal:[-4,.2,-11,4],valley:[13,.7,-2,7.6]};W.click={normal:mach,valley:snow};
+    return W},
+  setRow(W,gk,seq,hit){W.rows[gk].forEach((r,i)=>{const ch=seq[i];r.b.material.color.setHex(BASEC[ch]);r.b.material.emissive.setHex(i===hit?0xff2040:0);r.b.material.emissiveIntensity=i===hit?.8:0;r.s.material.map=letterSprite(ch,'#ffffff',1).material.map;r.b.position.y=2.3+(i===hit?.4:0)})},
+  buildProt(W,gk,p){const G=W.prot[gk];G.clear();[...p].forEach((a,i)=>{const m=new THREE.Mesh(HX.sph,gloss(AAC(a),{emissive:AAC(a),emissiveIntensity:.3}));m.scale.setScalar(.7);m.position.set(i*1.6,0,0);G.add(m);const s=plate(a==='*'?'STOP':AAN[a].slice(0,4),a==='*'?'#ff5d73':'#ffffff',.5);s.position.set(i*1.6,.95,0);G.add(s)})},
+  reset(W){W.tw.length=0;['pig','dig'].forEach(gk=>{this.setRow(W,gk,MGENES[gk].seq,-1);W.prot[gk].clear()});setFox(W.fox,{fur:FURC.F});W.fox.position.set(13,.6,-1);W.fox2.visible=false;W.fox2.position.set(15,.6,-3);W.hawk.visible=false;W.energy.scale.y=1;W.energy.position.y=1.5;W.found=new Set();W.tests=0;W.hawkT=-1;fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.hawkT>=0){W.hawkT+=dt;const a=W.hawkT*1.2;W.hawk.position.set(13+Math.cos(a)*5,8-Math.min(3,W.hawkT*.4),-2+Math.sin(a)*5);W.hawk.rotation.y=-a}
+    if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35},
+  apply(W,gk,o){if(gk==='pig'){setFox(W.fox,{fur:o.k==='neutral'?FURC.F:0xfbfbff})}else{W.energy.scale.y=o.k==='neutral'?1:.25;W.energy.position.y=1.5*W.energy.scale.y}},
+  finish(W,b,m){fac.io.tests=W.tests;facIO();if(m==='play'){gPlayed('mutation');return '<div class="fb good">You found a neutral, a harmful and a beneficial mutation, and saw how the environment decides which is which. +40 XP</div>'}gWatched('mutation');return '<p>Switch to <b>Play</b> to make your own mutations.</p>'}
+};
+{const S=FAC.mutation.steps,by=id=>S.find(s=>s.id===id),M=FAC.mutation;
+ by('normal').run=(W,b,done)=>{SFX.scan();['pig','dig'].forEach((gk,r)=>fWait(r*1400,()=>{M.buildProt(W,gk,translate(MGENES[gk].seq));SFX.collect()}));
+   fWait(3200,()=>{$('#fExplain').insertAdjacentHTML('beforeend','<div class="real">Pigment gene: GCA → Alanine, TGG → Tryptophan, AAA → Lysine. The pigment protein colors the fur orange. The digesting enzyme lets the fox get energy from berries.</div>');fWait(2400,done)})};
+ const NAMES={neutral:'Neutral',harmful:'Harmful',beneficial:'Beneficial'},OC={neutral:'#9cc9d4',harmful:'#ff8fa3',beneficial:'#5df2a2'};
+ const runExp=(W,gk,seq,hit)=>{M.setRow(W,gk,seq,hit);const p=translate(seq);M.buildProt(W,gk,p);const o=mutOutcome(gk,seq);M.apply(W,gk,o);W.tests++;fac.io.tests=W.tests;facIO();W.found.add(o.k);
+   const eff=gk==='pig'?(o.k==='neutral'?'Fur stays orange.':'No pigment: the fur is white! In the snowy valley, white fur hides the fox from hawks.'):(o.k==='neutral'?'The fox still digests berries normally.':'The enzyme doesn’t work, so the fox gets much less energy from its food.');
+   return{o,html:`<div class="fb ${o.k==='neutral'?'try':o.k==='harmful'?'try':'good'}" style="border-left:4px solid ${OC[o.k]}"><b style="color:${OC[o.k]}">${NAMES[o.k]} mutation.</b> ${o.why} ${eff}</div>`}};
+ by('mutate').ui=(W,b,go)=>{let gk='pig',pos=-1;const seq={pig:MGENES.pig.seq,dig:MGENES.dig.seq};
+   const draw=(msg)=>{actUI(`<div style="width:100%"><div class="seg">${['pig','dig'].map(k=>`<button data-g="${k}" class="${k===gk?'on':''}">${MGENES[k].n}</button>`).join('')}</div>
+     <div class="dna" style="font-size:20px;margin:8px 0">${[...seq[gk]].map((c,i)=>`<button data-p="${i}" class="b-${c} ${i===pos?'hit':''}" style="min-width:28px;padding:2px;${i%3===2?'margin-right:8px':''}">${c}</button>`).join('')}</div>
+     ${pos>=0?`<div style="display:flex;gap:5px">${'ATGC'.split('').filter(c=>c!==seq[gk][pos]).map(c=>`<button class="pri" data-n="${c}" style="flex:1;background:${BASEHEX[c]};color:#10202a">→ ${c}</button>`).join('')}</div>`:'<div class="small">Tap a base to change it.</div>'}
+     <div class="small" style="margin-top:6px">Found: ${['neutral','harmful','beneficial'].map(k=>`<b style="color:${W.found.has(k)?OC[k]:'#56707a'}">${W.found.has(k)?'✓':'○'} ${NAMES[k]}</b>`).join(' · ')}</div><div id="mFb">${msg||''}</div></div>`);
+     $$('#fAct [data-g]').forEach(bt=>bt.onclick=()=>{gk=bt.dataset.g;pos=-1;draw()});
+     $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{pos=+bt.dataset.p;SFX.scan();draw()});
+     $$('#fAct [data-n]').forEach(bt=>bt.onclick=()=>{const s=seq[gk].split('');s[pos]=bt.dataset.n;const ns=s.join(''),r=runExp(W,gk,ns,pos);SFX[r.o.k==='harmful'?'try':'good']();
+       // each experiment starts from the normal gene again
+       pos=-1;draw(r.html+(W.found.size<3?`<div class="small">Normal gene restored for the next test. ${!W.found.has('neutral')?'Hint: try changing the third letter of a group.':!W.found.has('harmful')?'Hint: try the berry-digesting gene’s middle group.':!W.found.has('beneficial')?'Hint: try the pigment gene’s middle group, TGG.':''}</div>`:''));
+       if(W.found.size>=3){$('#mFb').insertAdjacentHTML('beforeend','<b style="color:#c9ffe3">All three outcomes found!</b>');fWait(3000,()=>{setFox(W.fox,{fur:0xfbfbff});go()})}})};
+   draw()};
+ by('mutate').run=(W,b,done)=>{const ex=[['pig','GCCTGGAAA',2],['dig','AAAGAATAG',7],['pig','GCATAGAAA',4]];
+   ex.forEach(([gk,s,h],i)=>fWait(i*3200,()=>{const r=runExp(W,gk,s,h);$('#fExplain').insertAdjacentHTML('beforeend',r.html);SFX.collect()}));fWait(ex.length*3200+600,()=>{setFox(W.fox,{fur:0xfbfbff});done()})};
+ by('valley').run=(W,b,done)=>{setFox(W.fox,{fur:0xfbfbff});W.fox2.visible=true;setFox(W.fox2,{fur:FURC.F});W.hawk.visible=true;W.hawkT=0;SFX.alarm();
+   fWait(3500,()=>{const s=gSign(W.grp,'Spotted!','#ff5d73',W.fox2.position.clone().add(new V3(0,4.4,0)),.6);W.tmpS=s;SFX.try();gTween(W,W.fox2,W.fox2.position,new V3(19,.6,4),1.4,()=>{W.fox2.visible=false;W.grp.remove(s)})});
+   fWait(6500,()=>{W.hawk.visible=false;W.hawkT=-1;SFX.good();done()})};
+}
+
+/* ---- intro art, levels, questions and badges for Modules 2-4 ---- */
+Object.assign(GART,{
+ gfam:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#2a1d10"/>${[[70,26,'FF','EE'],[170,26,'ff','ee'],[120,62,'Ff','Ee'],[80,98,'Ff','ee'],[120,98,'ff','Ee'],[160,98,'FF','Ee']].map(([x,y,f,e],i)=>`<g transform="translate(${x-15} ${y-13})" class="gw-blink" style="animation-delay:${i*.3}s">${foxIcon({fur:f,ears:e},30)}</g>`).join('')}<path d="M70 40 L120 52 L170 40 M120 76 L80 88 M120 76 L120 88 M120 76 L160 88" stroke="#ffd23f" stroke-width="2" fill="none"/></svg>`,
+ gpun:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#1a1238"/><g font-family="Fredoka, sans-serif" font-size="18" text-anchor="middle"><text x="105" y="22" fill="#b06bff">P</text><text x="145" y="22" fill="#fff">p</text><text x="74" y="55" fill="#b06bff">P</text><text x="74" y="95" fill="#fff">p</text></g>${[[105,48,'PP','#b06bff'],[145,48,'Pp','#b06bff'],[105,88,'Pp','#b06bff'],[145,88,'pp','#fff']].map(([x,y,g,c],i)=>`<g class="gw-blink" style="animation-delay:${i*.4}s"><rect x="${x-18}" y="${y-16}" width="36" height="34" rx="6" fill="#3a2c60"/><circle cx="${x}" cy="${y+2}" r="9" fill="${c}"/></g>`).join('')}</svg>`,
+ gmut:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#10283a"/>${'GCATGGAAA'.split('').map((c,i)=>`<rect x="${18+i*24}" y="40" width="20" height="26" rx="4" fill="${i===4?'#ff5d73':BASEHEX[c]}" class="${i===4?'gw-blink':''}"/><text x="${28+i*24}" y="59" font-size="14" font-family="Fredoka" text-anchor="middle" fill="#10202a">${i===4?'A':c}</text>`).join('')}<text x="120" y="96" font-size="15" font-family="Fredoka" text-anchor="middle" fill="#ffd23f">one letter changes…</text></svg>`});
+GDEF[4]=labLevel({lab:'family',fac:'family',title:'The Family Tree',art:'gfam',
+  body:'<p>Why do children look a bit like their parents, but not exactly like either one? In the <b>Family Genetics Laboratory</b> you’ll follow two genes through three generations of Glimmerfoxes.</p><p>First, collect 4 <b>allele tokens</b> around the campus. Each one is a version of a gene.</p>',
+  collect:{type:'allele',n:4,spawn:6,t:'Collect 4 allele tokens',d:k=>`Grab the glowing F and E tokens (${k}/4). Alleles are versions of a gene.`},
+  assess:['g_fa_pred','g_fa_expl'],badge:'g_family',teaser:'Next you’ll predict offspring before they’re born, using Punnett squares.'});
+GTOK.allele={c:0xff8a3d,l:'F',msg:'Allele token collected! An allele is one version of a gene.'};
+GDEF[5]=labLevel({lab:'punnett',fac:'punnett',title:'Predict the offspring',art:'gpun',
+  body:'<p>Can you predict what offspring will look like before they exist? Geneticists use a simple chart called a <b>Punnett square</b>.</p><p>In the <b>Punnett Square Experiment Room</b> you’ll breed made-up Glowbloom flowers, drag alleles into a square and test your predictions with real seeds.</p>',
+  assess:['g_pu_pred','g_pu_expl'],badge:'g_punnett',teaser:'Next: what happens when the DNA itself changes?'});
+GDEF[6]=labLevel({lab:'mutation',fac:'mutation',title:'When DNA changes',art:'gmut',
+  body:'<p>Sometimes a gene’s DNA changes. This is called a <b>mutation</b>. What happens next? Sometimes nothing, sometimes trouble, and sometimes a surprise advantage.</p><p>First collect 3 <b>DNA samples</b> from Glimmerfoxes around the campus, then take them to the <b>Mutation Research Center</b>.</p>',
+  collect:{type:'sample',n:3,spawn:5,t:'Collect 3 DNA samples',d:k=>`Grab the orange DNA sample capsules (${k}/3).`},
+  assess:['g_mu_pred','g_mu_expl'],badge:'g_mutation',teaser:'Next: how animals grow up and look after their young.'});
+GTOK.sample={c:0xff5d73,l:'D',msg:'DNA sample collected!'};
+GMODS[1].badge='g_mod2';GMODS[2].badge='g_mod3';GMODS[3].badge='g_mod4';
+Object.assign(Q,{
+g_fa_where:{g:1,q:'Where do a baby Glimmerfox’s two fur-color alleles come from?',o:['Both from its mother','One from its mother and one from its father','Both from its father','It makes them itself'],a:1,e:['Both parents pass on alleles.','Yes! One allele of each gene comes from each parent.','Mothers pass on alleles too.','Alleles are inherited, not made by the baby.']},
+g_fa_copy:{g:1,q:'Why isn’t a baby an exact copy of either parent?',o:['It gets a new mix of alleles from both parents','Babies always look like their grandparents','Its genes change on purpose to be different','It only gets genes from one parent'],a:0,e:['Correct! Half its alleles come from each parent, so it has a new combination.','Sometimes a trait skips a generation, but that is because of hidden recessive alleles, not a rule.','Genes don’t change on purpose.','It gets genes from both parents.']},
+g_fa_sib:{g:1,q:'Two Glimmerfox siblings have the same parents but different fur colors. How?',o:['Each baby got a different mix of alleles, by chance','One sibling is adopted','Fur color isn’t inherited','The older sibling took all the orange alleles'],a:0,e:['Yes! Which allele each parent passes on is random for each baby.','Siblings with the same parents can still differ.','Fur color in Glimmerfoxes is inherited.','Alleles aren’t used up; each baby gets its own draw.']},
+g_fa_pred:{g:1,k:'Prediction question',q:'Mom is Ff (orange) and Dad is ff (cream). Predict: could they have a cream baby?',o:['Yes: Mom can pass on f and Dad always passes on f','No: Mom is orange, so all babies are orange','No: cream is recessive, so it never appears','Only if the baby chooses cream'],a:0,e:['Correct! A baby that gets f from both parents (ff) will be cream.','Mom is orange but carries a hidden f she can pass on.','Recessive traits appear whenever there are two recessive alleles.','Babies don’t choose their alleles.']},
+g_fa_expl:{g:1,k:'Explanation question',q:'Grandma is cream, Mom is orange, and Mom’s baby is cream. Which explanation is best?',o:['Mom carried a hidden f allele from Grandma, and the baby got f from both parents','The baby copied Grandma','Mom’s fur gene changed','Cream fur comes from eating cream'],a:0,e:['Yes! The recessive allele was hidden in Mom and showed up again in the baby.','Babies don’t copy relatives; they inherit alleles from their parents.','No change was needed: the f allele was there all along.','Fur color here comes from genes, not food.']},
+g_pu_geno:{g:1,q:'Which is a phenotype?',o:['Pp','Purple flowers','PP','p'],a:1,e:['Pp is a genotype, the alleles a plant has.','Correct! A phenotype is the trait you can observe.','PP is a genotype.','p is a single allele.']},
+g_pu_dom:{g:1,q:'Why is a Pp Glowbloom purple?',o:['P is dominant, so one copy is enough to show purple','Pp plants are always mixed purple and white','The p allele is broken','White flowers turn purple over time'],a:0,e:['Yes! A dominant allele shows its trait even with only one copy.','In this simple model the flower is fully purple.','The p allele isn’t broken. It’s just recessive.','Flower color doesn’t change like that here.']},
+g_pu_prob:{g:1,q:'A Punnett square shows 1 white box out of 4. What does that mean?',o:['Exactly 1 of every 4 seeds will be white','Each seed has a 1 in 4 (25%) chance of being white','The 4th seed planted will be white','White flowers are impossible'],a:1,e:['Not exactly: real results vary by chance.','Correct! A Punnett square gives probabilities.','Order doesn’t matter. Each seed is its own chance.','A 1 in 4 chance is not impossible.']},
+g_pu_pred:{g:1,k:'Prediction question',q:'Predict the chance of white flowers from a Pp × pp cross.',o:['0%','25%','50%','100%'],a:2,e:['pp parent always gives p, and the Pp parent gives p half the time.','That’s the Pp × Pp result.','Correct! Two of the four boxes are pp.','The Pp parent can give P too.']},
+g_pu_expl:{g:1,k:'Explanation question',q:'A student plants just 4 seeds from Pp × Pp and gets 4 purple flowers. Was the Punnett square wrong?',o:['Yes, it said exactly 1 would be white','No: it predicts chances, and with only 4 seeds the results can easily differ','Yes, Punnett squares only work for animals','No, because white is impossible'],a:1,e:['A Punnett square predicts probabilities, not exact counts.','Exactly! Small samples often differ from the prediction. With many more seeds, about 1 in 4 would be white.','They work for plants and animals.','White is possible: pp gives white.']},
+g_mu_what:{g:1,q:'What is a mutation?',o:['A change in the DNA of a gene','A new organism','A kind of protein','A disease every organism has'],a:0,e:['Correct! A mutation is a change in DNA.','A mutation is a change in DNA, not a new organism.','Proteins are built using genes; a mutation changes the gene itself.','Many mutations have no effect at all.']},
+g_mu_effect:{g:1,q:'Are all mutations harmful?',o:['Yes, always','No: they can be harmful, neutral or beneficial','No: they are always helpful','Mutations have no effect'],a:1,e:['You found neutral and beneficial ones too!','Correct! The effect depends on the change and the environment.','Some are harmful.','Some change proteins and traits.']},
+g_mu_how:{g:1,q:'How can a change in DNA change a trait?',o:['It changes the protein made from the gene, and proteins affect traits','It changes the color of the DNA','It makes the organism bigger','It doesn’t: DNA has nothing to do with traits'],a:0,e:['Yes: DNA → protein → trait.','DNA’s color isn’t the point; its instructions are.','Size isn’t what changes.','Genes hold instructions that influence traits.']},
+g_mu_pred:{g:1,k:'Prediction question',q:'A white-fur Glimmerfox moves from the snowy valley to a green forest. Predict how its white fur will affect it there.',o:['It will help it hide even better','It will probably make it easier for hawks to spot','Its fur will turn orange to match','It will have no effect anywhere'],a:1,e:['White stands out against green leaves.','Correct! The same mutation can be helpful in one environment and harmful in another.','The fox can’t change its genes to match.','The environment changes the effect.']},
+g_mu_expl:{g:1,k:'Explanation question',q:'Why are there more white Glimmerfoxes in the snowy valley now than long ago?',o:['Foxes changed their own genes to survive the snow','A chance mutation made white fur; white foxes survived hawks better and had more babies','Snow bleaches fur white','Hawks prefer white foxes'],a:1,e:['Organisms can’t change their genes on purpose.','Yes! The mutation happened by chance; the environment made it helpful.','Fur color here comes from the pigment gene, not the snow.','Hawks spot orange foxes more easily in snow.']}
+});
+BADGES.push({id:'g_family',n:'Family Tree Builder',d:'World 2: complete Level 4',ic:'🌳'},{id:'g_mod2',n:'Heredity Detective',d:'World 2: finish Module 2',ic:'H'},
+ {id:'g_punnett',n:'Punnett Pro',d:'World 2: complete Level 5',ic:'▦'},{id:'g_mod3',n:'Trait Predictor',d:'World 2: finish Module 3',ic:'%'},
+ {id:'g_mutation',n:'Mutation Researcher',d:'World 2: complete Level 6',ic:'⚡'},{id:'g_mod4',n:'DNA Repair Expert',d:'World 2: finish Module 4',ic:'R'});
+G_BUILT=6;
+
 window.__gw={GW,FAC,LABS,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
 
 }
