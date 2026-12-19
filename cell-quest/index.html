@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Cell Quest</title>
-<meta name="claude:search" content="Cell Quest is a 3D science adventure game where a student drives a tiny exploration pod inside a living animal cell. A zoom-in ride starts at a big black microscope turning the lens from 40x to 1000x on a muscle sample, then shrinking into a cell. Players steer through glowing cytoplasm, scan the nucleus, mitochondria, ribosomes and other organelles, collect glucose and answer short science challenges. It looks like a colourful microscopic world with a game HUD, mini-map and level map, similar to an educational driving and exploration game.">
+<meta name="claude:search" content="Cell Quest is a 3D science adventure game with two worlds. World 2, The Genetics &amp; Life Adventure, is a research campus with labs on DNA, chromosomes and genes. In World 1 a student drives a tiny exploration pod inside a living animal cell. A zoom-in ride starts at a big black microscope turning the lens from 40x to 1000x on a muscle sample, then shrinking into a cell. Players steer through glowing cytoplasm, scan the nucleus, mitochondria, ribosomes and other organelles, collect glucose and answer short science challenges. It looks like a colourful microscopic world with a game HUD, mini-map and level map, similar to an educational driving and exploration game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -193,6 +193,14 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
 @keyframes tp{50%{transform:translateX(-50%) scale(1.08)}}
 #iskip{position:absolute;right:16px;bottom:16px;background:rgba(255,255,255,.88);color:#062a35}
 .ihint{position:absolute;left:16px;bottom:24px;color:#fff;font-weight:700;text-shadow:0 1px 4px #000;font-size:14px;max-width:30vw}
+/* World 2 */
+#hud.g2 .hudL>.pill:first-child{display:none}
+#bGW{border-color:var(--pink);background:linear-gradient(90deg,rgba(255,111,168,.28),rgba(157,140,255,.2))}
+#bGW small{color:#ffd23f;opacity:1}
+.gw-rung{animation:gwR 2.4s ease-in-out infinite}@keyframes gwR{50%{transform:scaleY(.3)}}
+.gw-blink{animation:gwB 2s infinite}@keyframes gwB{50%{opacity:.35}}
+.gw-scan{animation:gwS 4s ease-in-out infinite alternate}@keyframes gwS{to{transform:translateX(152px)}}
+#gw .sect small{display:block;margin-top:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 
 /* organelle facilities */
@@ -339,6 +347,7 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
     <p>Shrink down, jump into your micro-rover and explore a living animal cell. Learn what every part does by keeping the cell alive.</p>
     <button class="mbtn big" id="bPlay">Play game <small id="playSub">Microscope, then Level 1</small></button>
     <button class="mbtn" id="bCont">Continue adventure <small id="contSub"></small></button>
+    <button class="mbtn" id="bGW">World 2: Genetics &amp; Life <small id="gwSub">NEW</small></button>
     <button class="mbtn" id="bLevels">Level selection <small id="lvSub"></small></button>
     <button class="mbtn" id="bAch">My science achievements <small id="achSub"></small></button>
     <button class="mbtn" id="bDaily">Daily challenge <small id="dailySub"></small></button>
@@ -351,6 +360,14 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
   <div class="top"><h2>Level map</h2><button class="back" data-back>Back</button></div>
   <div class="grid" id="lvGrid"></div>
   <button class="teach" id="bTeach">Teacher mode: unlock all levels</button>
+</div></section>
+
+<section id="gw" class="screen"><div class="wrap">
+  <div class="top"><h2>World 2: The Genetics &amp; Life Adventure</h2><button class="back" data-back>Back</button></div>
+  <p>Become a young genetic scientist. Drive around a research campus and run its labs to discover how living things inherit traits, reproduce, grow and develop.</p>
+  <p class="small">Built around the California NGSS middle-school life science standards MS-LS1-4, MS-LS1-5, MS-LS3-1 and MS-LS3-2. These standards are for grades 6 to 8. Module 1 is ready to play; the other modules arrive in later updates.</p>
+  <button class="mbtn big" id="gwPlay" style="max-width:360px">Play World 2</button>
+  <div id="gwGrid"></div>
 </div></section>
 
 <section id="ach" class="screen"><div class="wrap">
@@ -407,9 +424,9 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 
 /* ---------- save ---------- */
 const KEY='cellquest.v1';
-const fresh=()=>({unlocked:1,xp:0,stars:{},badges:[],found:[],asked:0,firstTry:0,muted:false,daily:{last:'',streak:0}});
+const fresh=()=>({unlocked:1,xp:0,stars:{},badges:[],found:[],asked:0,firstTry:0,muted:false,daily:{last:'',streak:0},g:{unlocked:1,stars:{},cur:null,genes:0,log:{}}});
 let save=fresh();
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s)save=Object.assign(fresh(),s)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){save=Object.assign(fresh(),s);save.g=Object.assign(fresh().g,save.g||{})}}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 
 /* ---------- sound (Web Audio, no files) ---------- */
@@ -557,8 +574,8 @@ function giveBadge(id){if(save.badges.includes(id))return false;save.badges.push
 
 /* ---------- UI screens ---------- */
 let mode='menu';
-const screens=['menu','levels','ach','learn'];
-function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id));if(id==='levels')renderLevels();if(id==='ach')renderAch();if(id==='learn')renderLearn();if(id==='menu')renderMenu()}
+const screens=['menu','levels','ach','learn','gw'];
+function show(id){screens.forEach(s=>$('#'+s).classList.toggle('on',s===id));if(id==='levels')renderLevels();if(id==='ach')renderAch();if(id==='learn')renderLearn();if(id==='menu')renderMenu();if(id==='gw')renderGW()}
 function hideScreens(){screens.forEach(s=>$('#'+s).classList.remove('on'))}
 const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
 const nextLevel=()=>{for(let n=1;n<=save.unlocked;n++)if(!save.stars[n])return n;return save.unlocked};
@@ -572,6 +589,7 @@ function renderMenu(){
   else{$('#bPlay').innerHTML='Play game <small>Microscope, then Level 1</small>';$('#bCont').style.display='none'}
   $('#lvSub').textContent=Object.keys(save.stars).length+' of 8 done';
   $('#achSub').textContent=save.badges.length+' badges';
+  {const d=Object.keys(save.g.stars).length;$('#gwSub').textContent=d?d+' of 12 done':'NEW';}
   $('#dailySub').textContent=save.daily.last===today()?'Done today · streak '+save.daily.streak:'Ready! +50 XP';
   setMuted(save.muted);
 }
@@ -584,7 +602,7 @@ function renderLevels(){
 function renderAch(){
   const lv=Object.keys(save.stars).length, sc=save.asked?Math.round(100*save.firstTry/save.asked):0;
   const totalStars=Object.values(save.stars).reduce((a,b)=>a+b,0);
-  $('#achStats').innerHTML=[[save.xp,'XP earned'],[totalStars+' / 24','Stars'],[lv+' / 8','Levels complete'],[save.asked?sc+'%':'–','Science knowledge score (right first time)'],[save.found.length+' / 7','Organelles scanned'],[save.daily.streak||0,'Daily challenge streak']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
+  $('#achStats').innerHTML=[[save.xp,'XP earned'],[totalStars+' / 24','Stars'],[lv+' / 8','Levels complete'],[save.asked?sc+'%':'–','Science knowledge score (right first time)'],[save.found.length+' / 7','Organelles scanned'],[Object.keys(save.g.stars).length+' / 12','World 2 levels complete'],[save.daily.streak||0,'Daily challenge streak']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
   $('#achOrg').innerHTML=SCAN_KEYS.map(k=>`<span class="chip ${save.found.includes(k)?'got':''}">${save.found.includes(k)?ORG[k].name:'???'}</span>`).join('');
   $('#achBadges').innerHTML=BADGES.map(b=>{const g=save.badges.includes(b.id);return `<div class="card badge ${g?'got':''}"><div class="ic">${b.ic}</div><div><h3 style="font-size:18px">${b.n}</h3><p>${b.d}</p></div></div>`}).join('');
 }
@@ -606,7 +624,7 @@ $('#bCont').onclick=()=>playIntro(resumeGame);
 $('#bDaily').onclick=()=>{audio();startDaily()};
 $('#bSound').onclick=()=>{audio();setMuted(!save.muted)};
 $('#muteB').onclick=()=>{audio();setMuted(!save.muted)};
-$('#bTeach').onclick=()=>{save.unlocked=8;store();renderLevels();toast('All 8 levels unlocked.')};
+$('#bTeach').onclick=()=>{save.unlocked=8;save.g.unlocked=Math.max(save.g.unlocked,G_BUILT);store();renderLevels();toast('All 8 levels unlocked, plus every World 2 level built so far.')};
 $('#lvGrid').addEventListener('click',e=>{const c=e.target.closest('[data-lv]');if(c)startLevel(+c.dataset.lv)});
 $('#lvGrid').addEventListener('keydown',e=>{const c=e.target.closest('[data-lv]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();startLevel(+c.dataset.lv)}});
 addEventListener('pointerdown',audio,{once:true});
@@ -623,7 +641,8 @@ function card({kick,title,body,art,btn='Continue',extra=''},after){
 let dailyRun=null;
 function quiz(key,after){
   const d=Q[key];let first=true;SFX.scan();
-  openModal(`<div class="kick">Science challenge</div><h2 style="font-size:clamp(22px,4.4vw,30px)">${d.q}</h2><div class="opts">${d.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b>${o}</button>`).join('')}</div><div id="fb"></div><div class="row" id="qrow"></div>`,null);
+  const lg=d.g?(save.g.log[key]||(save.g.log[key]={n:0,first:0,wrong:[]})):null;
+  openModal(`<div class="kick">${d.k||'Science challenge'}</div><h2 style="font-size:clamp(22px,4.4vw,30px)">${d.q}</h2><div class="opts">${d.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b>${o}</button>`).join('')}</div><div id="fb"></div><div class="row" id="qrow"></div>`,null);
   const opts=$$('#mbox .opt');
   opts.forEach(b=>b.onclick=()=>{
     const i=+b.dataset.i;
@@ -631,12 +650,12 @@ function quiz(key,after){
       opts.forEach(x=>x.disabled=true);b.classList.add('yes');SFX.good();
       const gain=first?30:10,ctx=dailyRun||L;save.asked++;if(first)save.firstTry++;
       if(ctx){ctx.xp+=gain;ctx.qTotal++;if(first)ctx.qFirst++}
-      store();hudXP();
+      if(lg){lg.n++;if(first)lg.first++}store();hudXP();
       $('#fb').innerHTML=`<div class="fb good">${d.e[i]} <span style="color:#ffd23f">+${gain} XP</span></div>`;
       $('#qrow').innerHTML='<button class="pri" data-close>Continue</button>';
       modalReturn=after||null;bindClose();
     }else{
-      first=false;b.classList.add('no');b.disabled=true;SFX.try();
+      first=false;b.classList.add('no');b.disabled=true;SFX.try();if(lg){lg.wrong.push(i);if(lg.wrong.length>20)lg.wrong.shift();store()}
       $('#fb').innerHTML=`<div class="fb try">Not quite, and that’s how scientists learn! ${d.e[i]} Have another go.</div>`;
     }
   });
@@ -646,7 +665,7 @@ $('#modal').addEventListener('keydown',e=>{const n='1234'.indexOf(e.key);if(n>=0
 
 /* ---------- daily challenge ---------- */
 function today(d){d=d||new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function dailyKeys(){let h=7;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const ks=Object.keys(Q),out=[];while(out.length<3){h=(h*1103515245+12345)>>>0;const k=ks[(h>>>8)%ks.length];if(!out.includes(k))out.push(k)}return out}
+function dailyKeys(){let h=7;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const ks=Object.keys(Q).filter(k=>!Q[k].g),out=[];while(out.length<3){h=(h*1103515245+12345)>>>0;const k=ks[(h>>>8)%ks.length];if(!out.includes(k))out.push(k)}return out}
 function startDaily(){
   const done=save.daily.last===today();
   dailyRun={xp:0,qFirst:0,qTotal:0};
@@ -963,10 +982,10 @@ $('#prompt').addEventListener('click',()=>{if(mode==='play')actPressed=true});
 function togglePause(){
   if(mode!=='play')return;
   mode='paused';resetKeys();
-  openModal(`<div class="kick">Paused</div><h2>Take a breather</h2><p class="small">Level ${L.n}: ${LEVELS[L.n-1].t}</p><div class="row"><button class="pri" id="pRes">Resume</button><button class="sec" id="pRestart">Restart level</button><button class="sec" id="pSound">Sound: ${save.muted?'off':'on'}</button><button class="sec" id="pMenu">Main menu</button></div><p class="small" style="margin-top:14px">Controls: <kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> boost, drag the mouse to look around, scroll to zoom, <kbd>E</kbd> scan or use, <kbd>M</kbd> sound, <kbd>Esc</kbd> pause.</p>`,null);
+  openModal(`<div class="kick">Paused</div><h2>Take a breather</h2><p class="small">${L.g?'World 2 · ':''}Level ${L.n}: ${(L.g?GLV:LEVELS)[L.n-1].t}</p><div class="row"><button class="pri" id="pRes">Resume</button><button class="sec" id="pRestart">Restart level</button><button class="sec" id="pSound">Sound: ${save.muted?'off':'on'}</button><button class="sec" id="pMenu">Main menu</button></div><p class="small" style="margin-top:14px">Controls: <kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> boost, drag the mouse to look around, scroll to zoom, <kbd>E</kbd> scan or use, <kbd>M</kbd> sound, <kbd>Esc</kbd> pause.</p>`,null);
   const resume=()=>{$('#modal').classList.remove('on');mode='play';resetKeys()};
   $('#pRes').onclick=resume;
-  $('#pRestart').onclick=()=>{$('#modal').classList.remove('on');startLevel(L.n)};
+  $('#pRestart').onclick=()=>{$('#modal').classList.remove('on');L.g?gStart(L.n):startLevel(L.n)};
   $('#pSound').onclick=()=>{setMuted(!save.muted);$('#pSound').textContent='Sound: '+(save.muted?'off':'on')};
   $('#pMenu').onclick=()=>{$('#modal').classList.remove('on');toMenu()};
 }
@@ -1133,7 +1152,7 @@ function startLevel(n,resume){
   mode='play';
   card({kick:`Level ${n} · ${LEVELS[n-1].t}`,title:def.intro.title,art:def.intro.art,body:def.intro.body,btn:def.intro.btn||'Start mission'},()=>{if(def.timer||def.health)SFX.alarm();enterStep()});
 }
-function toMenu(){mode='menu';L=null;$('#hud').classList.remove('on');clearItems();clearMarkers();gateG.visible=false;arrowG.visible=false;orbit.forEach(o=>o.m.visible=false);if(humG)humG.gain.value=0;show('menu')}
+function toMenu(){gLeave();mode='menu';L=null;$('#hud').classList.remove('on');clearItems();clearMarkers();gateG.visible=false;arrowG.visible=false;orbit.forEach(o=>o.m.visible=false);if(humG)humG.gain.value=0;show('menu')}
 function enterStep(){const s=L.def.steps[L.step];if(s&&s.enter)s.enter();updMission()}
 function updMission(){
   if(!L)return;let h;const st=L.def.steps;
@@ -1141,7 +1160,7 @@ function updMission(){
   else if(L.step>=st.length)h=`<h3>Final challenge</h3><div class="m">Answer the questions</div>`;
   else{const s=st[L.step];h=`<h3>${st.length>1?`Mission ${L.step+1} of ${st.length}`:'Missions'}</h3><div class="m">${s.t}</div><div class="md">${s.d()}</div>`}
   const f=SCAN_KEYS.filter(k=>save.found.includes(k)).length;
-  if(f<7)h+=`<div class="b">Bonus: scan organelles with <kbd>E</kbd> (${f}/7)</div>`;
+  if(f<7&&!L.g)h+=`<div class="b">Bonus: scan organelles with <kbd>E</kbd> (${f}/7)</div>`;
   const mi=$('#mission'),key=L.n+':'+L.step+':'+!!L.done;mi.innerHTML=h+'<span class="mtog"></span>';
   if(mi.dataset.k!==key){mi.dataset.k=key;missionOpen()} // new mission: show it in full, then shrink on small screens
 }
@@ -1152,7 +1171,7 @@ function missionOpen(){const mi=$('#mission');mi.classList.remove('mini');clearT
 $('#mission').addEventListener('pointerdown',e=>{e.stopPropagation();const mi=$('#mission');if(mi.classList.contains('mini'))missionOpen();else{clearTimeout(missT);if(smallScreen())mi.classList.add('mini')}});
 function nextStep(){
   const st=L.def.steps;addXP(25);SFX.step();toast('Mission complete: '+st[L.step].t+'  +25 XP',true);
-  L.step++;save.cur={n:L.n,step:L.step,xp:L.xp};store();if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
+  L.step++;if(L.g)save.g.cur={n:L.n,step:L.step,xp:L.xp,inv:Object.assign({},L.inv)};else save.cur={n:L.n,step:L.step,xp:L.xp};store();if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
 }
 function finishLevel(){
   const def=L.def;L.done=true;
@@ -1538,7 +1557,8 @@ function loop(now){
   const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const t=now/1000;
   if(mode==='play')autoQuality(raw);
   if(mode==='intro'){last=now;return}
-  if(mode==='facility'&&fac){ambient(dt,t);facFrame(dt,t);return}
+  if(mode==='facility'&&fac){if(!G)ambient(dt,t);facFrame(dt,t);return}
+  if(G){if(mode==='play')gUpdate(dt);else if(mode==='gfly'&&gfly)gFlyUpdate(dt);if(mode!=='play'&&humG)humG.gain.value=0;gAmbient(dt,t);if(mode!=='gfly'&&++mapTick%2===0)gDrawMap();renderer.render(GW.scene,camera);return}
   if(mode==='play')update(dt);
   else if(mode==='swoop')swoopUpdate(dt);
   else if(mode==='menu'){const a=t*.04;camera.position.set(Math.sin(a)*95,22+Math.sin(t*.1)*8,Math.cos(a)*95);camera.lookAt(NUC);camera.fov=62;camera.updateProjectionMatrix();rover.position.set(Math.sin(a+.25)*80,4,Math.cos(a+.25)*80);rover.rotation.y=a+.25+Math.PI/2;arrowG.visible=false}
@@ -1765,6 +1785,7 @@ function enterFacility(key){
   $('#fac').classList.add('on');$('#fKick').textContent=cfg.kick;$('#fTitle').textContent=cfg.title;$('#fAnal').innerHTML=cfg.analogy;$('#fEq').innerHTML=cfg.eq||'';$('#fEq').style.display=cfg.eq?'':'none';
   $$('.fmodes button').forEach(b=>{b.classList.remove('on');b.onclick=()=>startFacMode(b.dataset.m)});
   $('#fKey').innerHTML=cfg.key?'<h4>What’s what</h4>'+cfg.key.map(([ic,t])=>`<div>${FICON[ic]||''}<span>${t}</span></div>`).join(''):'';$('#fKey').style.display=cfg.key?'':'none';
+  $('#fEnergy').style.display=cfg.noEnergy?'none':'';
   facIO();facEnergy();facSteps();
   $('#fExplain').innerHTML=cfg.welcome();
   $('#fAct').innerHTML='';
@@ -1797,13 +1818,14 @@ function nextFacStep(){
   $('#fExplain').innerHTML=`<h3>${fac.i+1}. ${s.t}</h3><p>${s.d}</p>${s.real?`<div class="real">${s.real}</div>`:''}`;
   cfg.highlight(fac.W,fac.mode==='play'?s.id:null);
   if(fac.mode==='discover'){$('#fAct').innerHTML='<span class="small">Watching…</span>';fWait(900,()=>runFacStep())}
+  else if(s.ui){s.ui(fac.W,fac.batch,()=>{if(fac&&fac.cfg.steps[fac.i]===s&&!fac.busy&&fac.mode==='play')runFacStep()})}
   else{
     $('#fAct').innerHTML=s.taps?`<button class="pri pulse" id="fGo">${s.btn}</button><div class="ftap"><div id="fTapBar"></div></div><span class="small">Tap the button or click the glowing machine ${s.taps} times.</span>`:`<button class="pri pulse" id="fGo">${s.btn}</button><span class="small">Or click the glowing machine.</span>`;
     $('#fGo').onclick=()=>facOperate();$('#fGo').focus({preventScroll:true});
   }
 }
 function facOperate(){
-  if(!fac||fac.busy||fac.mode!=='play')return;const s=fac.cfg.steps[fac.i];if(!s)return;
+  if(!fac||fac.busy||fac.mode!=='play')return;const s=fac.cfg.steps[fac.i];if(!s||s.ui)return;
   if(s.taps){fac.taps++;s.tap&&s.tap(fac.W,fac.taps);const b=$('#fTapBar');if(b)b.style.width=(fac.taps/s.taps*100)+'%';if(fac.taps<s.taps)return}
   runFacStep();
 }
@@ -1827,9 +1849,9 @@ function finishFacility(){
   if(needQ)fWait(1400,()=>{if(fac&&!fac.mode&&!$('#modal').classList.contains('on'))facQuiz()});
 }
 function facQuiz(){
-  const cfg=fac.cfg,qs=cfg.quiz,qk='q_'+fac.key;let i=0;
+  const cfg=fac.cfg,qs=cfg.quiz,qk='q_'+fac.key;let i=0;const f0=L?L.qFirst:0,t0=L?L.qTotal:0;
   const next=()=>{if(i<qs.length){quiz(qs[i++],next);return}
-    if(L&&!L.flags[qk]){L.flags[qk]=true;addXP(25);toast('Facility questions done! +25 XP',true)}
+    if(L&&!L.flags[qk]){L.flags[qk]=true;if(L.qFirst-f0===L.qTotal-t0)L.flags.labAllFirst=true;addXP(25);toast('Facility questions done! +25 XP',true)}
     facBadge();
     const q=$('#fQuiz');if(q){q.className='';q.textContent='Quiz me again'}
   };
@@ -2028,6 +2050,743 @@ FAC.mito={
   fWait(800,()=>{if(!b.demo){const e=Math.min(100,car.energy+b.n*20);$('#fEbar').style.width=e+'%';$('#fEtxt').textContent=Math.round(e)+'%'}});
   fWait(as.length*250+2400,()=>{W.roverGlow.material.opacity=0;done()})};
 }
+
+/* ================================================================
+   WORLD 2: THE GENETICS & LIFE ADVENTURE
+   A second world that reuses the rover, camera, HUD, quiz, badges
+   and the facility framework (FAC). The campus is its own 3D scene;
+   each lab is a FAC config. Built in phases: Module 1 (Levels 1-3)
+   is playable now; later modules are listed on the world map.
+   ================================================================ */
+const G_BUILT=3; // levels playable so far
+const GMODS=[
+ {n:1,t:'The Genetic Library',d:'DNA, chromosomes and genes',lv:[1,2,3]},
+ {n:2,t:'The Family Tree',d:'Passing traits from parents to offspring',lv:[4]},
+ {n:3,t:'The Trait Laboratory',d:'Alleles and Punnett squares',lv:[5]},
+ {n:4,t:'The DNA Repair Lab',d:'Mutations and their effects',lv:[6]},
+ {n:5,t:'The Life Cycle Adventure',d:'Animal reproduction, behavior and life cycles',lv:[7]},
+ {n:6,t:'The Pollination Mission',d:'Flowers, pollen, seeds and fruit',lv:[8]},
+ {n:7,t:'Two Ways to Create Life',d:'Sexual and asexual reproduction, variation',lv:[9,10]},
+ {n:8,t:'The Growth Experiment',d:'Genes and environment',lv:[11]},
+ {n:9,t:'Final challenge',d:'Everything together',lv:[12]}];
+const GLV=[
+ {t:'Discover the DNA World',lab:'dna',g:['Collect DNA bases around the campus','Spin up and unzip the double helix','Match the base pairs']},
+ {t:'DNA and Chromosomes',lab:'chromo',g:['Collect protein spools','Pack DNA into a chromosome','Pair chromosomes from two parents']},
+ {t:'Find the Genes',lab:'dna',g:['Load a chromosome into the gene scanner','Find 5 hidden genes','Connect DNA, chromosomes and genes']},
+ {t:'Family Inheritance Adventure',lab:'family',g:['Pick two parent organisms','Combine their alleles','Build a three-generation family tree']},
+ {t:'Punnett Square Laboratory',lab:'punnett',g:['Drag alleles into a Punnett square','Predict genotypes and phenotypes','Test different parent crosses']},
+ {t:'Mutation Research Mission',lab:'mutation',g:['Change a fictional gene','See how the protein changes','Find the mutation that helps survival']},
+ {t:'Animal Life Cycle Park',lab:'life',g:['Explore four life cycles','Find a safe nesting spot','Protect and care for the young']},
+ {t:'The Pollination Mission',lab:'garden',g:['Explore flower parts','Fly a bee between flowers','Watch seeds form and spread']},
+ {t:'Two Ways to Create Life',lab:'variation',g:['Compare one parent and two parents','Predict how alike the offspring are','See the results']},
+ {t:'Genetic Variation Ecosystem',lab:'variation',g:['Build a varied population','Change the environment','Watch who survives and reproduces']},
+ {t:'The Growth Experiment',lab:'growth',g:['Grow plants in different conditions','Compare plant varieties','Separate genes from environment']},
+ {t:'The Ultimate Genetics Challenge',lab:'helix',g:['Mixed missions from every lab','Final science challenge']}];
+const LABS=[
+ {k:'dna',n:'DNA Research Laboratory',a:-25,c:0x38e1ff,lv:1},
+ {k:'chromo',n:'Chromosome Discovery Center',a:25,c:0xff6fa8,lv:2},
+ {k:'family',n:'Family Genetics Laboratory',a:65,c:0xffd23f,lv:4},
+ {k:'punnett',n:'Punnett Square Experiment Room',a:105,c:0x9d8cff,lv:5},
+ {k:'mutation',n:'Mutation Research Center',a:145,c:0xff8a3d,lv:6},
+ {k:'life',n:'Animal Life Cycle Park',a:185,c:0x5df2a2,lv:7},
+ {k:'garden',n:'Plant Reproduction Garden',a:225,c:0xff9fe0,lv:8},
+ {k:'variation',n:'Genetic Variation Research Center',a:265,c:0x7fd8ff,lv:9},
+ {k:'growth',n:'Growth Experiment Laboratory',a:305,c:0xa8e05f,lv:11}];
+LABS.forEach(l=>{const r=l.a*Math.PI/180;l.p=new V3(Math.sin(r)*70,0,Math.cos(r)*70);l.door=new V3(Math.sin(r)*57,0,Math.cos(r)*57)});
+const LAB=k=>LABS.find(l=>l.k===k);
+const BASEC={A:0xff6fa8,T:0xffd23f,G:0x5df2a2,C:0x38e1ff},PAIR={A:'T',T:'A',G:'C',C:'G'};
+const BASEHEX={A:'#ff6fa8',T:'#ffd23f',G:'#5df2a2',C:'#38e1ff'};
+
+/* ---- shared 3D builders ---- */
+const HX={sph:new THREE.SphereGeometry(1,12,8),cyl:new THREE.CylinderGeometry(1,1,1,8),mats:{}};
+const hxMat=c=>HX.mats[c]||(HX.mats[c]=gloss(c,{emissive:c,emissiveIntensity:.28}));
+/* a DNA double helix: pairs like ['A','G',...] give the bases on strand 1 */
+function makeHelix(o){
+  const seq=o.seq,N=seq.length,h=o.h,r=o.r,turns=o.turns||N/10,s=o.s||r*.16;
+  const g=new THREE.Group(),rungs=[];
+  const back1=hxMat(o.b1||0xeae6ff),back2=hxMat(o.b2||0xc9b8ff);
+  for(let i=0;i<N;i++){
+    const y=-h/2+h*i/Math.max(1,N-1),a=i/N*turns*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+    const b=seq[i],pb=PAIR[b],L1=new THREE.Group(),L2=new THREE.Group();
+    const p1=new V3(ca*r,y,sa*r),p2=new V3(-ca*r,y,-sa*r);
+    const add=(grp,p,m,sc)=>{const x=new THREE.Mesh(HX.sph,m);x.position.copy(p);x.scale.setScalar(sc);grp.add(x);return x};
+    add(L1,p1,back1,s*1.15);add(L2,p2,back2,s*1.15);
+    // extra backbone beads halfway to the next rung so the strands look continuous
+    if(i<N-1){const a2=(i+.5)/N*turns*Math.PI*2,y2=y+h/Math.max(1,N-1)/2;add(L1,new V3(Math.cos(a2)*r,y2,Math.sin(a2)*r),back1,s*.8);add(L2,new V3(-Math.cos(a2)*r,y2,-Math.sin(a2)*r),back2,s*.8)}
+    const half=(grp,from,col)=>{const m=new THREE.Mesh(HX.cyl,hxMat(BASEC[col]));m.position.set(from.x/2,y,from.z/2);m.scale.set(s*.6,r,s*.6);m.lookAt(0,y,0);m.rotateX(Math.PI/2);grp.add(m);return m};
+    const m1=half(L1,p1,b),m2=half(L2,p2,pb);
+    g.add(L1);g.add(L2);rungs.push({L1,L2,m1,m2,b,pb,dir:new V3(ca,0,sa),y});
+  }
+  g.userData.rungs=rungs;return g;
+}
+/* the Glimmerfox: a made-up animal used for all genetics examples */
+function makeFox(t){
+  t=Object.assign({fur:0xf0a05a,ears:'point',tail:'long',eyes:0x2b2b2b,spots:false,grey:false},t||{});
+  const g=new THREE.Group(),fm=gloss(t.grey?0x7a8a90:t.fur,{roughness:.5}),dark=mat(0x1b2228);
+  const body=new THREE.Mesh(HX.sph,fm);body.scale.set(1.1,.9,1.5);body.position.y=1.3;g.add(body);
+  const head=new THREE.Mesh(HX.sph,fm);head.scale.setScalar(.8);head.position.set(0,2.3,1.3);g.add(head);
+  const snout=new THREE.Mesh(HX.sph,gloss(0xfff2e0));snout.scale.set(.38,.3,.4);snout.position.set(0,2.1,2.0);g.add(snout);
+  const nose=new THREE.Mesh(HX.sph,dark);nose.scale.setScalar(.12);nose.position.set(0,2.2,2.4);g.add(nose);
+  const ears=new THREE.Group();g.add(ears);g.userData.ears=ears;
+  const eyes=[-.3,.3].map(x=>{const e=new THREE.Mesh(HX.sph,mat(t.eyes,{emissive:t.eyes,emissiveIntensity:.25}));e.scale.setScalar(.15);e.position.set(x,2.5,1.95);g.add(e);return e});g.userData.eyes=eyes;
+  const tail=new THREE.Group();tail.position.set(0,1.5,-1.4);g.add(tail);g.userData.tail=tail;
+  const spots=new THREE.Group();g.add(spots);g.userData.spots=spots;
+  [[-.6,.6],[.6,.6],[-.6,-.7],[.6,-.7]].forEach(([x,z])=>{const l=new THREE.Mesh(HX.cyl,fm);l.scale.set(.2,.9,.2);l.position.set(x,.45,z);g.add(l)});
+  g.userData.fm=fm;setFox(g,t);return g;
+}
+function setFox(g,t){
+  const u=g.userData;u.t=Object.assign(u.t||{},t);t=u.t;
+  u.fm.color.setHex(t.grey?0x7a8a90:t.fur);
+  u.ears.clear();[-.45,.45].forEach(x=>{const e=t.ears==='round'?new THREE.Mesh(HX.sph,u.fm):new THREE.Mesh(new THREE.ConeGeometry(.28,.8,10),u.fm);
+    if(t.ears==='round')e.scale.setScalar(.3);e.position.set(x,3.0,1.2);e.rotation.z=-x*.4;u.ears.add(e)});
+  u.eyes.forEach(e=>{e.material.color.setHex(t.eyes);e.material.emissive.setHex(t.eyes)});
+  u.tail.clear();const n=t.tail==='long'?6:2;for(let i=0;i<n;i++){const s=new THREE.Mesh(HX.sph,u.fm);s.scale.setScalar(.34-i*.025);s.position.set(0,i*.22,-i*.3);u.tail.add(s)}
+  if(t.tail==='long'){const tip=new THREE.Mesh(HX.sph,gloss(0xffffff));tip.scale.setScalar(.24);tip.position.set(0,6*.22,-6*.3);u.tail.add(tip)}
+  u.spots.clear();if(t.spots)[[.7,1.6,.3],[-.75,1.5,-.2],[.4,1.9,-.7],[-.3,2,.5],[.8,1.2,-.8]].forEach(p=>{const s=new THREE.Mesh(HX.sph,mat(0x6b3fd6,{emissive:0x3a1a90,emissiveIntensity:.3}));s.scale.set(.22,.22,.1);s.position.set(...p);s.lookAt(p[0]*3,p[1],p[2]*3);u.spots.add(s)});
+}
+function letterSprite(ch,col,size){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  x.fillStyle='rgba(6,30,42,.75)';x.beginPath();x.arc(64,64,58,0,7);x.fill();x.strokeStyle=col;x.lineWidth=8;x.stroke();
+  x.fillStyle=col;x.font='700 78px Fredoka, Nunito, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,70);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(size,size,1);return s}
+
+/* ---- the campus scene (built the first time World 2 opens) ---- */
+const GW={scene:null,solids:[],items:[],foxes:[],labels:[],t:0};
+function buildCampus(){
+  if(GW.scene)return;
+  const sc=new THREE.Scene();GW.scene=sc;
+  sc.background=new THREE.Color(0x10243a);sc.fog=new THREE.Fog(0x10243a,90,260);sc.environment=scene.environment;
+  sc.add(new THREE.HemisphereLight(0xd8f4ff,0x2a1a40,1.0));const sl=new THREE.DirectionalLight(0xffffff,.8);sl.position.set(30,80,40);sc.add(sl);
+  // sky dome with a soft gradient and stars
+  {const sg=new THREE.SphereGeometry(240,32,16),pa=sg.attributes.position,c=new THREE.Color(),cols=[];
+   for(let i=0;i<pa.count;i++){const y=pa.getY(i)/240;c.setHSL(.62-y*.12,.6,.1+.12*Math.max(0,1-y));cols.push(c.r,c.g,c.b)}
+   sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));sc.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false})));
+   const n=300,p=new Float32Array(n*3);for(let i=0;i<n;i++){const v=randUnit();v.y=Math.abs(v.y)*.9+.1;v.setLength(230);p.set([v.x,v.y,v.z],i*3)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({size:2,map:GLOW,color:0xcfe8ff,transparent:true,depthWrite:false,fog:false})))}
+  // floor: a round research plaza with a hex grid, and paths to every lab
+  {const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle='#1d4a5c';x.fillRect(0,0,512,512);
+   x.strokeStyle='rgba(120,230,255,.22)';x.lineWidth=3;const hs=32;for(let row=0;row<20;row++)for(let col=0;col<12;col++){const cx=col*hs*1.5*1.15,cy=row*hs*.87*1.15+(col%2?hs*.87*.575:0);x.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3;x.lineTo(cx+Math.cos(a)*hs*.55,cy+Math.sin(a)*hs*.55)}x.closePath();x.stroke()}
+   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);t.encoding=THREE.sRGBEncoding;
+   const fl=new THREE.Mesh(new THREE.CircleGeometry(124,72),new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:.1}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(124,1.2,8,96),mat(0x38e1ff,{emissive:0x0aa3c2,emissiveIntensity:.9}));rim.rotation.x=Math.PI/2;sc.add(rim);
+   const grass=new THREE.Mesh(new THREE.RingGeometry(124,240,72),mat(0x1f5a3a,{roughness:.9}));grass.rotation.x=-Math.PI/2;grass.position.y=-.05;sc.add(grass);
+   LABS.forEach(l=>{const len=50,path=new THREE.Mesh(new THREE.PlaneGeometry(7,len),mat(0x2f6f86,{emissive:l.c,emissiveIntensity:.08,roughness:.5}));path.rotation.x=-Math.PI/2;path.rotation.z=-l.a*Math.PI/180;
+     const mid=l.p.clone().multiplyScalar(.5+.0);mid.setLength(12+len/2);path.position.set(mid.x,.03,mid.z);sc.add(path)});
+   // the road from the arrival pad
+   const road=new THREE.Mesh(new THREE.PlaneGeometry(8,40),mat(0x2f6f86,{roughness:.5}));road.rotation.x=-Math.PI/2;road.position.set(0,.03,84);sc.add(road);
+   const pad=new THREE.Mesh(new THREE.CylinderGeometry(7,7.6,.5,40),gloss(0x8a7a30,{emissive:0x4a3a00,emissiveIntensity:.25,roughness:.5}));pad.position.set(0,.2,100);sc.add(pad);
+   fLabel(sc,'Arrival pad','#ffd23f',new V3(0,4,106),.7)}
+  // the giant DNA monument in the middle
+  {const seq=[...'ATGCGTACCGATTGCAGTCAGGCTAATCGG'];const hx=makeHelix({seq,h:34,r:4.2,turns:3.2,s:.6});hx.position.y=21;sc.add(hx);GW.helix=hx;
+   const base=new THREE.Mesh(new THREE.CylinderGeometry(9,10.5,3,40),gloss(0x2a3f60,{metalness:.4}));base.position.y=1.5;sc.add(base);
+   const ring=new THREE.Mesh(new THREE.TorusGeometry(9.3,.35,8,60),mat(0xff6fa8,{emissive:0xd02a80,emissiveIntensity:1}));ring.rotation.x=Math.PI/2;ring.position.y=3;sc.add(ring);
+   const gl=glowSprite(0x9d8cff,40,.35);gl.position.y=22;sc.add(gl);GW.solids.push({p:new V3(0,0,0),r:10});
+   GW.labels.push(fLabel(sc,'The DNA Monument','#ff6fa8',new V3(0,42,0),1))}
+  // the labs
+  LABS.forEach(l=>buildLab(sc,l));
+  // floating DNA letters for atmosphere
+  GW.floaters=[];for(let i=0;i<26;i++){const ch='ATGC'[i%4],s=letterSprite(ch,BASEHEX[ch],2.2);const r=rnd(20,115),a=rnd(0,7);s.position.set(Math.cos(a)*r,rnd(10,30),Math.sin(a)*r);s.material.opacity=.55;sc.add(s);GW.floaters.push({s,ph:rnd(0,7),y:s.position.y})}
+  // bio-trees around the edge
+  for(let i=0;i<34;i++){const a=i/34*Math.PI*2+rnd(-.05,.05),r=rnd(112,122);if(Math.abs(Math.sin(a))<.08&&Math.cos(a)>0)continue;
+    const tr=new THREE.Group(),trunk=new THREE.Mesh(HX.cyl,mat(0x6b4a3a));trunk.scale.set(.6,6,.6);trunk.position.y=3;tr.add(trunk);
+    const col=[0x5df2a2,0x38e1ff,0xff9fe0,0xa8e05f][i%4];[[0,7.5,0,3],[1.4,6.5,.6,2.2],[-1.3,6.8,-.5,2.2]].forEach(([x,y,z,s])=>{const b=new THREE.Mesh(HX.sph,gloss(col,{emissive:col,emissiveIntensity:.15}));b.position.set(x,y,z);b.scale.setScalar(s);tr.add(b)});
+    tr.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc.add(tr)}
+  // Glimmerfoxes wandering the plaza (the made-up animal used in the labs)
+  const looks=[{fur:0xf0a05a},{fur:0x5ab4f0,ears:'round'},{fur:0xf05a8c,tail:'short',spots:true},{fur:0xe8e0d0,eyes:0x1f9c74},{fur:0x9d8cff,ears:'round',spots:true}];
+  looks.forEach((lk,i)=>{const f=makeFox(lk);f.scale.setScalar(1.1);const a=i/looks.length*Math.PI*2+.4,r=rnd(28,48);f.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc.add(f);GW.foxes.push({m:f,h:rnd(0,7),sp:rnd(2,3.5),turn:0,ph:rnd(0,7)})});
+  GW.labels.push(gSign(sc,'Glimmerfoxes: made-up animals for our experiments','#ffd23f',new V3(0,6,30),.7));GW.foxTip=GW.labels[GW.labels.length-1];
+  // beacon over the current target
+  GW.beacon=new THREE.Mesh(new THREE.CylinderGeometry(3,3,70,24,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));GW.beacon.position.y=35;sc.add(GW.beacon);
+}
+function buildLab(sc,l){
+  const g=new THREE.Group();g.position.copy(l.p);g.rotation.y=Math.atan2(-l.p.x,-l.p.z);sc.add(g);l.g=g; // door faces the plaza
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(12.5,13.5,1.2,40),gloss(0x2a3f60,{metalness:.4}));base.position.y=.6;g.add(base);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(10,36,18,0,Math.PI*2,0,Math.PI/2),gloss(0xeef8ff,{roughness:.25,emissive:l.c,emissiveIntensity:.06}));dome.position.y=1.2;dome.scale.y=.85;g.add(dome);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(10.05,.45,8,60),mat(l.c,{emissive:l.c,emissiveIntensity:.9}));band.rotation.x=Math.PI/2;band.position.y=3.2;g.add(band);
+  for(let i=0;i<8;i++){const w=new THREE.Mesh(new THREE.CircleGeometry(1.1,20),mat(0x9ff3ff,{emissive:0x38e1ff,emissiveIntensity:.6}));const a=i/8*Math.PI*2+Math.PI/8;w.position.set(Math.sin(a)*9.6,5.2,Math.cos(a)*9.6);w.lookAt(Math.sin(a)*20,5.2,Math.cos(a)*20);g.add(w)}
+  // doorway facing the plaza
+  const arch=new THREE.Mesh(new THREE.TorusGeometry(3.4,.55,10,30,Math.PI),gloss(l.c,{emissive:l.c,emissiveIntensity:.4}));arch.position.set(0,1.2,10);g.add(arch);
+  const door=new THREE.Mesh(new THREE.CircleGeometry(3.3,30,0,Math.PI),new THREE.MeshBasicMaterial({color:l.c,transparent:true,opacity:.35,side:THREE.DoubleSide}));door.position.set(0,1.2,10.05);g.add(door);l.doorM=door;
+  // closed labs get a barrier
+  const bar=new THREE.Group();for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(7,.35,.3),mat(i%2?0x222222:0xffd23f));b.position.set(0,1.8+i*1.1,10.4);b.rotation.z=(i%2?.12:-.12);bar.add(b)}g.add(bar);l.bar=bar;
+  // rooftop icon
+  const top=new THREE.Group();top.position.y=10.5;g.add(top);l.icon=top;labIcon(top,l);
+  const glow=glowSprite(l.c,14,.25);glow.position.y=10.5;g.add(glow);
+  GW.solids.push({p:l.p.clone(),r:12.5});
+  const lab=gSign(sc,l.n,'#'+l.c.toString(16).padStart(6,'0'),l.p.clone().add(new V3(0,19,0)));GW.labels.push(lab);
+  l.sub=label2(sc,'',l.p.clone().add(new V3(0,16.4,0)));
+}
+/* a sign whose text shrinks to fit, for long lab names */
+function gSign(sc,text,color,pos,sc2){const c=document.createElement('canvas');c.width=768;c.height=128;const g=c.getContext('2d');let fs=54;g.font=`700 ${fs}px Fredoka, Nunito, sans-serif`;while(g.measureText(text).width>700&&fs>28){fs-=2;g.font=`700 ${fs}px Fredoka, Nunito, sans-serif`}
+  const w=Math.min(756,g.measureText(text).width+56);g.fillStyle='rgba(6,30,42,.88)';g.beginPath();g.roundRect?g.roundRect(384-w/2,18,w,90,42):g.rect(384-w/2,18,w,90);g.fill();g.strokeStyle=color;g.lineWidth=6;g.stroke();
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(text,384,64);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,sizeAttenuation:false}));const k=sc2||1;s.scale.set(.27*k,.045*k,1);s.position.copy(pos);s.renderOrder=6;sc.add(s);return s}
+function label2(sc,text,pos){const c=document.createElement('canvas');c.width=512;c.height=96;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,depthTest:false,sizeAttenuation:false}));
+  s.scale.set(.17,.032,1);s.position.copy(pos);s.renderOrder=6;sc.add(s);
+  s.userData.draw=(t,col)=>{const x=c.getContext('2d');x.clearRect(0,0,512,96);if(!t){s.visible=false;return}s.visible=true;x.font='700 40px Nunito, sans-serif';const w=Math.min(500,x.measureText(t).width+40);x.fillStyle=col;x.beginPath();x.roundRect?x.roundRect(256-w/2,12,w,72,36):x.rect(256-w/2,12,w,72);x.fill();x.fillStyle='#10202a';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,50);s.material.map.needsUpdate=true};
+  GW.labels.push(s);return s}
+function labIcon(top,l){
+  const m=c=>gloss(c,{emissive:c,emissiveIntensity:.35});
+  if(l.k==='dna'){const h=makeHelix({seq:[...'ATGCATGCAT'],h:6,r:1.1,turns:1.2,s:.22});h.position.y=3;top.add(h);top.userData.spin=h}
+  else if(l.k==='chromo'){const x=new THREE.Group();[-.5,.5].forEach(r=>{const c=new THREE.Mesh(new THREE.CapsuleGeometry(.7,4,6,12),m(0xff6fa8));c.rotation.z=r;x.add(c)});x.position.y=3;top.add(x);top.userData.spin=x}
+  else if(l.k==='family'){[[0,4.4],[-1.8,1.6],[1.8,1.6]].forEach(([x,y],i)=>{const s=new THREE.Mesh(HX.sph,m([0xffd23f,0xff6fa8,0x38e1ff][i]));s.scale.setScalar(.9);s.position.set(x,y,0);top.add(s)});
+    [[-1.8,1.6],[1.8,1.6]].forEach(([x,y])=>{const c=new THREE.Mesh(HX.cyl,mat(0xffffff));c.scale.set(.12,3,.12);c.position.set(x/2,3,0);c.rotation.z=x>0?.85:-.85;top.add(c)})}
+  else if(l.k==='punnett'){[[0,0,0x9d8cff],[1,0,0x9d8cff],[0,1,0x9d8cff],[1,1,0xffffff]].forEach(([i,j,c])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.8,.5),m(c));b.position.set(i*2-1,j*2+1.5,0);top.add(b)})}
+  else if(l.k==='mutation'){const pts=[[0,6],[1,4],[-.6,3.4],[.8,1]].map(([x,y])=>new V3(x,y,0));top.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0),20,.35,6),m(0xff8a3d)))}
+  else if(l.k==='life'){const b=new THREE.Group();[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.CircleGeometry(1.8,20),new THREE.MeshStandardMaterial({color:0xff8a3d,emissive:0xff6a00,emissiveIntensity:.3,side:THREE.DoubleSide}));w.position.set(s*1.5,0,0);w.scale.y=1.3;b.add(w)});
+    const bd=new THREE.Mesh(new THREE.CapsuleGeometry(.25,2,4,8),mat(0x222222));b.add(bd);b.position.y=3;top.add(b);top.userData.flap=b}
+  else if(l.k==='garden'){const st=new THREE.Mesh(HX.cyl,mat(0x3fa34d));st.scale.set(.2,3,.2);st.position.y=1.5;top.add(st);for(let i=0;i<6;i++){const p=new THREE.Mesh(HX.sph,m(0xff9fe0));p.scale.set(.9,.35,.5);const a=i/6*Math.PI*2;p.position.set(Math.cos(a)*1,3.4,Math.sin(a)*1);p.rotation.y=-a;top.add(p)}const c=new THREE.Mesh(HX.sph,m(0xffd23f));c.scale.setScalar(.6);c.position.y=3.5;top.add(c)}
+  else if(l.k==='variation'){[0xf0a05a,0x5ab4f0,0xf05a8c].forEach((c,i)=>{const s=new THREE.Mesh(HX.sph,m(c));s.scale.setScalar(.9+i*.15);s.position.set(i*2.2-2.2,1.5,0);top.add(s)})}
+  else if(l.k==='growth'){[[-1.3,2],[1.3,4]].forEach(([x,h])=>{const s=new THREE.Mesh(HX.cyl,mat(0x3fa34d));s.scale.set(.2,h,.2);s.position.set(x,h/2,0);top.add(s);const lf=new THREE.Mesh(HX.sph,m(0xa8e05f));lf.scale.set(.8,.4,.8);lf.position.set(x,h,0);top.add(lf)})}
+}
+/* refresh lab signs, barriers and doors for the current level */
+function labOpen(l){return l.lv<=G_BUILT&&l.lv<=save.g.unlocked}
+function refreshLabs(){LABS.forEach(l=>{const open=labOpen(l);l.bar.visible=!open;l.doorM.material.opacity=open?.45:.15;
+  const built=l.lv<=G_BUILT;l.sub.userData.draw(open?'Open: drive in':built?'Opens at Level '+l.lv:'Opens in a later update',open?'#5df2a2':built?'#ffd23f':'#9cc9d4')})}
+
+/* ---- items you collect on the campus (DNA bases, protein spools) ---- */
+const SPOOLG=new THREE.CylinderGeometry(.9,.9,1.3,18);
+function gSpawn(type,ch){
+  const g=new THREE.Group();
+  if(type==='base'){const b=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),gloss(BASEC[ch],{emissive:BASEC[ch],emissiveIntensity:.5}));g.add(b);const s=letterSprite(ch,BASEHEX[ch],2.2);s.position.y=1.9;g.add(s);g.add(glowSprite(BASEC[ch],4,.6))}
+  else{const s=new THREE.Mesh(SPOOLG,gloss(0x9d8cff,{emissive:0x5b2bd6,emissiveIntensity:.5}));s.rotation.z=Math.PI/2;g.add(s);const w=new THREE.Mesh(new THREE.TorusGeometry(1,.12,6,24),mat(0xeae6ff));w.rotation.y=Math.PI/2;g.add(w);g.add(glowSprite(0x9d8cff,4,.6))}
+  let p;for(let k=0;k<40;k++){const a=rnd(0,Math.PI*2),r=rnd(18,108);p=new V3(Math.cos(a)*r,1.6,Math.sin(a)*r);if(GW.solids.every(s=>s.p.distanceTo(new V3(p.x,0,p.z))>s.r+4)&&p.distanceTo(new V3(0,1.6,100))>14)break}
+  g.position.copy(p);GW.scene.add(g);GW.items.push({g,type,ch,ph:rnd(0,7)});
+}
+function gClearItems(){GW.items.forEach(i=>GW.scene.remove(i.g));GW.items.length=0}
+
+/* ---- level definitions (steps reuse the Cell Quest mission box) ---- */
+const near=(k,d)=>{const l=LAB(k);return Math.hypot(car.pos.x-l.door.x,car.pos.z-l.door.z)<(d||13)};
+const GDEF={
+1:{intro:{title:'Welcome to the Genetic Library',art:'gdna',body:`<p>You’ve arrived at a research campus where young scientists discover how living things pass on their characteristics. Every lab here studies a different secret of life.</p><p>Your first stop is the <b>DNA Research Laboratory</b>. DNA is built from four chemical <b>bases</b>, written A, T, G and C. The lab needs some before you can run its machines.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag to look around · <kbd>E</kbd> use · <kbd>Esc</kbd> pause. On a tablet, use the joystick.</p>`,btn:'Start exploring'},
+  spawn:()=>{for(let i=0;i<8;i++)gSpawn('base','ATGC'[i%4])},
+  steps:[
+   {t:'Collect 6 DNA bases',item:1,d:()=>`Drive into the glowing A, T, G and C blocks (${Math.min(6,L.inv.base||0)}/6).`,ok:()=>(L.inv.base||0)>=6,target:()=>gNearestItem('base')},
+   {t:'Go to the DNA Research Laboratory',d:()=>'Follow the arrow to the blue lab and drive up to its door.',ok:()=>near('dna'),target:()=>LAB('dna').door},
+   {t:'Run the DNA lab in Play mode',d:()=>'Press <kbd>E</kbd> at the door, then choose <b>Play: run it</b>. Spin up the helix, unzip it and match the bases.',ok:()=>!!L.flags.played_dna,target:()=>LAB('dna').door},
+   {t:'Answer the lab’s 3 questions',d:()=>'Finish the questions at the end of the lab run.',ok:()=>!!L.flags.q_dna,target:()=>LAB('dna').door}],
+  assess:['g_dna_pred','g_dna_expl'],badge:'g_dna',teaser:'You’ll find out how 2 meters of DNA fits inside a tiny nucleus.'},
+2:{intro:{title:'How does DNA fit?',art:'gchromo',body:`<p>If you could stretch out the DNA from just one of your cells, it would be about <b>2 meters long</b>. Yet it fits inside a nucleus far smaller than the dot on this i.</p><p>The <b>Chromosome Discovery Center</b> packs DNA the way cells do: by wrapping it around proteins. Collect protein spools around the campus first.</p>`,btn:'Start mission'},
+  spawn:()=>{for(let i=0;i<6;i++)gSpawn('spool')},
+  steps:[
+   {t:'Collect 4 protein spools',item:1,d:()=>`Purple spools are proteins that DNA wraps around (${Math.min(4,L.inv.spool||0)}/4).`,ok:()=>(L.inv.spool||0)>=4,target:()=>gNearestItem('spool')},
+   {t:'Go to the Chromosome Discovery Center',d:()=>'Follow the arrow to the pink lab.',ok:()=>near('chromo'),target:()=>LAB('chromo').door},
+   {t:'Pack DNA into chromosomes in Play mode',d:()=>'Press <kbd>E</kbd> at the door and choose <b>Play: run it</b>.',ok:()=>!!L.flags.played_chromo,target:()=>LAB('chromo').door},
+   {t:'Answer the lab’s 3 questions',d:()=>'Finish the questions at the end of the run.',ok:()=>!!L.flags.q_chromo,target:()=>LAB('chromo').door}],
+  assess:['g_ch_pred','g_ch_expl'],badge:'g_chromo',teaser:'Back to the DNA lab: its gene scanner is ready.'},
+3:{intro:{title:'The hunt for genes',art:'ggene',body:`<p>The DNA lab has a new machine: the <b>gene scanner</b>. Scientists have mapped five genes on one Glimmerfox chromosome. Each gene holds instructions that affect how a Glimmerfox looks.</p><p>Your mission: load the right chromosome, find all five hidden genes and watch the Glimmerfox’s traits appear.</p><p class="small">Glimmerfoxes are made up, so we can keep the genetics simple. Real traits are often shaped by many genes and by the environment too.</p>`,btn:'Start mission'},
+  spawn:()=>{},
+  steps:[
+   {t:'Go back to the DNA Research Laboratory',d:()=>'The gene scanner is inside the blue lab.',ok:()=>near('dna'),target:()=>LAB('dna').door},
+   {t:'Find the 5 hidden genes in Play mode',d:()=>'Press <kbd>E</kbd> at the door and choose <b>Play: run it</b>.',ok:()=>!!L.flags.played_genes,target:()=>LAB('dna').door},
+   {t:'Answer the scanner’s 3 questions',d:()=>'Finish the questions at the end of the run.',ok:()=>!!L.flags.q_genes,target:()=>LAB('dna').door}],
+  assess:['g_gn_pred','g_gn_expl'],badge:'g_genes',teaser:''}
+};
+const LAB_FAC=n=>n===3?'genes':null;
+function gNearestItem(type){let b=null,bd=1e9;for(const i of GW.items)if(i.type===type){const d=i.g.position.distanceTo(car.pos);if(d<bd){bd=d;b=i.g.position}}return b}
+
+let G=false,gfly=null;
+function gStart(n,resume){
+  if(n>Math.min(G_BUILT,save.g.unlocked))return;
+  audio();buildCampus();refreshLabs();
+  hideScreens();$('#modal').classList.remove('on');$('#hud').classList.add('on','g2');dailyRun=null;
+  GW.beacon.visible=false;arrowG.visible=false;
+  $('#bScan').textContent='Use';
+  if(!G){G=true;GW.scene.add(rover);GW.scene.add(arrowG);clearItems();clearMarkers();orbit.forEach(o=>o.m.visible=false)}
+  car.pos.set(0,0,100);car.h=Math.PI;car.speed=0;car.energy=100;cam.yaw=0;cam.pitch=.34;
+  const def=GDEF[n];
+  L={g:true,n,def:{show:[],steps:def.steps,drain:[0,0],final:f=>gAssess()},step:0,inv:{base:0,spool:0},flags:{},xp:0,qFirst:0,qTotal:0,aFirst:0,aTotal:0,done:false,mt:0,fullWarn:0,drove:0,turned:0,boostT:0,inNuc:false};
+  gClearItems();def.spawn();
+  buildRes();hudXP();updMission();$('#statPill').style.display='none';
+  if(resume&&save.g.cur&&save.g.cur.n===n&&save.g.cur.step>0){L.step=Math.min(save.g.cur.step,def.steps.length-1);L.xp=save.g.cur.xp||0;Object.assign(L.inv,save.g.cur.inv||{});hudXP();updMission()}
+  else{save.g.cur={n,step:0,xp:0};store()}
+  // intro animation: fly over the campus, then land behind the rover
+  mode='gfly';gfly={t:0,dur:5.5,done:()=>{mode='play';card({kick:`World 2 · Level ${n} · ${GLV[n-1].t}`,title:def.intro.title,art:GART[def.intro.art],body:def.intro.body,btn:def.intro.btn||'Start mission'},()=>{updMission()})}};
+  toast('Tap to skip the fly-over');
+}
+function gFlyUpdate(dt){
+  const f=gfly;f.t+=dt;const k=Math.min(1,f.t/f.dur),e=ezIO(k);
+  const a=-1.2+e*1.9,r=150-e*120,hgt=70-e*58;
+  const P=new V3(Math.sin(a)*r,hgt,Math.cos(a)*r).lerp(new V3(0,6.5,116),Math.max(0,(k-.7)/.3));
+  camera.position.copy(P);camera.lookAt(new V3(0,16,0).lerp(car.pos,Math.max(0,(k-.6)/.4)));camera.fov=62;camera.updateProjectionMatrix();
+  rover.position.copy(car.pos);rover.rotation.set(0,car.h,0);
+  if(k>=1){gfly=null;f.done()}
+}
+function gSkipFly(){if(mode==='gfly'&&gfly){gfly.t=gfly.dur}}
+addEventListener('keydown',e=>{if(mode==='gfly'){e.preventDefault();gSkipFly()}});
+cv.addEventListener('pointerdown',()=>{if(mode==='gfly')gSkipFly()});
+
+function gLeave(){if(!G)return;G=false;$('#bScan').textContent='Scan';gClearItems();scene.add(rover);scene.add(arrowG);$('#hud').classList.remove('g2')}
+function gAction(){
+  for(const l of LABS){if(Math.hypot(car.pos.x-l.door.x,car.pos.z-l.door.z)>11)continue;
+    if(!labOpen(l))return{l:l.lv<=G_BUILT?`${l.n}: opens at Level ${l.lv}`:`${l.n}: opens in a later update`,lock:true,f:()=>{SFX.try();toast(l.lv<=G_BUILT?'Finish the earlier levels to open this lab.':'This lab is still being built. It opens in a later update!')}};
+    if(l.k==='dna'&&L.n!==1&&L.n!==3&&save.g.unlocked>=3)return{l:'Enter the DNA lab',f:()=>gPickDnaRoom()};
+    const key=l.k==='dna'&&L.n===3?'genes':l.k;
+    return{l:'Enter the '+(key==='genes'?'gene scanner':l.n),f:()=>enterFacility(key)}}
+  return null;
+}
+function gPickDnaRoom(){openModal(`<div class="kick">DNA Research Laboratory</div><h2>Which room?</h2><div class="opts"><button class="opt" id="rD"><b>1</b>Double helix lab (Level 1)</button><button class="opt" id="rG"><b>2</b>Gene scanner (Level 3)</button></div><div class="row"><button class="sec" data-close>Cancel</button></div>`,null);bindClose();
+  $('#rD').onclick=()=>{$('#modal').classList.remove('on');mode='play';enterFacility('dna')};$('#rG').onclick=()=>{$('#modal').classList.remove('on');mode='play';enterFacility('genes')}}
+
+const gtmp=new V3(),gfwd=new V3();
+function gUpdate(dt){
+  const t=performance.now()/1000;
+  const thr=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
+  const steer=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0)-joy.x;
+  const boosting=(keys.Space||boostHeld)&&thr>.1;
+  const max=boosting?40:24,target=Math.max(-.45,Math.min(1,thr))*max;
+  car.speed+=(target-car.speed)*Math.min(1,dt*(boosting?3:2.2));
+  const turn=Math.max(-1,Math.min(1,steer))*2.1*dt*(.45+.55*Math.min(1,Math.abs(car.speed)/10))*(car.speed<-.5?-1:1);
+  car.h+=turn;gfwd.set(Math.sin(car.h),0,Math.cos(car.h));car.pos.addScaledVector(gfwd,car.speed*dt);
+  const moving=Math.abs(car.speed)>1;
+  for(const s of GW.solids){const dx=car.pos.x-s.p.x,dz=car.pos.z-s.p.z,d=Math.hypot(dx,dz),m=s.r+2;if(d<m&&d>0){car.pos.x=s.p.x+dx/d*m;car.pos.z=s.p.z+dz/d*m;if(Math.abs(car.speed)>12)SFX.bump();car.speed*=.85}}
+  const rr=Math.hypot(car.pos.x,car.pos.z),lim=118;if(rr>lim){car.pos.x*=lim/rr;car.pos.z*=lim/rr;car.speed*=-.25;SFX.bump()}
+  car.pos.y=1.6+Math.sin(t*2)*.25;
+  rover.position.copy(car.pos);rover.rotation.set(0,car.h,-turn*4);rover.userData.ring.rotation.z+=dt*(2+Math.abs(car.speed)*.3);rover.userData.thr.color.setHex(boosting?0xffd23f:0x38e1ff);
+  if(!drag&&moving)cam.yaw*=Math.exp(-1.6*dt);
+  const ang=car.h+Math.PI+cam.yaw,cd=cam.dist*(camera.aspect<1?1.35:1);
+  gtmp.set(Math.sin(ang)*Math.cos(cam.pitch),Math.sin(cam.pitch),Math.cos(ang)*Math.cos(cam.pitch)).multiplyScalar(cd).add(car.pos);gtmp.y=Math.max(2,gtmp.y+1.5);
+  camera.position.lerp(gtmp,1-Math.exp(-7*dt));camera.lookAt(car.pos.x+gfwd.x*3,car.pos.y+1.2,car.pos.z+gfwd.z*3);
+  camera.fov+=((boosting?72:62)-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();
+  // collect items
+  for(let i=GW.items.length-1;i>=0;i--){const it=GW.items[i],p=it.g.position;p.y=1.8+Math.sin(t*2+it.ph)*.5;it.g.rotation.y+=dt*1.5;
+    if(Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<4.2){GW.scene.remove(it.g);GW.items.splice(i,1);L.inv[it.type]=(L.inv[it.type]||0)+1;addXP(3);SFX.collect();
+      toast(it.type==='base'?`Base ${it.ch} collected! ${({A:'A pairs with T',T:'T pairs with A',G:'G pairs with C',C:'C pairs with G'})[it.ch]}.`:'Protein spool collected! DNA wraps around proteins like these.');
+      if(save.g.cur)save.g.cur.inv=Object.assign({},L.inv);updMission()}}
+  if(!L.done){const s=L.def.steps[L.step];if(s&&s.ok&&s.ok())nextStep()}
+  L.mt-=dt;if(L.mt<=0){L.mt=.5;updMission()}
+  const act=gAction(),pr=$('#prompt');
+  if(act){pr.style.display='block';pr.classList.toggle('lock',!!act.lock);pr.innerHTML=`<kbd>E</kbd>${act.l}`}else pr.style.display='none';
+  if(actPressed){actPressed=false;if(act)act.f()}
+  const s=L.def.steps[L.step];let tg=(!L.done&&s&&s.target)?s.target():null;
+  arrowG.visible=!!tg&&mode==='play';
+  if(tg){arrowG.position.set(car.pos.x,car.pos.y+3.6,car.pos.z);arrowG.rotation.y=Math.atan2(tg.x-car.pos.x,tg.z-car.pos.z);arrow.position.z=.6+Math.sin(t*5)*.3}
+  L.target=tg;GW.beacon.visible=!!tg&&!s.item;if(tg)GW.beacon.position.set(tg.x,35,tg.z);
+  setHum(.05+Math.min(1,Math.abs(car.speed)/42)*.17,85+Math.abs(car.speed)*3.2);
+}
+function gAmbient(dt,t){
+  if(!GW.scene)return;GW.helix.rotation.y+=dt*.25;
+  LABS.forEach((l,i)=>{const u=l.icon.userData;if(u.spin)u.spin.rotation.y+=dt*.8;if(u.flap)u.flap.children.forEach((w,j)=>w.rotation.y=(j?-1:1)*Math.sin(t*6)*.6);l.icon.position.y=10.5+Math.sin(t*1.5+i)*.3});
+  GW.floaters.forEach(f=>{f.s.position.y=f.y+Math.sin(t*.6+f.ph)*2});
+  GW.beacon.material.opacity=.14+Math.sin(t*3)*.05;
+  GW.foxes.forEach(f=>{f.turn-=dt;if(f.turn<=0){f.turn=rnd(2,5);f.dh=rnd(-1,1)}f.h+=(f.dh||0)*dt;const p=f.m.position;
+    p.x+=Math.sin(f.h)*f.sp*dt;p.z+=Math.cos(f.h)*f.sp*dt;const r=Math.hypot(p.x,p.z);if(r>50||r<16){f.h=Math.atan2(-p.x,-p.z)+(r<16?Math.PI:0)}
+    for(const l of LABS){const d=Math.hypot(p.x-l.p.x,p.z-l.p.z);if(d<16)f.h=Math.atan2(p.x-l.p.x,p.z-l.p.z)}
+    if(G&&mode==='play'&&Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<6)f.h=Math.atan2(p.x-car.pos.x,p.z-car.pos.z);
+    f.m.rotation.y=f.h;p.y=Math.abs(Math.sin(t*8+f.ph))*.25});
+  const cp=camera.position;GW.labels.forEach(s=>{if(s===GW.foxTip){s.visible=cp.distanceTo(s.position)<40;return}s.material.opacity=cp.distanceTo(s.position)<110?1:0});
+}
+function gDrawMap(){
+  const W=300,c=W/2,s=.95;mx.clearRect(0,0,W,W);mx.save();mx.beginPath();mx.arc(c,c,c-2,0,7);mx.clip();
+  const rx=-Math.cos(car.h),rz=Math.sin(car.h),fx_=Math.sin(car.h),fz=Math.cos(car.h);
+  const P=(x,z)=>{const dx=x-car.pos.x,dz=z-car.pos.z;return[c+(dx*rx+dz*rz)*s,c-(dx*fx_+dz*fz)*s]};
+  let [ox,oy]=P(0,0);mx.fillStyle='rgba(56,225,255,.08)';mx.beginPath();mx.arc(ox,oy,124*s,0,7);mx.fill();mx.strokeStyle='#38e1ff';mx.lineWidth=5;mx.stroke();
+  mx.fillStyle='#ff6fa8';mx.beginPath();mx.arc(ox,oy,9,0,7);mx.fill();
+  for(const l of LABS){const[x,y]=P(l.p.x,l.p.z);mx.globalAlpha=labOpen(l)?1:.35;mx.fillStyle='#'+l.c.toString(16).padStart(6,'0');mx.beginPath();mx.arc(x,y,11,0,7);mx.fill()}mx.globalAlpha=1;
+  for(const i of GW.items){const[x,y]=P(i.g.position.x,i.g.position.z);mx.fillStyle=i.type==='base'?BASEHEX[i.ch]:'#9d8cff';mx.fillRect(x-4,y-4,8,8)}
+  if(L&&L.target){const[x,y]=P(L.target.x,L.target.z);mx.strokeStyle='#fff';mx.lineWidth=3;mx.beginPath();mx.arc(x,y,14+Math.sin(performance.now()/200)*3,0,7);mx.stroke()}
+  mx.restore();mx.fillStyle='#fff';mx.beginPath();mx.moveTo(c,c-14);mx.lineTo(c+10,c+10);mx.lineTo(c,c+5);mx.lineTo(c-10,c+10);mx.closePath();mx.fill();
+}
+
+/* ---- end of a level: prediction + explanation questions, stars, badge ---- */
+function gAssess(){
+  const def=GDEF[L.n],keys0=def.assess.slice();L.aStart={f:L.qFirst,t:L.qTotal};
+  card({kick:'Check your understanding',title:'Two thinking questions',body:'<p>Great lab work! Finish the level with a <b>prediction</b> question and an <b>explanation</b> question. These check that you understand the idea, not just the words.</p>',btn:'Let’s go'},()=>chain(keys0,gFinish));
+}
+function gFinish(){
+  const n=L.n,def=GDEF[n];L.done=true;
+  const labFirst=!!L.flags.labAllFirst,asFirst=(L.qFirst-L.aStart.f)===(L.qTotal-L.aStart.t);
+  const extra=[[labFirst,'Lab questions right first time'],[asFirst,'Thinking questions right first time']],stars=1+extra.filter(x=>x[0]).length;
+  L.xp+=100+25*stars;
+  const earned=[def.badge].concat(n===3?['g_mod1']:[]).filter(id=>!save.badges.includes(id));earned.forEach(id=>save.badges.push(id));
+  save.g.stars[n]=Math.max(save.g.stars[n]||0,stars);save.g.unlocked=Math.max(save.g.unlocked,Math.min(G_BUILT,n+1));
+  const gained=L.xp;save.xp+=gained;L.xp=0;save.g.cur=null;store();hudXP();updMission();refreshLabs();SFX.win();
+  const nx=n<G_BUILT?n+1:0;
+  card({kick:`World 2 · Level ${n} complete`,title:n===3?'Module 1 complete!':'Mission accomplished!',
+    body:`<div class="bigstars">${starStr(stars)}</div><p class="small" style="text-align:center">★ Finished the level${extra.map(x=>` &nbsp; ${x[0]?'★':'☆'} ${x[1]}`).join('')}</p>
+    <p style="text-align:center"><b style="color:#ffd23f;font-size:24px">+${gained} XP</b>${earned.length?'<br>New badge: <b>'+earned.map(id=>BADGES.find(b=>b.id===id).n).join(', ')+'</b>':''}</p>
+    ${nx?`<div class="fn"><b>Next: Level ${nx}, ${GLV[nx-1].t}.</b> ${def.teaser||''}</div>`:'<div class="fn">You finished <b>The Genetic Library</b>: DNA, chromosomes and genes. Next up is <b>Module 2: The Family Tree</b>, where Glimmerfox parents pass their genes to their babies. It opens in the next update.</div>'}`,
+    btn:nx?'Next level':'Keep exploring',extra:`${nx?'<button class="sec" id="dStay">Keep exploring</button>':''}<button class="sec" id="dMenu">Main menu</button>`},nx?()=>gStart(nx):null);
+  if(nx)$('#dStay').onclick=()=>{modalReturn=null;closeModal()};
+  $('#dMenu').onclick=()=>{modalReturn=null;$('#modal').classList.remove('on');toMenu()};
+}
+
+/* ---- World 2 map screen ---- */
+function renderGW(){
+  $('#gwGrid').innerHTML=GMODS.map(m=>`<div class="sect">${m.n<9?'Module '+m.n+': ':''}${m.t} <small style="font:700 14px Nunito;color:var(--dim)">${m.d}</small></div><div class="grid">${m.lv.map(n=>{
+    const Lv=GLV[n-1],st=save.g.stars[n]||0,built=n<=G_BUILT,open=built&&n<=save.g.unlocked;
+    const tag=open?(st?'<span class="tag go">Play again</span>':'<span class="tag go">Play</span>'):built?'<span class="tag">Finish Level '+(n-1)+' to unlock</span>':'<span class="tag">Coming in a later update</span>';
+    return `<div class="card lv ${open?'play':'lock'}" ${open?`data-glv="${n}" tabindex="0" role="button"`:''}><div class="n">LEVEL ${n}</div><h3>${Lv.t}</h3>${built?`<div class="stars">${starStr(st)}</div>`:''}<ul>${Lv.g.map(x=>'<li>'+x+'</li>').join('')}</ul>${tag}</div>`}).join('')}</div>`).join('');
+}
+$('#gwGrid').addEventListener('click',e=>{const c=e.target.closest('[data-glv]');if(c)gStart(+c.dataset.glv)});
+$('#gwGrid').addEventListener('keydown',e=>{const c=e.target.closest('[data-glv]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();gStart(+c.dataset.glv)}});
+$('#bGW').onclick=()=>show('gw');
+$('#gwPlay').onclick=()=>{const c=save.g.cur,u=Math.min(G_BUILT,save.g.unlocked);if(c&&c.n<=u)gStart(c.n,true);else{let n=1;while(n<u&&save.g.stars[n])n++;gStart(n)}};
+
+
+/* ================================================================
+   WORLD 2 LABS (facility configs). Steps may have ui(W,b,go): an
+   interactive task shown in Play mode before the step's animation.
+   In Discovery mode, run() plays the solved version by itself.
+   ================================================================ */
+function gRoom(sc,bg,accent){
+  sc.background=new THREE.Color(bg);sc.fog=new THREE.Fog(bg,45,120);sc.environment=scene.environment;
+  sc.add(new THREE.HemisphereLight(0xe8f6ff,0x241640,1));const sl=new THREE.DirectionalLight(0xffffff,.8);sl.position.set(10,30,20);sc.add(sl);
+  const pl=new THREE.PointLight(accent,1.2,50);pl.position.set(0,12,6);sc.add(pl);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(48,48),mat(0x1a2e48,{roughness:.6,envMapIntensity:.3}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+  const grid=new THREE.GridHelper(90,30,accent,0x2a4a68);grid.position.y=.02;grid.material.transparent=true;grid.material.opacity=.25;sc.add(grid);
+  const wall=new THREE.Mesh(new THREE.CylinderGeometry(46,46,30,48,1,true,Math.PI*.55,Math.PI*.9),gloss(0x22385a,{side:THREE.BackSide,roughness:.5}));wall.position.y=15;sc.add(wall);
+  for(let i=0;i<9;i++){const a=Math.PI*.6+i*Math.PI*.1,s=new THREE.Mesh(new THREE.BoxGeometry(.4,26,.4),mat(accent,{emissive:accent,emissiveIntensity:.5}));s.position.set(Math.sin(a)*45,13,Math.cos(a)*45);sc.add(s)}
+}
+function gScreen(sc,w,h,pos,rotY){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.copy(pos);m.rotation.y=rotY||0;sc.add(m);
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(w+.6,h+.6,.3),gloss(0x9aa6b4,{metalness:.5}));fr.position.copy(pos);fr.rotation.y=rotY||0;fr.translateZ(-.2);sc.add(fr);
+  return{m,c,x:c.getContext('2d'),draw(fn){fn(this.x,c.width,c.height);t.needsUpdate=true}}}
+function gRing(sc){const r=new THREE.Mesh(new THREE.TorusGeometry(3.6,.18,8,40),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.9}));r.rotation.x=Math.PI/2;r.visible=false;sc.add(r);return r}
+function gHL(W,id){W.hlId=id;const a=id&&W.ringAt[id];W.ring.visible=!!a;if(a){W.ring.position.set(a[0],a[1],a[2]);W.ring.scale.setScalar(a[3]/3.6)}}
+function gTween(W,obj,from,to,dur,done,delay){W.tw.push({obj,from:from.clone(),to:to.clone(),dur,t:-(delay||0),done})}
+function gTweens(W,dt){for(let i=W.tw.length-1;i>=0;i--){const w=W.tw[i];w.t+=dt;if(w.t<0)continue;const k=Math.min(1,w.t/w.dur);w.obj.position.lerpVectors(w.from,w.to,ezIO(k));if(k>=1){W.tw.splice(i,1);w.done&&w.done()}}}
+const gInv=k=>L&&L.g?(L.inv[k]||0):0;
+const actUI=h=>{$('#fAct').innerHTML=h};
+const GFICON={
+ baseI:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2" fill="#ff6fa8"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#ffd23f"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#5df2a2"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#38e1ff"/></svg>',
+ pairI:'<svg viewBox="0 0 24 24"><rect x="2" y="9" width="10" height="6" rx="3" fill="#ff6fa8"/><rect x="12" y="9" width="10" height="6" rx="3" fill="#ffd23f"/></svg>',
+ dnaI:'<svg viewBox="0 0 24 24"><path d="M3 12c3-8 6 8 9 0s6 8 9 0" stroke="#eae6ff" stroke-width="2.5" fill="none"/></svg>',
+ spoolI:'<svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="4" fill="#9d8cff"/><path d="M4 9h16M4 15h16" stroke="#eae6ff" stroke-width="2"/></svg>',
+ chrI:'<svg viewBox="0 0 24 24"><path d="M6 3l12 18M18 3L6 21" stroke="#ff6fa8" stroke-width="5" stroke-linecap="round"/></svg>',
+ geneI:'<svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="4" fill="#3a5878"/><rect x="9" y="8" width="5" height="8" fill="#ffd23f"/></svg>'};
+Object.assign(FICON,GFICON);
+
+/* ---------------- LAB 1: DNA RESEARCH LABORATORY ---------------- */
+const DNA_SEQ=[...'TACGGATCCATGCAGTTACG'],DNA_GAP=[7,8,9,10,11,12];
+FAC.dna={
+  g:true,noEnergy:true,kick:'DNA Research Laboratory',title:'The Double Helix',
+  analogy:'<b>Analogy:</b> DNA is <i>like</i> an instruction book written with only 4 letters. The order of the letters spells out the instructions.',
+  eq:'Base pairs: A with T · G with C',
+  overview:{p:[0,10,27],l:[0,7,0]},
+  summary:'DNA is a double helix: two twisted strands joined by pairs of bases. The order of the bases stores genetic instructions.',
+  quiz:['g_dna_do','g_dna_pair','g_dna_info'],
+  outputs:[{k:'pairs',label:'Base pairs',icon:'pairI'}],
+  inputs(){return[{k:'base',label:'DNA bases',icon:'baseI',n:fac.mode==='discover'?'demo':L&&L.n===1?gInv('base'):'lab stock'}]},
+  welcome(){return `<h3>Welcome, young geneticist!</h3><p>This giant model shows <b>DNA</b>, the molecule that carries the instructions for every living thing. Real DNA is far too small to see, even with an ordinary light microscope.</p><p><b>Discovery:</b> watch each step explained.<br><b>Play:</b> run the machines and match the base pairs yourself.</p>`},
+  missing(){if(L&&L.n===1&&gInv('base')<6)return `You need at least 6 DNA bases from the campus to rebuild the ladder. You have ${gInv('base')}. Drive into the glowing A, T, G and C blocks outside.`;return null},
+  batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'helix',t:'Discover the double helix',btn:'Spin up the helix',cam:{p:[7,11,16],l:[0,8,0]},
+    d:'DNA is shaped like a ladder twisted into a spiral. Scientists call this shape a <b>double helix</b>. The two sides of the ladder are called <b>strands</b>.',
+    real:'The sides are made of sugars and phosphates. The rungs are made of chemicals called <b>bases</b>.'},
+   {id:'unzip',t:'Unzip the ladder',btn:'Pull the zipper',taps:4,cam:{p:[0,9,15],l:[0,7,0]},
+    d:'Each rung is two bases holding hands. There are only four bases: <b style="color:#ff6fa8">A</b>, <b style="color:#ffd23f">T</b>, <b style="color:#5df2a2">G</b> and <b style="color:#38e1ff">C</b>. Unzipping splits every rung down the middle.',
+    real:'Cells really do unzip their DNA when they copy it before dividing.'},
+   {id:'match',t:'Match the base pairs',cam:{p:[-2,9,12],l:[0,7,0]},
+    d:'Part of one side is missing! Rebuild it. Bases always pair the same way: <b>A with T</b>, and <b>G with C</b>.',
+    real:'Because the pairing rule never changes, each side is a pattern for the other. That’s how cells make accurate copies of DNA.'},
+   {id:'code',t:'Read the instructions',btn:'Scan the sequence',cam:{p:[9,9,16],l:[5,7,-2]},
+    d:'Every living thing uses the same 4 bases. What makes the instructions different is the <b>order</b> of the bases, the way the same 26 letters can spell any word.',
+    real:'A stretch of DNA that holds the instructions for one product, usually a protein, is called a <b>gene</b>. You’ll hunt for genes in Level 3.'}],
+  build(sc){
+    const W={click:{},tw:[],objs:[],grp:sc};gRoom(sc,0x0e1f38,0x38e1ff);
+    const plat=new THREE.Mesh(new THREE.CylinderGeometry(5,5.6,1,40),gloss(0x2a3f60,{metalness:.4}));plat.position.y=.5;sc.add(plat);
+    const pr=new THREE.Mesh(new THREE.TorusGeometry(5.1,.2,8,50),mat(0x38e1ff,{emissive:0x0aa3c2,emissiveIntensity:1}));pr.rotation.x=Math.PI/2;pr.position.y=1;sc.add(pr);
+    W.hx=makeHelix({seq:DNA_SEQ,h:12,r:2.2,turns:1.8,s:.42});W.hx.position.y=7.6;sc.add(W.hx);W.rungs=W.hx.userData.rungs;
+    W.glow=glowSprite(0x9d8cff,18,.25);W.glow.position.y=7.6;sc.add(W.glow);
+    gSign(sc,'DNA double helix (model)','#38e1ff',new V3(0,15.4,0),.85);
+    W.tags=[fLabel(sc,'Strand (side)','#eae6ff',new V3(-4.2,11,0),.6),fLabel(sc,'Base pair (rung)','#ffd23f',new V3(4.4,7.4,0),.6)];W.tags.forEach(t=>t.visible=false);
+    // zipper machine
+    const zip=new THREE.Group();zip.position.set(0,14.4,0);const zr=new THREE.Mesh(new THREE.TorusGeometry(1.5,.35,10,30),gloss(0xffd23f,{emissive:0xb08000,emissiveIntensity:.4}));zr.rotation.x=Math.PI/2;zip.add(zr);
+    const zh=new THREE.Mesh(new THREE.BoxGeometry(.6,1.6,.6),gloss(0xffd23f));zh.position.set(1.8,0,0);zip.add(zh);sc.add(zip);W.zip=zip;
+    // base dock with loose bases
+    const dock=new THREE.Mesh(new THREE.BoxGeometry(6,1,3),gloss(0x2a3f60,{metalness:.4}));dock.position.set(-11,.5,3);sc.add(dock);fLabel(sc,'Base dock','#5df2a2',new V3(-11,4.4,3),.7);
+    W.dockP=new V3(-11,2.2,3);[...'ATGCAT'].forEach((ch,i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),gloss(BASEC[ch],{emissive:BASEC[ch],emissiveIntensity:.5}));b.position.set(-13+i*.8,1.4,3);sc.add(b)});
+    // sequence screen
+    W.scr=gScreen(sc,12,5,new V3(11,8,-6),-.6);fLabel(sc,'Sequence reader','#38e1ff',new V3(11,11.6,-6),.7);
+    W.scanner=new THREE.Mesh(new THREE.TorusGeometry(3,.18,8,40),mat(0x5df2a2,{emissive:0x1f9c74,emissiveIntensity:1,transparent:true,opacity:.9}));W.scanner.rotation.x=Math.PI/2;W.scanner.visible=false;sc.add(W.scanner);
+    W.ring=gRing(sc);W.ringAt={helix:[0,1.2,0,5.6],unzip:[0,14.4,0,2],code:[11,1.2,-6,4]};
+    W.click={helix:W.hx,unzip:W.zip,code:W.scr.m};
+    return W;
+  },
+  reset(W){W.tw.length=0;W.spin=.25;W.unz=0;W.unzT=0;W.scanK=-1;W.scanner.visible=false;W.tags.forEach(t=>t.visible=false);W.ring.visible=false;
+    W.rungs.forEach(r=>{r.L1.position.set(0,0,0);r.L2.position.set(0,0,0);r.L2.visible=true;r.tw=false});W.zip.position.y=14.4;W.filled=new Set();W.mi=0;
+    this.drawSeq(W,-1)},
+  drawSeq(W,upto,gene){W.scr.draw((x,w,h)=>{x.fillStyle='#061a24';x.fillRect(0,0,w,h);x.font='700 26px Fredoka, Nunito, sans-serif';x.fillStyle='#9cc9d4';x.fillText('STRAND 1, READ FROM TOP',20,36);
+    const cw=(w-40)/DNA_SEQ.length;DNA_SEQ.slice().reverse().forEach((ch,i)=>{const on=upto>=i;x.fillStyle=on?BASEHEX[ch]:'#25445a';x.font='700 '+Math.floor(cw*1.15)+'px ui-monospace, Menlo, monospace';x.fillText(ch,20+i*cw,120)});
+    if(gene){x.strokeStyle='#ffd23f';x.lineWidth=5;x.strokeRect(20+5*cw-4,78,cw*9,58);x.fillStyle='#ffd23f';x.font='700 26px Fredoka, Nunito, sans-serif';x.fillText('One gene',20+5*cw,170)}})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){W.hx.rotation.y+=dt*W.spin;W.spin+=(.25-W.spin)*Math.min(1,dt*.6);gTweens(W,dt);
+    W.rungs.forEach((r,i)=>{const k=Math.max(0,Math.min(1,(W.unz*(W.rungs.length+6)-(W.rungs.length-1-i))/6));r.L1.position.copy(r.dir).multiplyScalar(-1.1*k);if(!r.tw)r.L2.position.copy(r.dir).multiplyScalar(1.1*k)});
+    if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    if(W.scanK>=0){W.scanner.visible=true;W.scanner.position.y=7.6+6-W.scanK*12}},
+  finish(W,b,m){fac.io.pairs=DNA_SEQ.length;facIO();
+    if(m==='play'){if(L&&L.g&&!L.flags.played_dna){L.flags.played_dna=true;addXP(40)}
+      return `<div class="fb good">You rebuilt the DNA ladder: ${DNA_GAP.length} new base pairs, every one A–T or G–C! +40 XP</div>`}
+    if(L&&L.g&&!L.flags.disc_dna){L.flags.disc_dna=true;addXP(10)}
+    return '<p>Now switch to <b>Play</b> to unzip the DNA and match the bases yourself.</p>'}
+};
+{const S=FAC.dna.steps,by=id=>S.find(s=>s.id===id);
+ by('helix').run=(W,b,done)=>{W.spin=4;SFX.scan();tone(200,1.2,'sawtooth',.04,3);W.tags.forEach((t,i)=>fWait(900+i*600,()=>{t.visible=true;SFX.collect()}));fWait(3200,done)};
+ by('unzip').tap=(W,n)=>{W.unz=n/4*.5;W.zip.position.y=14.4-n*1.2;tone(300+n*90,.12,'triangle',.1)};
+ by('unzip').run=(W,b,done)=>{const st=W.unz,t0=performance.now();SFX.step();
+   const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const k=Math.min(1,(performance.now()-t0)/2200);W.unz=st+(1-st)*k;W.zip.position.y=14.4-k*12.5;if(k>=1){clearInterval(iv);
+     // the partner pieces for the gap float away: they’re missing now
+     DNA_GAP.forEach((i,j)=>{const r=W.rungs[i];r.tw=true;const far=r.dir.clone().multiplyScalar(9);far.y=0;gTween(W,r.L2,r.L2.position,far,1,()=>{r.L2.visible=false},j*.12)});
+     fWait(1800,done)}},30)};
+ by('match').ui=(W,b,go)=>{
+   const ask=()=>{const j=W.mi,i=DNA_GAP[j],r=W.rungs[i];
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>Rung ${j+1} of ${DNA_GAP.length}.</b> This side has <b style="color:${BASEHEX[r.b]};font-size:22px">${r.b}</b>. Which base goes opposite?</p>
+      <div style="display:flex;gap:6px">${'ATGC'.split('').map(c=>`<button class="pri" data-b="${c}" style="flex:1;font-size:24px;background:${BASEHEX[c]};color:#10202a;box-shadow:0 4px 0 rgba(0,0,0,.35)">${c}</button>`).join('')}</div><div id="mFb" class="small" style="margin-top:6px">${'●'.repeat(j)}${'○'.repeat(DNA_GAP.length-j)}</div></div>`);
+     W.ring.visible=true;W.ring.position.set(0,7.6+6-i*12/(DNA_SEQ.length-1),0);W.ring.scale.setScalar(.8);
+     $$('#fAct [data-b]').forEach(bt=>bt.onclick=()=>{const c=bt.dataset.b;
+       if(c===r.pb){SFX.good();placeRung(W,i);W.mi++;if(L&&L.n===1)facAdd('pairs',1);if(W.mi<DNA_GAP.length)fWait(450,ask);else{W.ring.visible=false;actUI('<span class="small">All matched! Zipping up…</span>');fWait(900,go)}}
+       else{SFX.try();bt.disabled=true;bt.style.opacity=.35;$('#mFb').innerHTML=`<b style="color:#ffe9a6">${c} can’t pair with ${r.b}.</b> Remember: A pairs with T, and G pairs with C.`}})};
+   ask()};
+ function placeRung(W,i){const r=W.rungs[i];if(W.filled.has(i))return;W.filled.add(i);r.L2.visible=true;
+   const loc=W.hx.worldToLocal(W.dockP.clone());gTween(W,r.L2,loc,r.dir.clone().multiplyScalar(1.1),.8,()=>{r.tw=false;tone(700,.12,'triangle',.1)})}
+ by('match').run=(W,b,done)=>{let d=0;DNA_GAP.forEach(i=>{if(!W.filled.has(i)){fWait(d*500,()=>{placeRung(W,i);SFX.collect()});d++}});
+   fWait(d*500+1200,()=>{const t0=performance.now();SFX.step();const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const k=Math.min(1,(performance.now()-t0)/1800);W.unz=1-k;W.zip.position.y=1.9+k*12.5;if(k>=1){clearInterval(iv);W.spin=3;SFX.good();fWait(1200,done)}},30)})};
+ by('code').run=(W,b,done)=>{let k=0;SFX.scan();const n=DNA_SEQ.length;const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}k++;W.scanK=k/n;FAC.dna.drawSeq(W,k-1);tone(500+(k%4)*120,.06,'square',.04);if(k>=n){clearInterval(iv);W.scanK=-1;W.scanner.visible=false;FAC.dna.drawSeq(W,n,true);SFX.good();fWait(2600,done)}},170)};
+}
+
+/* ---------------- LAB 2: CHROMOSOME DISCOVERY CENTER ---------------- */
+/* Glimmerfox chromosomes: 4 pairs. Each has a length and a stripe pattern; both members of a pair match. */
+const GCHR=[{id:1,len:6,bands:[.15,.4,.7]},{id:2,len:5,bands:[.25,.55]},{id:3,len:4,bands:[.2,.45,.6,.8]},{id:4,len:3,bands:[.5]}];
+function chrTex(bands,tint){const c=document.createElement('canvas');c.width=32;c.height=256;const x=c.getContext('2d');x.fillStyle=tint;x.fillRect(0,0,32,256);x.fillStyle='rgba(20,10,40,.75)';bands.forEach(b=>x.fillRect(0,b*256-10,32,20));const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const BANDM=mat(0x2a1440,{roughness:.5});
+function chrMesh(ch,tint,single){const g=new THREE.Group(),m=gloss(new THREE.Color(tint).getHex(),{roughness:.4,emissive:new THREE.Color(tint).getHex(),emissiveIntensity:.12});
+  (single?[0]:[-.22,.22]).forEach(r=>{const arm=new THREE.Group(),c=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,ch.len,14),m);arm.add(c);
+    [-1,1].forEach(e=>{const cap=new THREE.Mesh(HX.sph,m);cap.scale.setScalar(.42);cap.position.y=e*ch.len/2;arm.add(cap)});
+    ch.bands.forEach(b=>{const bd=new THREE.Mesh(new THREE.CylinderGeometry(.445,.445,.28,14),BANDM);bd.position.y=(b-.5)*ch.len;arm.add(bd)});
+    arm.rotation.z=r;g.add(arm)});
+  const cen=new THREE.Mesh(HX.sph,mat(0xffffff,{emissive:0xffffff,emissiveIntensity:.4}));cen.scale.setScalar(.32);g.add(cen);return g}
+function chrSVG(ch,col,w){const h=ch.len*14+16;return `<svg viewBox="0 0 30 ${h}" width="${w||26}" height="${(w||26)/30*h}"><rect x="5" y="2" width="20" height="${h-4}" rx="10" fill="${col}"/>${ch.bands.map(b=>`<rect x="5" y="${2+b*(h-4)-3}" width="20" height="6" fill="#2a1440" opacity=".8"/>`).join('')}<circle cx="15" cy="${h/2}" r="3" fill="#fff"/></svg>`}
+FAC.chromo={
+  g:true,noEnergy:true,kick:'Chromosome Discovery Center',title:'Packing DNA',
+  analogy:'<b>Analogy:</b> packing DNA is <i>like</i> winding a very long thread onto spools, then folding the spools into a tidy bundle.',
+  eq:'DNA + proteins → chromosome',
+  overview:{p:[0,13,30],l:[0,6,0]},
+  summary:'A chromosome is a structure made of DNA wrapped tightly around proteins. Chromosomes come in pairs: one of each pair from each parent.',
+  quiz:['g_ch_what','g_ch_pair','g_ch_why'],
+  outputs:[{k:'chr',label:'Chromosomes',icon:'chrI'}],
+  inputs(){return[{k:'dna',label:'DNA',icon:'dnaI',n:fac.mode==='discover'?'demo':1},{k:'spool',label:'Protein spools',icon:'spoolI',n:fac.mode==='discover'?'demo':L&&L.n===2?gInv('spool'):'lab stock'}]},
+  welcome(){return `<h3>The packing problem</h3><p>One cell’s DNA, stretched out, is about <b>2 meters</b> long. It has to fit inside a nucleus thousands of times smaller. Here you’ll see how cells pack it, then sort the packages into pairs.</p><p><b>Discovery:</b> watch.<br><b>Play:</b> run the packing machines yourself.</p>`},
+  missing(){if(L&&L.n===2&&gInv('spool')<4)return `You need 4 protein spools from the campus. You have ${gInv('spool')}. They are the purple spools floating outside.`;return null},
+  batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'thread',t:'Pull out the DNA',btn:'Unreel the DNA',cam:{p:[0,10,26],l:[0,5,0]},
+    d:'Here is DNA from a Glimmerfox cell, stretched out. It is extremely long and thin, so it could tangle or break.',
+    real:'Even this room-wide thread is a tiny fraction of the real thing. DNA is only about 2 nanometers wide.'},
+   {id:'spools',t:'Wrap DNA around proteins',btn:'Wrap a spool',taps:4,cam:{p:[0,8,16],l:[0,5,0]},
+    d:'The DNA wraps around groups of <b>proteins</b>, like thread around spools. This makes it shorter and keeps it organized.',
+    real:'These spool proteins are called <b>histones</b>. Under a powerful microscope, wrapped DNA looks like beads on a string.'},
+   {id:'coil',t:'Coil and fold',btn:'Twist the coil',taps:5,cam:{p:[6,9,15],l:[0,6,0]},
+    d:'The string of beads twists into a thick coil, then folds again and again.'},
+   {id:'condense',t:'Make a chromosome',btn:'Condense!',cam:{p:[0,8,14],l:[0,6,0]},
+    d:'The tightly packed bundle of DNA and proteins is a <b>chromosome</b>. Before a cell divides, it copies its DNA, and the two copies stay joined in the middle. That gives the famous X shape.',
+    real:'Most of the time, chromosomes are loose and spread out inside the nucleus, so the cell can read its genes. They only pack this tightly when the cell is about to divide.'},
+   {id:'pairs',t:'Pair the chromosomes',cam:{p:[0,12,20],l:[0,9,-12]},
+    d:'A Glimmerfox has <b>4 pairs</b> of chromosomes in its body cells. In every pair, one came from its <b style="color:#ff9fc8">mother</b> and one from its <b style="color:#7fd8ff">father</b>. Match each pair by size and stripe pattern.',
+    real:'People have 23 pairs, 46 chromosomes in all. Different kinds of living things have different numbers of chromosomes.'}],
+  build(sc){
+    const W={click:{},tw:[],objs:[],grp:sc};gRoom(sc,0x1d1030,0xff6fa8);
+    // the DNA thread: a long wavy tube revealed bit by bit
+    const pts=[];for(let i=0;i<=80;i++){const x=-18+i*36/80;pts.push(new V3(x,5+Math.sin(i*.7)*.5,2+Math.cos(i*.45)*.8))}
+    W.thread=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),400,.12,6),mat(0xeae6ff,{emissive:0x9d8cff,emissiveIntensity:.6}));sc.add(W.thread);W.thTotal=W.thread.geometry.index.count;
+    W.reel=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,2.4,24),gloss(0x9aa6b4,{metalness:.5}));W.reel.rotation.x=Math.PI/2;W.reel.position.set(-20,5,2);sc.add(W.reel);fLabel(sc,'DNA reel','#eae6ff',new V3(-20,8,2),.65);
+    // spools (histones)
+    W.spoolG=new THREE.Group();sc.add(W.spoolG);W.spools=[];for(let i=0;i<4;i++){const g=new THREE.Group();const s=new THREE.Mesh(SPOOLG,gloss(0x9d8cff,{emissive:0x5b2bd6,emissiveIntensity:.35}));s.rotation.z=Math.PI/2;g.add(s);
+      const wrap=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...Array(25)].map((_,k)=>{const a=k/24*Math.PI*3.4;return new V3(-.7+k/24*1.4,Math.cos(a)*1.05,Math.sin(a)*1.05)})),60,.11,6),mat(0xeae6ff,{emissive:0x9d8cff,emissiveIntensity:.6}));wrap.visible=false;g.add(wrap);g.userData.wrap=wrap;
+      g.position.set(-7.5+i*5,5,2);W.spoolG.add(g);W.spools.push(g)}
+    W.links=new THREE.Group();sc.add(W.links);
+    gSign(sc,'Protein spools (histones)','#9d8cff',new V3(0,8.4,2),.7);
+    // the chromosome forms here
+    W.chr=chrMesh(GCHR[2],'#ff9fc8');W.chr.position.set(0,6,2);W.chr.scale.setScalar(.01);sc.add(W.chr);
+    W.chrTag=gSign(sc,'Chromosome: DNA + proteins','#ff6fa8',new V3(0,11,2),.75);W.chrTag.visible=false;
+    // karyotype display wall
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(32,14,.6),gloss(0x2a1c48,{roughness:.5}));wall.position.set(0,9,-13);sc.add(wall);
+    gSign(sc,'Glimmerfox chromosome pairs','#ffd23f',new V3(0,16.6,-12.6),.8);gSign(sc,'From mother','#ff9fc8',new V3(-12.5,15,-12.2),.7);gSign(sc,'From father','#7fd8ff',new V3(-12.5,8.4,-12.2),.7);
+    W.mom=[];W.dad=[];GCHR.forEach((ch,i)=>{const m=chrMesh(ch,'#ff9fc8');m.position.set(-9+i*6,12,-12.4);m.scale.setScalar(.55);m.userData.home=m.position.clone();sc.add(m);W.mom.push(m)});
+    W.dadOrder=[2,0,3,1];W.dadOrder.forEach((ci,j)=>{const m=chrMesh(GCHR[ci],'#7fd8ff');m.position.set(-9+j*6,5.4,-12.4);m.scale.setScalar(.55);m.userData.ci=ci;m.userData.home=m.position.clone();sc.add(m);W.dad[ci]=m});
+    W.ring=gRing(sc);W.ringAt={thread:[-20,.2,2,3],spools:[0,.2,2,11],coil:[0,.2,2,11],condense:[0,.2,2,5]};
+    W.click={thread:W.reel,spools:W.spoolG,coil:W.spoolG,condense:W.chr};
+    return W;
+  },
+  reset(W){W.tw.length=0;W.thK=0;W.thread.geometry.setDrawRange(0,0);W.thread.visible=true;W.reel.rotation.y=0;W.spools.forEach((s,i)=>{s.userData.wrap.visible=false;s.position.set(-7.5+i*5,5,2);s.rotation.set(0,0,0);s.scale.setScalar(1);s.visible=true});
+    W.links.clear();W.links.visible=true;W.coilK=0;W.chr.scale.setScalar(.01);W.chr.visible=true;W.chrTag.visible=false;W.ring.visible=false;W.matched=new Set();W.sel=null;
+    W.dad.forEach(m=>{m.position.copy(m.userData.home)});W.mom.forEach(m=>{m.position.copy(m.userData.home)});W.chr.rotation.set(0,0,0)},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);W.thread.geometry.setDrawRange(0,Math.floor(W.thTotal*W.thK/3)*3);
+    if(W.coilK>0)W.spools.forEach((s,i)=>{const a=i/4*Math.PI*2+t*.3*W.coilK,line=new V3(-7.5+i*5,5,2),coil=new V3(Math.cos(a)*2.2,6+Math.sin(a)*2.2,2+(i-1.5)*.6);s.position.lerpVectors(line,coil,W.coilK);s.rotation.x=a*W.coilK;s.scale.setScalar(1-.3*W.coilK)});
+    if(W.chr.scale.x>.05)W.chr.rotation.y+=dt*.6;
+    if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35},
+  finish(W,b,m){fac.io.chr=8;facIO();
+    if(m==='play'){if(L&&L.g&&!L.flags.played_chromo){L.flags.played_chromo=true;addXP(40)}
+      return '<div class="fb good">You packed DNA into a chromosome and matched all 4 pairs! A Glimmerfox body cell has 4 pairs, which is 8 chromosomes. +40 XP</div>'}
+    if(L&&L.g&&!L.flags.disc_chromo){L.flags.disc_chromo=true;addXP(10)}
+    return '<p>Switch to <b>Play</b> to run the packing machines and match the pairs yourself.</p>'}
+};
+{const S=FAC.chromo.steps,by=id=>S.find(s=>s.id===id);
+ const ramp=(W,key,to,ms,done)=>{const from=W[key],t0=performance.now();const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const k=Math.min(1,(performance.now()-t0)/ms);W[key]=from+(to-from)*ezIO(k);if(k>=1){clearInterval(iv);done&&done()}},30)};
+ by('thread').run=(W,b,done)=>{SFX.scan();tone(180,2,'sawtooth',.04,2);ramp(W,'thK',1,2600,()=>fWait(1600,done));const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}W.reel.rotation.y+=.3;if(W.thK>=1)clearInterval(iv)},30)};
+ const wrapOne=(W,i)=>{const s=W.spools[i];if(s.userData.wrap.visible)return;s.userData.wrap.visible=true;SFX.collect();s.scale.setScalar(1.25);fWait(250,()=>s.scale.setScalar(1));
+   if(i>0){const a=W.spools[i-1].position,bb=s.position;const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a.clone().add(new V3(.8,0,0)),a.clone().lerp(bb,.5).add(new V3(0,-.8,0)),bb.clone().add(new V3(-.8,0,0))]),20,.11,6),mat(0xeae6ff,{emissive:0x9d8cff,emissiveIntensity:.6}));W.links.add(tb)}};
+ by('spools').tap=(W,n)=>{wrapOne(W,n-1);W.thK=Math.max(.15,1-n*.2)};
+ by('spools').run=(W,b,done)=>{let d=0;for(let i=0;i<4;i++)if(!W.spools[i].userData.wrap.visible){fWait(d*500,()=>wrapOne(W,i));d++}
+   fWait(d*500+300,()=>{ramp(W,'thK',0,900);fWait(1400,done)})};
+ by('coil').tap=(W,n)=>{W.coilK=Math.min(.8,n*.16);W.links.visible=false;tone(260+n*60,.14,'sawtooth',.06)};
+ by('coil').run=(W,b,done)=>{W.links.visible=false;ramp(W,'coilK',1,1400,()=>{SFX.step();fWait(1200,done)})};
+ by('condense').run=(W,b,done)=>{SFX.atp();const t0=performance.now();const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const k=Math.min(1,(performance.now()-t0)/1600);
+     W.spools.forEach(s=>{s.scale.setScalar(.7*(1-k)+.01);s.position.lerp(new V3(0,6,2),.08)});W.chr.scale.setScalar(.01+k*1.1);if(k>=1){clearInterval(iv);W.spools.forEach(s=>s.visible=false);W.chrTag.visible=true;fWait(2200,done)}},30)};
+ const pairUp=(W,ci)=>{if(W.matched.has(ci))return;W.matched.add(ci);const d=W.dad[ci],mx0=W.mom[ci].userData.home.x;W.mom[ci].position.x=mx0-.9;
+   gTween(W,d,d.position,new V3(mx0+.9,12,-12.3),.9,()=>tone(760,.12,'triangle',.1))};
+ by('pairs').ui=(W,b,go)=>{W.sel=null;W.chr.visible=false;W.chrTag.visible=false;
+   const draw=()=>{actUI(`<div style="width:100%"><div class="small" style="margin-bottom:4px">Tap a chromosome from the mother, then its partner from the father.</div>
+     <div style="display:flex;gap:8px;align-items:flex-end;justify-content:space-around;padding:6px;border-radius:12px;background:rgba(255,111,168,.12)">${GCHR.map((ch,i)=>`<button data-m="${i}" style="min-height:0;padding:6px;background:${W.sel===i?'rgba(255,210,63,.4)':'rgba(255,255,255,.06)'};border:2px solid ${W.sel===i?'#ffd23f':'transparent'};opacity:${W.matched.has(i)?.3:1}" ${W.matched.has(i)?'disabled':''} aria-label="Mother chromosome ${i+1}">${chrSVG(ch,'#ff9fc8')}</button>`).join('')}</div>
+     <div style="display:flex;gap:8px;align-items:flex-end;justify-content:space-around;padding:6px;border-radius:12px;background:rgba(56,225,255,.12);margin-top:6px">${W.dadOrder.map(ci=>`<button data-d="${ci}" style="min-height:0;padding:6px;background:rgba(255,255,255,.06);opacity:${W.matched.has(ci)?.3:1}" ${W.matched.has(ci)?'disabled':''} aria-label="Father chromosome">${chrSVG(GCHR[ci],'#7fd8ff')}</button>`).join('')}</div>
+     <div id="pFb" class="small" style="margin-top:6px">Pairs matched: ${W.matched.size} of 4</div></div>`);
+     $$('#fAct [data-m]').forEach(bt=>bt.onclick=()=>{W.sel=+bt.dataset.m;SFX.scan();draw()});
+     $$('#fAct [data-d]').forEach(bt=>bt.onclick=()=>{const ci=+bt.dataset.d;if(W.sel===null){$('#pFb').innerHTML='<b style="color:#ffe9a6">First tap a chromosome in the pink mother row.</b>';SFX.try();return}
+       if(ci===W.sel){SFX.good();pairUp(W,ci);W.sel=null;if(W.matched.size>=4){actUI('<span class="small">All 4 pairs matched!</span>');fWait(1000,go)}else draw()}
+       else{SFX.try();$('#pFb').innerHTML='<b style="color:#ffe9a6">Not a pair.</b> Partners are the same size and have the same stripe pattern.'}})};
+   draw()};
+ by('pairs').run=(W,b,done)=>{W.chr.visible=false;W.chrTag.visible=false;let d=0;GCHR.forEach((ch,i)=>{if(!W.matched.has(i)){fWait(d*700,()=>{pairUp(W,i);SFX.collect()});d++}});fWait(d*700+1600,()=>{SFX.good();done()})};
+}
+
+/* ---------------- LAB 3: GENE SCANNER (inside the DNA lab) ---------------- */
+const GSEG=16,GGENES=[{s:2,n:'fur color',tr:{fur:0xf0a05a},c:'#ff8a3d'},{s:5,n:'ear shape',tr:{ears:'point'},c:'#ff6fa8'},{s:8,n:'tail length',tr:{tail:'long'},c:'#5df2a2'},{s:11,n:'eye color',tr:{eyes:0x1f9c74},c:'#38e1ff'},{s:14,n:'spot pattern',tr:{spots:true},c:'#9d8cff'}];
+FAC.genes={
+  g:true,noEnergy:true,kick:'DNA Research Laboratory',title:'The Gene Scanner',
+  analogy:'<b>Analogy:</b> if a chromosome is <i>like</i> a book, a gene is <i>like</i> one recipe in it. The recipe’s instructions help build one feature.',
+  eq:'DNA → chromosome → gene → trait',
+  overview:{p:[0,11,28],l:[0,6,0]},
+  summary:'Genes are sections of DNA on chromosomes. They hold instructions, usually for proteins, that influence traits like fur color.',
+  quiz:['g_gn_what','g_gn_where','g_gn_size'],
+  outputs:[{k:'genes',label:'Genes found',icon:'geneI'}],
+  inputs(){return[{k:'chr',label:'Chromosome',icon:'chrI',n:fac.mode==='discover'?'demo':1}]},
+  welcome(){return `<h3>The gene scanner</h3><p>Scientists mapped five genes on one Glimmerfox chromosome. Each one affects how a Glimmerfox looks. The Glimmerfox on the right shows only grey until you find its genes.</p><p><b>Discovery:</b> watch.<br><b>Play:</b> load the chromosome and hunt for the genes yourself.</p>`},
+  missing(){return null},
+  batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'select',t:'Load chromosome 3',cam:{p:[-8,9,16],l:[-12,5,-2]},
+    d:'The scientists’ notes say the five appearance genes are on <b>chromosome 3</b>. Chromosomes are numbered by size, so 1 is the biggest. Load the third biggest.'},
+   {id:'scan',t:'Find 5 hidden genes',cam:{p:[4,10,25],l:[3,4.5,-2]},
+    d:'Slide the scanner along the chromosome. The <b>gene signal</b> gets stronger as you get closer to a gene. Scan there to reveal it.',
+    real:'Genes take up only a small part of DNA. Lots of DNA lies between genes, and scientists are still learning what much of it does.'},
+   {id:'traits',t:'Genes to traits',btn:'Connect genes to traits',cam:{p:[6,8,18],l:[4,5,0]},
+    d:'Each gene holds instructions for making a product, usually a <b>protein</b>. Proteins do the work: one kind makes the pigment that colors fur. That’s how genes influence <b>traits</b>.',
+    real:'In real animals, many traits depend on several genes working together, and on the environment too. Our Glimmerfox keeps it simple: one gene per trait.'},
+   {id:'nest',t:'DNA, chromosomes and genes',cam:{p:[0,11,26],l:[0,5,0]},
+    d:'Put the three words in the right sentences to show how they fit together.'}],
+  build(sc){
+    const W={click:{},tw:[],objs:[],grp:sc};gRoom(sc,0x0e1f38,0x5df2a2);
+    // rack of 4 chromosomes
+    const rack=new THREE.Mesh(new THREE.BoxGeometry(9,.6,3),gloss(0x2a3f60,{metalness:.4}));rack.position.set(-13,1,-2);sc.add(rack);fLabel(sc,'Chromosome rack','#ff9fc8',new V3(-13,9.6,-2),.65);
+    W.rack=[];GCHR.forEach((ch,i)=>{const m=chrMesh(ch,'#ff9fc8');m.position.set(-16.5+i*2.4,1.6+ch.len/2*.6+.6,-2);m.scale.setScalar(.6);m.userData.ci=i;m.userData.home=m.position.clone();sc.add(m);W.rack.push(m);
+      const n=letterSprite(String(i+1),'#ffd23f',1.2);n.position.set(-16.5+i*2.4,.6,-.3);sc.add(n)});
+    // the stretched chromatid: one cylinder per segment so genes can light up
+    W.seg=[];const segL=1.6,x0=-(GSEG*segL)/2+segL/2;for(let i=0;i<GSEG;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.75,.75,segL-.06,18),gloss(i%2?0x7a5aa8:0x8f6cc0,{emissive:0x2a1050,emissiveIntensity:.3}));m.rotation.z=Math.PI/2;m.position.set(x0+i*segL,5,0);m.visible=false;sc.add(m);W.seg.push(m)}
+    W.segX=i=>x0+i*segL;W.xMin=x0;W.xMax=x0+(GSEG-1)*segL;
+    W.geneTags=GGENES.map(g=>{const s=fLabel(sc,'Gene: '+g.n,g.c,new V3(x0+g.s*segL,7.4,0),.6);s.visible=false;return s});
+    W.scanner=new THREE.Group();const sr=new THREE.Mesh(new THREE.TorusGeometry(1.4,.22,10,30),mat(0x5df2a2,{emissive:0x1f9c74,emissiveIntensity:1}));sr.rotation.y=Math.PI/2;W.scanner.add(sr);W.scanner.add(glowSprite(0x5df2a2,5,.5));W.scanner.position.set(x0,5,0);W.scanner.visible=false;sc.add(W.scanner);
+    // the Glimmerfox on a turntable
+    const tt=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.6,.6,32),gloss(0x2a3f60,{metalness:.4}));tt.position.set(7,1,4);sc.add(tt);
+    W.fox=makeFox({grey:true,ears:'round',tail:'short',eyes:0x2b2b2b,spots:false});W.fox.position.set(7,1.3,4);W.fox.scale.setScalar(1.3);sc.add(W.fox);
+    gSign(sc,'Glimmerfox (made-up animal)','#ffd23f',new V3(7,7.8,4),.8);
+    W.beams=new THREE.Group();sc.add(W.beams);
+    W.mini=makeHelix({seq:[...'ATGCCGTA'],h:3,r:.6,turns:1,s:.14});W.mini.visible=false;sc.add(W.mini);
+    W.ring=gRing(sc);W.ringAt={traits:[7,1.2,4,4]};W.click={traits:W.fox};
+    W.pick=W.rack;
+    return W;
+  },
+  reset(W){W.tw.length=0;W.found=new Set();W.loaded=false;W.seg.forEach((m,i)=>{m.visible=false;m.material.emissive.setHex(0x2a1050);m.material.emissiveIntensity=.3;m.scale.set(1,1,1)});W.geneTags.forEach(s=>s.visible=false);W.scanner.visible=false;W.sx=W.xMin;
+    W.rack.forEach(m=>{m.visible=true;m.position.copy(m.userData.home);m.scale.setScalar(.6)});setFox(W.fox,{grey:true,ears:'round',tail:'short',eyes:0x2b2b2b,spots:false});W.beams.clear();W.mini.visible=false;W.ring.visible=false;W.foxSpin=.3},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);W.fox.rotation.y+=dt*W.foxSpin;W.foxSpin+=(.3-W.foxSpin)*Math.min(1,dt);
+    if(W.scanner.visible){W.scanner.position.x+=(W.sx-W.scanner.position.x)*Math.min(1,dt*10);W.scanner.rotation.x+=dt*2}
+    W.found.forEach(i=>{const g=GGENES[i];W.seg[g.s].material.emissiveIntensity=.7+Math.sin(t*4+i)*.25});
+    W.beams.children.forEach(b=>b.material.opacity=.5+Math.sin(t*6)*.3);if(W.mini.visible)W.mini.rotation.y+=dt;
+    if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35},
+  finish(W,b,m){fac.io.genes=W.found.size;facIO();
+    if(m==='play'){if(L&&L.g&&!L.flags.played_genes){L.flags.played_genes=true;addXP(40)}save.g.genes=Math.max(save.g.genes||0,W.found.size);store();
+      return '<div class="fb good">You found all 5 genes and saw how each one affects a Glimmerfox trait. +40 XP</div>'}
+    if(L&&L.g&&!L.flags.disc_genes){L.flags.disc_genes=true;addXP(10)}
+    return '<p>Switch to <b>Play</b> to hunt for the genes yourself.</p>'}
+};
+{const S=FAC.genes.steps,by=id=>S.find(s=>s.id===id);
+ const load=(W,ci,done)=>{const m=W.rack[ci];SFX.step();gTween(W,m,m.position,new V3(0,5,0),1,()=>{const t0=performance.now();
+   const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const k=Math.min(1,(performance.now()-t0)/1200);m.scale.setScalar(.6*(1-k)+.01);
+     W.seg.forEach((s,i)=>{const on=Math.abs(i-(GSEG-1)/2)<=k*GSEG/2;s.visible=on});if(k>=1){clearInterval(iv);m.visible=false;W.seg.forEach(s=>s.visible=true);W.loaded=true;W.scanner.visible=true;done&&done()}},30)})};
+ by('select').ui=(W,b,go)=>{
+   const pick=ci=>{if(W.loaded)return;if(ci===2){SFX.good();actUI('<span class="small">Loading chromosome 3…</span>');load(W,2,()=>fWait(600,go))}else{SFX.try();$('#sFb').innerHTML=`<b style="color:#ffe9a6">That’s chromosome ${ci+1}.</b> Chromosome 3 is the third biggest.`}};
+   actUI(`<div style="width:100%"><div style="display:flex;gap:6px;align-items:flex-end;justify-content:space-around">${GCHR.map((ch,i)=>`<button data-c="${i}" style="min-height:0;padding:6px 8px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;gap:4px">${chrSVG(ch,'#ff9fc8',22)}<b>${i+1}</b></button>`).join('')}</div><div id="sFb" class="small" style="margin-top:6px">Tap a chromosome here or on the rack.</div></div>`);
+   $$('#fAct [data-c]').forEach(bt=>bt.onclick=()=>pick(+bt.dataset.c));W.onPick=pick};
+ by('select').pick=(W,obj)=>{let o=obj;while(o&&o.userData.ci===undefined)o=o.parent;if(o&&W.onPick)W.onPick(o.userData.ci)};
+ by('select').run=(W,b,done)=>{if(W.loaded){done();return}load(W,2,()=>fWait(800,done))};
+ const segAt=W=>Math.round((W.sx-W.xMin)/1.6);
+ const reveal=(W,gi)=>{if(W.found.has(gi))return;W.found.add(gi);const g=GGENES[gi],s=W.seg[g.s];s.material.emissive.set(g.c);s.material.emissiveIntensity=.9;s.scale.set(1.25,1,1.25);W.geneTags[gi].visible=true;
+   setFox(W.fox,Object.assign({grey:false},W.found.has(0)?{}:{fur:0xb8b0a8},g.tr));W.foxSpin=3;facAdd('genes',1);SFX.good()};
+ by('scan').ui=(W,b,go)=>{W.sx=W.xMin;let lastBeep=0;
+   actUI(`<div style="width:100%"><div class="small">Gene signal</div><div class="ftap" style="height:16px"><div id="gSig" style="transition:width .1s"></div></div>
+     <input id="gSl" type="range" min="0" max="${GSEG-1}" step="0.05" value="0" style="width:100%;margin:10px 0;accent-color:#5df2a2" aria-label="Scanner position">
+     <div style="display:flex;gap:6px"><button id="gL" class="sec" aria-label="Move scanner left">◀</button><button id="gScan" class="pri" style="flex:1">Scan here</button><button id="gR" class="sec" aria-label="Move scanner right">▶</button></div>
+     <div id="gFb" class="small" style="margin-top:6px">Genes found: 0 of 5</div></div>`);
+   const sl=$('#gSl'),upd=()=>{W.sx=W.xMin+(+sl.value)*1.6;let best=9;GGENES.forEach((g,i)=>{if(!W.found.has(i))best=Math.min(best,Math.abs(+sl.value-g.s))});
+     const sig=best>=9?0:Math.max(0,1-best/3);$('#gSig').style.width=(sig*100)+'%';const now=performance.now();if(sig>.3&&now-lastBeep>260-sig*180){lastBeep=now;tone(400+sig*700,.05,'square',.04)}};
+   sl.oninput=upd;const nudge=d=>{sl.value=Math.max(0,Math.min(GSEG-1,+sl.value+d));upd()};$('#gL').onclick=()=>nudge(-1);$('#gR').onclick=()=>nudge(1);
+   const key=e=>{if(!fac||fac.W!==W||!$('#gSl')){removeEventListener('keydown',key);return}if(e.code==='ArrowLeft'){e.preventDefault();nudge(-.5)}if(e.code==='ArrowRight'){e.preventDefault();nudge(.5)}};addEventListener('keydown',key);
+   $('#gScan').onclick=()=>{const s=segAt(W),gi=GGENES.findIndex(g=>g.s===s);
+     if(gi>=0&&!W.found.has(gi)){reveal(W,gi);$('#gFb').innerHTML=`<b style="color:${GGENES[gi].c}">Gene found: ${GGENES[gi].n}!</b> Look at the Glimmerfox. Genes found: ${W.found.size} of 5`;upd();
+       if(W.found.size>=5){removeEventListener('keydown',key);actUI('<span class="small">All 5 genes found!</span>');fWait(1400,go)}}
+     else if(gi>=0){$('#gFb').innerHTML='You already found this gene. Keep sliding!';SFX.try()}
+     else{SFX.try();$('#gFb').innerHTML='<b style="color:#ffe9a6">No appearance gene here.</b> This stretch of DNA lies between genes. Follow the signal!'}};
+   upd()};
+ by('scan').run=(W,b,done)=>{if(W.found.size>=5){fWait(600,done);return}W.scanner.visible=true;let k=0;const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}k+=.25;W.sx=W.xMin+k*1.6;const gi=GGENES.findIndex(g=>Math.abs(g.s-k)<.01);if(gi>=0)reveal(W,gi);if(k>=GSEG-1){clearInterval(iv);fWait(1200,done)}},110)};
+ by('traits').run=(W,b,done)=>{W.foxSpin=0;GGENES.forEach((g,i)=>fWait(i*600,()=>{const a=W.seg[g.s].position.clone().add(new V3(0,.8,0)),bb=W.fox.position.clone().add(new V3(0,3,0));
+     const tb=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,a.clone().lerp(bb,.5).add(new V3(0,4,0)),bb]),24,.1,6),new THREE.MeshBasicMaterial({color:new THREE.Color(g.c),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));W.beams.add(tb);tone(500+i*120,.15,'triangle',.1)}));
+   fWait(GGENES.length*600+2400,()=>{W.beams.clear();W.foxSpin=2;done()})};
+ const NEST=[['A','is a tightly packed structure made of DNA wrapped around proteins.','Chromosome'],['','is the long molecule that holds all the genetic instructions.','DNA'],['A','is one section of DNA with instructions that influence a trait.','Gene']];
+ by('nest').ui=(W,b,go)=>{let j=0;
+   const draw=()=>{actUI(`<div style="width:100%">${NEST.map((n,i)=>`<p style="margin:4px 0;font-size:15px">${n[0]} <b style="display:inline-block;min-width:92px;text-align:center;border-radius:8px;padding:1px 6px;background:${i<j?'rgba(93,242,162,.25)':i===j?'rgba(255,210,63,.25)':'rgba(255,255,255,.08)'}">${i<j?n[2]:'?'}</b> ${n[1]}</p>`).join('')}
+     ${j<3?`<div style="display:flex;gap:6px;margin-top:6px">${['DNA','Gene','Chromosome'].map(w=>`<button class="pri" data-w="${w}" style="flex:1;padding:8px 4px">${w}</button>`).join('')}</div>`:''}<div id="nFb" class="small" style="margin-top:6px"></div></div>`);
+     $$('#fAct [data-w]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.w===NEST[j][2]){SFX.good();j++;if(j>=3){draw();fWait(1200,go)}else draw()}else{SFX.try();$('#nFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${({DNA:'DNA is the molecule itself, the twisted ladder.',Gene:'A gene is just one small section of DNA.',Chromosome:'A chromosome is a whole package of DNA and proteins.'})[bt.dataset.w]}`}})};
+   draw()};
+ by('nest').run=(W,b,done)=>{const g=W.seg[GGENES[2].s].position;W.mini.position.set(g.x,9.5,g.z+1.5);W.mini.visible=true;SFX.atp();fWait(3000,done)};
+}
+
+/* framework hooks used by World 2 labs: custom interactions and 3D picking */
+cv.addEventListener('pointerdown',e=>{
+  if(mode!=='facility'||!fac||fac.mode!=='play'||fac.busy)return;const s=fac.cfg.steps[fac.i];if(!s||!s.pick||!fac.W.pick)return;
+  const r=cv.getBoundingClientRect();fptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);fray.setFromCamera(fptr,fcam);
+  const h=fray.intersectObjects(fac.W.pick,true);if(h.length)s.pick(fac.W,h[0].object)});
+
+/* ---- intro art for World 2 cards ---- */
+const GART={
+ gdna:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0e1f38"/>${[...Array(14)].map((_,i)=>{const x=14+i*16,c=['#ff6fa8','#ffd23f','#5df2a2','#38e1ff'][i%4],c2=['#ffd23f','#ff6fa8','#38e1ff','#5df2a2'][i%4];return `<g class="gw-rung" style="animation-delay:${-i*.18}s;transform-origin:${x}px 60px"><line x1="${x}" y1="28" x2="${x}" y2="60" stroke="${c}" stroke-width="6"/><line x1="${x}" y1="60" x2="${x}" y2="92" stroke="${c2}" stroke-width="6"/><circle cx="${x}" cy="26" r="6" fill="#eae6ff"/><circle cx="${x}" cy="94" r="6" fill="#c9b8ff"/></g>`}).join('')}</svg>`,
+ gchromo:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#1d1030"/><path d="M8 60 q10 -18 20 0 t20 0 t20 0" stroke="#eae6ff" stroke-width="3" fill="none" class="a-jig"/><text x="80" y="66" fill="#ffd23f" font-size="20" font-family="Fredoka, sans-serif">→</text>${[0,1,2].map(i=>`<rect x="${100+i*18}" y="52" width="12" height="16" rx="4" fill="#9d8cff" class="gw-blink" style="animation-delay:${i*.3}s"/>`).join('')}<path d="M96 60 h60" stroke="#eae6ff" stroke-width="2"/><text x="160" y="66" fill="#ffd23f" font-size="20" font-family="Fredoka, sans-serif">→</text><g transform="translate(206 60)"><rect x="-8" y="-44" width="16" height="88" rx="8" fill="#ff9fc8" transform="rotate(-16)"/><rect x="-8" y="-44" width="16" height="88" rx="8" fill="#ff9fc8" transform="rotate(16)"/><circle r="6" fill="#fff"/></g></svg>`,
+ ggene:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0e1f38"/><rect x="16" y="50" width="208" height="22" rx="11" fill="#7a5aa8"/>${[[40,'#ff8a3d'],[78,'#ff6fa8'],[116,'#5df2a2'],[154,'#38e1ff'],[192,'#9d8cff']].map(([x,c],i)=>`<rect x="${x-8}" y="50" width="16" height="22" fill="${c}" class="gw-blink" style="animation-delay:${i*.4}s"/>`).join('')}<g class="gw-scan"><circle cx="40" cy="61" r="20" fill="none" stroke="#5df2a2" stroke-width="4"/></g></svg>`};
+
+/* ---- questions for World 2 (k = card label) ---- */
+Object.assign(Q,{
+g_dna_do:{g:1,q:'What does DNA do in a living thing?',o:['It stores energy for the cell','It carries instructions that help build and run the organism','It is the cell’s outer border','It breaks down food'],a:1,e:['Energy is carried by ATP. DNA carries information.','Yes! DNA holds the genetic instructions. Cells read them to build proteins and run the organism.','The cell membrane is the border.','Breaking down food is done by other parts, like lysosomes and mitochondria.']},
+g_dna_pair:{g:1,q:'One side of a DNA ladder reads G-A-T. What does the other side read?',o:['G-A-T','C-T-A','T-A-G','A-G-C'],a:1,e:['That would pair G with G. G always pairs with C.','Correct! G pairs with C, A pairs with T, and T pairs with A.','That just reverses the order. Pair each base: G→C, A→T, T→A.','Use the rule A–T and G–C for each base in turn.']},
+g_dna_info:{g:1,q:'All living things use the same 4 bases. So how can their DNA hold different instructions?',o:['Each living thing uses a different shape of DNA','The order of the bases is different','Bigger animals have bigger bases','The bases change color'],a:1,e:['All DNA has the same double helix shape.','Yes! Like letters spelling different words, a different order of bases spells different instructions.','Bases are the same size in every living thing.','The colors are just in our model to help you see the bases.']},
+g_dna_pred:{g:1,k:'Prediction question',q:'A DNA strand is unzipped. One side reads A-A-G-C-T. Predict the bases that will pair with it.',o:['T-T-C-G-A','A-A-G-C-T','G-G-A-T-C','T-T-G-C-A'],a:0,e:['Correct! A→T, A→T, G→C, C→G, T→A. The pairing rule lets you predict the other side exactly.','That copies the same side. Each base needs its partner, not itself.','Check the rule: A pairs with T, not G.','Close, but G pairs with C and C pairs with G.']},
+g_dna_expl:{g:1,k:'Explanation question',q:'A classmate says, “A dog and a sunflower have totally different DNA, so they must use different bases.” Which explanation is best?',o:['They’re right: dogs and plants use different bases','Both use the same 4 bases. The order of the bases is what makes their instructions different','Sunflowers don’t have DNA','Dogs have more bases because they’re animals'],a:1,e:['All living things use A, T, G and C.','Yes! Same 4-letter alphabet, different order, so different instructions.','Every living thing, including plants, has DNA.','Being an animal doesn’t mean having different kinds of bases.']},
+g_ch_what:{g:1,q:'What is a chromosome?',o:['A single base','A structure made of DNA tightly wrapped around proteins','A kind of cell','A protein that colors fur'],a:1,e:['A base is a tiny part of DNA. A chromosome holds millions of them.','Correct! A chromosome is DNA packed with proteins.','Chromosomes are inside cells, not cells themselves.','That’s a job a protein might do. A chromosome is a package of DNA.']},
+g_ch_pair:{g:1,q:'Why do chromosomes come in pairs?',o:['One chromosome of each pair comes from each parent','The cell made a spare in case one breaks','One is for day and one is for night','Pairs are easier to count'],a:0,e:['Yes! In each pair, one came from the mother and one from the father.','The pairs aren’t spares. They come from two parents.','Chromosomes don’t take turns like that.','Counting isn’t the reason. Think about where they came from.']},
+g_ch_why:{g:1,q:'Why does a cell pack its DNA so tightly before dividing?',o:['To make the DNA heavier','The DNA is very long, so packing keeps it from tangling and lets it be shared out evenly','To change the instructions','To turn DNA into protein'],a:1,e:['Weight isn’t the point. Size and tidiness are.','Correct! Like coiling a long rope, packing keeps 2 meters of DNA tidy so each new cell gets a full set.','Packing doesn’t change the order of the bases.','Packing DNA doesn’t turn it into protein.']},
+g_ch_pred:{g:1,k:'Prediction question',q:'The Glimmerfox has 4 pairs of chromosomes in its body cells. Predict how many chromosomes are in one of its body cells.',o:['4','8','2','16'],a:1,e:['4 is the number of pairs. Each pair has 2 chromosomes.','Correct! 4 pairs × 2 = 8 chromosomes.','Count both chromosomes in every pair.','That doubles it one time too many.']},
+g_ch_expl:{g:1,k:'Explanation question',q:'A baby Glimmerfox has some chromosomes that match its mother’s and some that match its father’s. Which explanation is best?',o:['It copied the chromosomes it liked best','It got one chromosome of each pair from each parent','All its chromosomes came from its mother','Its chromosomes changed to look like its parents'],a:1,e:['Living things can’t choose their chromosomes.','Yes! Each parent passed on one chromosome from every pair.','Both parents contribute chromosomes.','Chromosomes are inherited, not changed to match.']},
+g_gn_what:{g:1,q:'What is a gene?',o:['A whole chromosome','A section of DNA with instructions that influence a trait','A trait, like fur color','A kind of cell'],a:1,e:['A chromosome holds many genes.','Correct! A gene is a section of DNA. Its instructions influence a trait.','Fur color is a trait. The gene holds instructions that influence it.','A gene is part of DNA, inside cells.']},
+g_gn_where:{g:1,q:'Where are genes found?',o:['Floating loose outside the cell','On chromosomes, as parts of the DNA','Only in the fur','In the cell membrane'],a:1,e:['Genes are inside the cell, in the DNA.','Yes! Genes are sections of the DNA that makes up chromosomes.','Fur is a trait. The genes are in the cells’ DNA.','The membrane is the border. Genes are in the DNA.']},
+g_gn_size:{g:1,q:'Which list goes from biggest to smallest?',o:['Gene, chromosome, base','Base, gene, chromosome','Chromosome, gene, base','Gene, base, chromosome'],a:2,e:['A chromosome holds many genes, so it’s bigger.','That’s smallest to biggest.','Correct! A chromosome holds many genes, and each gene is made of many bases.','A chromosome is the biggest of the three.']},
+g_gn_pred:{g:1,k:'Prediction question',q:'Scientists change the fur-color gene in a Glimmerfox cell, but not the ear-shape gene. Which trait would you predict could change?',o:['Ear shape','Fur color','Both','Neither: genes don’t affect traits'],a:1,e:['The ear-shape gene wasn’t changed.','Correct! A change in the fur-color gene could change fur color. You’ll explore changes like this, called mutations, in Module 4.','Only one gene changed.','Genes hold instructions that influence traits, so a change can matter.']},
+g_gn_expl:{g:1,k:'Explanation question',q:'Which statement best explains how DNA, chromosomes and genes are related?',o:['Genes are made of chromosomes, which are made of proteins','Chromosomes are made of DNA packed with proteins, and genes are sections of that DNA','DNA, chromosomes and genes are three names for the same thing','DNA is made of genes, which are made of chromosomes'],a:1,e:['That’s upside down. Chromosomes contain genes.','Yes! That’s exactly how they fit together.','They are related but not the same thing: a gene is just a part of the DNA.','Chromosomes are the biggest of the three, not the smallest.']}
+});
+BADGES.push(
+ {id:'g_dna',n:'DNA Decoder',d:'World 2: complete Level 1',ic:'🧬'},
+ {id:'g_chromo',n:'Chromosome Packer',d:'World 2: complete Level 2',ic:'X'},
+ {id:'g_genes',n:'Gene Hunter',d:'World 2: find all 5 Glimmerfox genes',ic:'5'},
+ {id:'g_mod1',n:'Genetic Library Graduate',d:'World 2: finish Module 1',ic:'L'});
+window.__gw={GW,FAC,LABS,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
+
 }
 </script>
 </body>
