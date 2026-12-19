@@ -4898,6 +4898,433 @@ BADGES.push({id:'p_ps',n:'Photosynthesis Pro',d:'World 4: complete Level 1',ic:'
  {id:'p_po',n:'Population Scientist',d:'World 4: complete Level 5',ic:'📈'},{id:'p_champ',n:'Ecosystem Champion',d:'World 4: complete the Ecosystem Challenge',ic:'🏆'});
 worldButton(W4,'World 4: Sunlight &amp; Food Webs','#bW3');
 
+function wplate(text,color,h){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');const t=new THREE.CanvasTexture(c);
+  const draw=(tx,col)=>{col=col||color;const ls=String(tx).split('\n');let fs=ls.length>1?50:64;const F=()=>x.font=`700 ${fs}px Fredoka, Nunito, sans-serif`;F();while(Math.max(...ls.map(l=>x.measureText(l).width))>460&&fs>28){fs-=4;F()}
+    x.clearRect(0,0,512,128);x.fillStyle='rgba(6,30,42,.88)';x.beginPath();x.roundRect?x.roundRect(8,10,496,108,30):x.rect(8,10,496,108);x.fill();x.strokeStyle=col;x.lineWidth=7;x.stroke();x.fillStyle=col;x.textAlign='center';x.textBaseline='middle';ls.forEach((l,i)=>x.fillText(l,256,66+(i-(ls.length-1)/2)*fs*.95));t.needsUpdate=true};
+  draw(text);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(h*4,h,1);s.userData.set=draw;return s}
+/* ================================================================
+   WORLD 5: THE EVOLUTION & FOSSIL EXPEDITION (MS-LS4-1 to 4-6)
+   Fossils and rock layers, similar body plans, natural selection
+   (with data), selective breeding and change over long time spans.
+   ================================================================ */
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const BONE=0xe8dcc0;
+function makeTrilobite(){const g=new THREE.Group(),m=gloss(0x8a7a6a,{roughness:.5});S3(g,m,1,.25,1.4);for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(1.9-i*.12,.14,.16),m);s.position.set(0,.2,-.8+i*.3);g.add(s)}[-.45,.45].forEach(x=>{const r=new THREE.Mesh(new THREE.BoxGeometry(.06,.18,2.3),m);r.position.set(x,.24,0);g.add(r)});S3(g,m,.9,.25,.4,0,.05,1.1);return g}
+function makeFishFossil(){const g=new THREE.Group(),m=gloss(BONE,{roughness:.6});S3(g,m,1.6,.15,.55);const t=new THREE.Mesh(new THREE.ConeGeometry(.5,.8,3),m);t.rotation.z=Math.PI/2;t.position.x=-1.9;g.add(t);for(let i=0;i<7;i++){const r=new THREE.Mesh(HX.cyl,m);r.scale.set(.03,.9,.03);r.position.set(-1+i*.3,.1,0);g.add(r)}return g}
+function makeBigBone(){const g=new THREE.Group(),m=gloss(BONE,{roughness:.6}),c=new THREE.Mesh(new THREE.CapsuleGeometry(.25,2.4,4,10),m);c.rotation.z=Math.PI/2;g.add(c);[-1.5,1.5].forEach(x=>[-.25,.25].forEach(z=>S3(g,m,.4,.4,.4,x,0,z)));return g}
+function makeSkull(){const g=new THREE.Group(),m=gloss(BONE,{roughness:.6});S3(g,m,.9,.75,.8);S3(g,m,.45,.35,.8,0,-.2,.9);[-.35,.35].forEach(x=>S3(g,mat(0x3a2a1a),.2,.2,.1,x,.15,.72));return g}
+function makeAmmonite(s){const g=new THREE.Group(),pts=[];for(let i=0;i<=80;i++){const a=i/80*Math.PI*5,r=.2+a*.22;pts.push(new V3(Math.cos(a)*r,Math.sin(a)*r,0))}
+  const c=new THREE.CatmullRomCurve3(pts);const tb=new THREE.Mesh(new THREE.TubeGeometry(c,160,1,10),gloss(0xd8b080,{roughness:.4,emissive:0x5a3a10,emissiveIntensity:.15}));
+  const pa=tb.geometry.attributes.position;for(let i=0;i<pa.count;i++){const k=Math.floor(i/11)/160,cp=c.getPoint(Math.min(1,k)),v=new V3(pa.getX(i),pa.getY(i),pa.getZ(i)).sub(cp).multiplyScalar(.12+k*.9);pa.setXYZ(i,cp.x+v.x,cp.y+v.y,cp.z+v.z)}
+  tb.geometry.computeVertexNormals();g.add(tb);g.scale.setScalar(s||1);return g}
+/* limbs with the same bone plan: upper bone, two forearm bones, wrist and digits */
+const LIMB={human:{n:'Human arm',a:3,b:2.6,d:[.9,1.1,1.2,1.1,.9],sp:.5},bat:{n:'Bat wing',a:2,b:3,d:[1,3.4,3.6,3.2,2.8],sp:1.5,web:1},whale:{n:'Whale flipper',a:.9,b:.9,d:[1.2,2,2.3,2,1.4],sp:.35,fin:1},cat:{n:'Cat front leg',a:2.4,b:2.6,d:[.5,.6,.65,.6,.5],sp:.35}};
+function makeLimb(k){const P=LIMB[k],g=new THREE.Group(),bm=()=>gloss(0xd8d0c0,{roughness:.5,emissive:0x000000});g.userData.parts={up:[],fore:[],hand:[]};
+  const bone=(len,r,x,y,ang,grp)=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),bm());m.position.set(x+Math.sin(ang)*len/2,y-Math.cos(ang)*len/2,0);m.rotation.z=ang;g.add(m);g.userData.parts[grp].push(m);return[x+Math.sin(ang)*len,y-Math.cos(ang)*len]};
+  let [x,y]=bone(P.a,.34,0,0,0,'up');[-.2,.2].forEach(o=>bone(P.b,.17,x+o,y-.2,0,'fore'));y-=P.b+.4;
+  P.d.forEach((l,i)=>{const ang=(i-2)*P.sp/2.5;bone(l,.12,x+(i-2)*.16,y,ang,'hand')});
+  if(P.web||P.fin){const sh=new THREE.Shape();sh.moveTo(-.2,0);P.d.forEach((l,i)=>{const ang=(i-2)*P.sp/2.5;sh.lineTo(x+(i-2)*.12+Math.sin(ang)*l*1.05,y-Math.cos(ang)*l*1.05)});sh.lineTo(.4,P.fin?-P.a:0);
+    const w=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:P.web?0x6a4a5a:0x5a7a9a,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));w.position.z=-.15;g.add(w)}
+  return g}
+function makeEmbryo(c){const g=new THREE.Group(),m=gloss(c,{transparent:true,opacity:.85});const t=new THREE.Mesh(new THREE.TorusGeometry(1,.38,10,24,Math.PI*1.4),m);t.rotation.z=-.3;g.add(t);S3(g,m,.62,.6,.55,.85,.55,0);
+  for(let i=0;i<3;i++)S3(g,gloss(0xff9f8a),.12,.05,.12,.45+i*.18,.1-i*.12,.42);return g}
+function makeFinch(depth){const g=new THREE.Group(),m=M3(0x8a6a4a);S3(g,m,.55,.5,.75,0,1,0);S3(g,m,.38,.38,.38,0,1.55,.5);[-1,1].forEach(s=>S3(g,M3(0x111111),.06,.06,.06,s*.18,1.65,.8));
+  const b=new THREE.Mesh(new THREE.ConeGeometry(1,1,10),M3(0x3a3a3a));b.rotation.x=Math.PI/2;b.position.set(0,1.5,.95);g.add(b);g.userData.beak=b;
+  const t=new THREE.Mesh(new THREE.BoxGeometry(.3,.06,.8),m);t.position.set(0,1.05,-.8);t.rotation.x=.3;g.add(t);[-.15,.15].forEach(x=>{const l=new THREE.Mesh(HX.cyl,M3(0x5a4a3a));l.scale.set(.04,.5,.04);l.position.set(x,.25,0);g.add(l)});
+  g.userData.setBeak=d=>{const k=(d-6)/7;b.scale.set(.12+k*.2,.4+k*.15,.12+k*.2);b.position.z=.85+k*.1};g.userData.setBeak(depth||9);return g}
+function makeWhaleAnc(o){const g=new THREE.Group(),m=gloss(o.c,{roughness:.5});S3(g,m,o.len*.32,.55,.6,0,1+o.legs*.9,0);S3(g,m,.45,.4,.55,o.len*.36,1.15+o.legs*.9,0);
+  const sn=new THREE.Mesh(new THREE.ConeGeometry(.28,.8,8),m);sn.rotation.z=-Math.PI/2;sn.position.set(o.len*.36+.65,1.05+o.legs*.9,0);g.add(sn);
+  const tail=new THREE.Mesh(new THREE.ConeGeometry(.3,1.6,8),m);tail.rotation.z=Math.PI/2;tail.position.set(-o.len*.36-.7,1+o.legs*.9,0);g.add(tail);
+  if(o.fluke){const f=new THREE.Mesh(new THREE.BoxGeometry(.3,.08,1.6),m);f.position.set(-o.len*.36-1.5,1+o.legs*.9,0);g.add(f)}
+  if(o.legs>0)[[.6,1],[.6,-1],[-.7,1],[-.7,-1]].forEach(([x,z],i)=>{if(i>1&&o.back===0)return;const l=new THREE.Mesh(HX.cyl,m);const L=(i>1?o.back:o.legs)*1.3;l.scale.set(.13,L,.13);l.position.set(x*o.len*.25,1+o.legs*.9-.4-L/2+.3,z*.35);g.add(l)});
+  if(o.flip){[1,-1].forEach(z=>{const f=new THREE.Mesh(HX.sph,m);f.scale.set(.5,.12,.25);f.position.set(o.len*.15,.95+o.legs*.9,z*.6);f.rotation.y=z*.4;g.add(f)})}
+  return g}
+Object.assign(FICON,{
+ fosI:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="6" fill="#8a7a6a"/><path d="M5 12h14M7 9h10M7 15h10" stroke="#c8b8a0" stroke-width="1.5"/></svg>',
+ boneI:'<svg viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="4" rx="2" fill="#e8dcc0"/><circle cx="5" cy="9" r="2.5" fill="#e8dcc0"/><circle cx="5" cy="15" r="2.5" fill="#e8dcc0"/><circle cx="19" cy="9" r="2.5" fill="#e8dcc0"/><circle cx="19" cy="15" r="2.5" fill="#e8dcc0"/></svg>',
+ birdI:'<svg viewBox="0 0 24 24"><ellipse cx="11" cy="13" rx="7" ry="5" fill="#8a6a4a"/><circle cx="16" cy="9" r="3.5" fill="#8a6a4a"/><path d="M19 9l4 1-4 1z" fill="#3a3a3a"/></svg>',
+ cornI:'<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="4" ry="9" fill="#ffd23f"/><path d="M8 18c-3-2-4-6-3-10M16 18c3-2 4-6 3-10" stroke="#5fc24f" stroke-width="2" fill="none"/></svg>',
+ timeI:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#38e1ff" stroke-width="2.5"/><path d="M12 7v5l4 2" stroke="#38e1ff" stroke-width="2.5" fill="none"/></svg>'});
+
+const W5GLV=[
+ {t:'The Fossil Dig',lab:'dig',g:['Collect fossil fragments','Dig down through four rock layers','Read the pattern in the fossil record']},
+ {t:'Bones and Embryos',lab:'homo',g:['Collect bone samples','Color-code the bones in four limbs','Compare early embryos']},
+ {t:'Finch Island',lab:'finch',g:['Collect seeds','Run a drought and watch beak sizes change','Read the data and explain it']},
+ {t:'The Selective Breeding Farm',lab:'breed',g:['Collect corn seeds','Choose which plants to breed','Turn a wild grass into corn']},
+ {t:'From Land to Sea',lab:'whale',g:['Order whale ancestors by age','Spot how bodies changed','Explain the change over time']},
+ {t:'The Evolution Challenge',lab:'dig',g:['Collect a golden fossil for every lab','Answer the final challenge at the giant ammonite']}];
+const W5MODS=[
+ {n:1,t:'Clues from the past',d:'Fossils, anatomy and embryos',lv:[1,2],badge:'e_mod1'},
+ {n:2,t:'How populations change',d:'Natural and artificial selection',lv:[3,4],badge:'e_mod2'},
+ {n:3,t:'Change over deep time',d:'Putting the evidence together',lv:[5]},
+ {n:4,t:'Final challenge',d:'Everything together',lv:[6],fin:1}];
+const W5LABS=worldLabs([
+ {k:'dig',fac:'dig',n:'Fossil Dig Site',a:-36,c:0xd8b080,lv:1,mk:top=>{const t=makeTrilobite();t.scale.setScalar(1.3);t.position.y=3;t.rotation.x=-1;top.add(t);top.userData.spin=t}},
+ {k:'homo',fac:'homo',n:'Comparing Anatomy Lab',a:36,c:0xe8dcc0,lv:2,mk:top=>{const l=makeLimb('human');l.position.y=6;top.add(l);top.userData.spin=l}},
+ {k:'finch',fac:'finch',n:'Finch Island Station',a:108,c:0x5df2a2,lv:3,mk:top=>{const f=makeFinch(11);f.scale.setScalar(2);f.position.y=1;top.add(f);top.userData.spin=f}},
+ {k:'breed',fac:'breed',n:'Selective Breeding Farm',a:180,c:0xffd23f,lv:4,mk:top=>{const c=new THREE.Mesh(new THREE.CapsuleGeometry(.8,2.6,6,12),gloss(0xffd23f,{emissive:0xb08a00,emissiveIntensity:.3}));c.position.y=3.5;c.rotation.z=.3;top.add(c);top.userData.spin=top}},
+ {k:'whale',fac:'whale',n:'Deep Time Museum',a:252,c:0x38e1ff,lv:5,mk:top=>{const w=makeWhaleAnc({len:5,legs:0,back:0,fluke:1,flip:1,c:0x5a7a9a});w.position.y=1.4;top.add(w);top.userData.spin=w}}]);
+const W5={id:5,sk:'w5',short:'World 5',sub:'w5Sub',GW:{scene:null,solids:[],items:[],labels:[],t:0},LABS:W5LABS,GDEF:{},GLV:W5GLV,GMODS:W5MODS,built:6,last:6,qlv:{fo:1,an:2,ns:3,as:4,wh:5,fin:6},
+  title:'World 5: The Evolution &amp; Fossil Expedition',
+  blurb:'Become a young paleontologist. Drive around a canyon research camp and run its labs to read the fossil record, compare bodies and embryos, watch natural selection change a population, breed crops, and trace how life changed over millions of years.',
+  std:'Built around the California NGSS middle-school life science standards MS-LS4-1 to MS-LS4-6. These standards are for grades 6 to 8. It builds on the variation and natural selection level in World 2. All 5 labs and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.',
+  stdShort:'MS-LS4-1, MS-LS4-2, MS-LS4-3, MS-LS4-4, MS-LS4-5, MS-LS4-6',champ:'Evolution Champion!',
+  done:'You explored every lab: fossils, anatomy, embryos, natural selection, selective breeding and deep time. You are a true young paleontologist!',
+  theme:{bg:0xf0b878,skyH:.08,skyL:.45,skyS:.7,stars:false,floor:'#c8955a',rim:0xff8a3d,outer:0xa86a3a,path:0x8a5a3a,hemi:0xfff0d8,
+    pattern(x){['#b8854a','#d8a56a','#a87a4a','#c89a60'].forEach((c,i)=>{x.fillStyle=c;for(let k=0;k<3;k++){x.beginPath();x.moveTo(0,i*128+k*40);for(let px=0;px<=512;px+=32)x.lineTo(px,i*128+k*40+Math.sin(px/60+i)*8);x.lineTo(512,i*128+k*40+12);x.lineTo(0,i*128+k*40+12);x.fill()}})}},
+  build(){buildHub(W5)},
+  center(sc){const a=makeAmmonite(1.6);a.position.y=16;sc.add(a);GW.amm=a;
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(9,10.5,3,40),gloss(0x6a4a30,{metalness:.2}));base.position.y=1.5;sc.add(base);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(9.3,.35,8,60),mat(0xff8a3d,{emissive:0xc05a10,emissiveIntensity:1}));ring.rotation.x=Math.PI/2;ring.position.y=3;sc.add(ring);
+    GW.solids.push({p:new V3(0,0,0),r:10});GW.labels.push(fLabel(sc,'The Giant Ammonite','#ff8a3d',new V3(0,32,0),1))},
+  decor(sc){const cols=[0xb8854a,0xd8a56a,0xa87a4a,0xc89a60,0x9a6a3a];
+    for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.2,r=rnd(118,128);if(Math.abs(Math.sin(a))<.12&&Math.cos(a)>0)continue;const m=new THREE.Group();let y=0;const w=rnd(8,13);
+      for(let j=0;j<5;j++){const h=rnd(2,4),c=new THREE.Mesh(new THREE.CylinderGeometry(w-j*.4,w-j*.4+.3,h,10),mat(cols[(i+j)%5],{roughness:.9}));c.position.y=y+h/2;y+=h;m.add(c)}m.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc.add(m)}
+    for(let i=0;i<14;i++){const b=i%3?makeBigBone():makeTrilobite();b.scale.setScalar(1.6);const a=rnd(0,7),d=rnd(18,105);b.position.set(Math.cos(a)*d,.3,Math.sin(a)*d);b.rotation.y=rnd(0,7);if(GW.solids.every(s=>s.p.distanceTo(b.position)>s.r+4))sc.add(b)}
+    GW.labels.push(gSign(sc,'Rock layers: the deeper you dig, the older the rock','#ffd23f',new V3(0,6,30),.7))},
+  amb(dt,t){GW.amm.rotation.y+=dt*.25}};
+WORLDS[5]=W5;
+Object.assign(GTOK,{fosx:{c:0xd8b080,l:'F',msg:'Fossil fragment collected! Fossils are remains or traces of ancient life preserved in rock.'},
+ bonex:{c:0xe8dcc0,l:'B',msg:'Bone sample collected! Bones can show how different animals are related.'},
+ seedx:{c:0xa8e05f,l:'S',msg:'Seed collected! Seeds of different sizes feed different birds.'},
+ cornx:{c:0xffd23f,l:'C',msg:'Corn seed collected! People have been breeding corn for about 9,000 years.'},
+ gfos:{c:0xffd23f,l:'★',msg:'Golden fossil collected!'}});
+
+/* ---------------- LAB 1: FOSSIL DIG SITE ---------------- */
+const LAYERS=[{n:'Layer D (bottom)',c:0x7a5a40,age:'500 million years old',fos:'trilobite',fn:'Trilobites, sea animals with hard shells'},{n:'Layer C',c:0x9a6a40,age:'380 million years old',fos:'fish',fn:'Early fish'},{n:'Layer B',c:0xb8854a,age:'150 million years old',fos:'bone',fn:'Dinosaur bones'},{n:'Layer A (top)',c:0xd8a56a,age:'10 million years old',fos:'skull',fn:'Mammal skulls'}];
+FAC.dig={
+  g:true,noEnergy:true,kick:'Fossil Dig Site',title:'The Fossil Dig',
+  analogy:'<b>Analogy:</b> rock layers are <i>like</i> a pile of newspapers: the ones at the bottom were put down first, so they are the oldest.',
+  eq:'Deeper layers = older rocks = older fossils',
+  overview:{p:[0,8,22],l:[0,5,-4]},
+  summary:'Rock layers form one on top of another, so deeper layers are usually older. The fossils in them show that life on Earth has changed over a very long time: many kinds of living things lived long ago and are now extinct, and newer layers hold kinds of life not found in older ones.',
+  quiz:['e_fo_old','e_fo_what','e_fo_ext'],
+  outputs:[{k:'fos',label:'Fossils found',icon:'fosI'}],
+  inputs(){return[{k:'fosx',label:'Fossil fragments',icon:'fosI',n:gInv('fosx')||5}]},
+  welcome(){return `<h3>Read the rocks</h3><p>This cliff has been cut open to show four rock layers. Each one formed over thousands of years from mud and sand settling at the bottom of seas and rivers. Dig them out, from the top down, and see what each layer holds.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'dig',taps:8,btn:'Dig',t:'Dig down through the layers',cam:{p:[0,8,22],l:[0,5,-4]},d:'Brush and dig carefully. Each layer takes two digs.',real:'Real paleontologists use small brushes and picks, and dig very slowly to avoid breaking fossils.'},
+   {id:'old',uiOnly:1,t:'Which layer is oldest?',cam:{p:[0,8,22],l:[0,5,-4]},d:'Think about how the layers formed.'},
+   {id:'pattern',uiOnly:1,t:'Read the pattern',cam:{p:[0,8,22],l:[0,5,-4]},d:'Compare the fossils from bottom to top.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x2a1a10,0xd8b080);
+    W.lay=LAYERS.map((L,i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(16,2.4,3),mat(L.c,{roughness:.9}));b.position.set(0,1.2+i*2.5,-5);sc.add(b);
+      const lb=wplate(L.n,'#ffffff',1.1);lb.scale.set(4.4,1.1,1);lb.position.set(-10.2,1.2+i*2.5,-3.4);sc.add(lb);
+      const f={trilobite:makeTrilobite,fish:makeFishFossil,bone:makeBigBone,skull:makeSkull}[L.fos]();f.position.set((i%2?-2:2.5),1.2+i*2.5,-3.4);f.rotation.x=L.fos==='skull'?0:Math.PI/2*.9;f.scale.setScalar(L.fos==='skull'?1.2:1.3);f.visible=false;sc.add(f);
+      const al=wplate('','#ffd23f',1.2);al.scale.set(5.6,1.4,1);al.position.set(6.4,1.2+i*2.5,-3.2);al.visible=false;sc.add(al);
+      const cover=new THREE.Mesh(new THREE.BoxGeometry(16.2,2.5,.6),mat(L.c,{roughness:1}));cover.position.set(0,1.2+i*2.5,-3.3);sc.add(cover);return{b,f,al,cover}});
+    W.dust=[];for(let i=0;i<12;i++){const d=new THREE.Mesh(HX.sph,mat(0xd8b080));d.scale.setScalar(.15);d.visible=false;sc.add(d);W.dust.push(d)}
+    W.ring=gRing(sc);W.ringAt={dig:[0,.3,-3,8.5]};W.click={dig:W.lay[3].cover};return W},
+  reset(W){W.tw.length=0;W.lay.forEach(l=>{l.f.visible=false;l.al.visible=false;l.cover.visible=true;l.cover.scale.set(1,1,1);l.cover.position.z=-3.3});W.dug=0;W.click.dig=W.lay[3].cover;fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible){W.ring.material.opacity=.55+Math.sin(t*5)*.35}W.lay.forEach(l=>{if(l.f.visible)l.f.rotation.y=Math.sin(t*.7)*.3})},
+  digOne(W,n){const li=3-Math.floor((n-1)/2),L=W.lay[li],half=(n-1)%2===0;tone(160+n*20,.1,'square',.06);
+    W.dust.forEach((d,i)=>{d.visible=true;const a=L.cover.position.clone().add(new V3(rnd(-6,6),0,.4));fMove(d,linePath(a,a.clone().add(new V3(rnd(-1,1),rnd(1,3),rnd(1,2))),.5),.6,()=>d.visible=false,{delay:i*.02})});
+    if(half){L.cover.scale.set(.5,1,1);L.cover.position.x=4}
+    else{L.cover.visible=false;L.f.visible=true;L.al.visible=true;L.al.userData.set(LAYERS[li].fn.split(',')[0]);facAdd('fos',1);SFX.good();toast(`${LAYERS[li].n}: ${LAYERS[li].fn}`);if(li>0)W.click.dig=W.lay[li-1].cover}},
+  finish(W,b,m){facIO();const sum='<p>The bottom layer held only sea animals that are now extinct. Higher, younger layers held fish, then dinosaurs, then mammals. The fossil record shows life changing over hundreds of millions of years.</p>';
+    if(m==='play'){gPlayed('dig');return `<div class="fb good">Great dig, paleontologist! +40 XP</div>${sum}`}
+    gWatched('dig');return sum+'<p>Switch to <b>Play</b> to dig it yourself.</p>'}
+};
+{const S=FAC.dig.steps,by=id=>S.find(s=>s.id===id),E=FAC.dig;
+ by('dig').tap=W=>E.digOne(W,++W.dug);
+ by('dig').run=(W,b,done)=>{const f=()=>{if(!fac)return;if(W.dug>=8){fWait(1200,done);return}E.digOne(W,++W.dug);fWait(650,f)};f()};
+ const OLD=LAYERS.map((L,i)=>[L.n,i]);
+ const showAges=W=>W.lay.forEach((l,i)=>l.al.userData.set(LAYERS[i].age,'#ff8a3d'));
+ by('old').ui=(W,b,go)=>{actUI(`<div style="width:100%"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${OLD.slice().reverse().map(([n,i])=>`<button class="sec" data-i="${i}" style="padding:8px">${n}</button>`).join('')}</div><div class="small" id="dFb" style="margin-top:4px"></div></div>`);
+   $$('#fAct [data-i]').forEach(bt=>bt.onclick=()=>{if(+bt.dataset.i!==0){SFX.try();bt.disabled=true;$('#dFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Layers settle one on top of another. Which one had to be there first?';return}
+     SFX.good();showAges(W);actUI('<span class="small">Yes! The bottom layer formed first, so it is the oldest. Scientists can also measure rock ages: see the labels.</span>');fWait(2600,go)})};
+ by('old').run=(W,b,done)=>{showAges(W);toast('The bottom layer is the oldest');fWait(2400,done)};
+ const PAT=[['Older layers have life forms that are now extinct; newer layers have kinds of life not found in older ones',1],['Every layer has the same kinds of animals',0],['Mammals are found in the oldest layers',0]];
+ by('pattern').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Which pattern do the fossils show?</p><div style="display:grid;gap:6px">${PAT.map((p,i)=>`<button class="sec" data-p="${i}" style="text-align:left;padding:8px 10px">${p[0]}</button>`).join('')}</div><div class="small" id="pFb"></div></div>`);
+   $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{if(!PAT[+bt.dataset.p][1]){SFX.try();bt.disabled=true;$('#pFb').innerHTML='<b style="color:#ffe9a6">Look again</b> at what was in each layer, bottom to top.';return}
+     SFX.good();actUI('<span class="small">Right! Trilobites lived for nearly 300 million years, then went extinct. Life has changed over time.</span>');fWait(2400,go)})};
+ by('pattern').run=(W,b,done)=>{toast('Pattern: life in the oldest layers is very different from life today');fWait(2600,done)};
+}
+
+/* ---------------- LAB 2: COMPARING ANATOMY LAB ---------------- */
+const BCOL=[['up',0xff5d73,'Upper arm bone'],['fore',0x38e1ff,'Two forearm bones'],['hand',0xffd23f,'Wrist and finger bones']];
+FAC.homo={
+  g:true,noEnergy:true,kick:'Comparing Anatomy Lab',title:'Bones and Embryos',
+  analogy:'<b>Analogy:</b> similar bone plans are <i>like</i> cars from the same factory: the bodies look different, but the frame underneath is built from the same parts.',
+  eq:'Same bone plan + similar embryos → evidence of shared ancestors',
+  overview:{p:[0,7,20],l:[0,3.5,-4]},
+  summary:'Human arms, bat wings, whale flippers and cat legs do different jobs, but they are built from the same set of bones in the same order. Early embryos of fish, birds and humans also look alike. Scientists use these similarities as evidence that these animals share common ancestors.',
+  quiz:['e_an_same','e_an_why','e_an_emb'],
+  outputs:[{k:'bone',label:'Bone groups matched',icon:'boneI'}],
+  inputs(){return[{k:'bonex',label:'Bone samples',icon:'boneI',n:gInv('bonex')||4}]},
+  welcome(){return `<h3>Four limbs, four jobs</h3><p>A human arm grabs, a bat wing flies, a whale flipper swims and a cat leg walks. Are they built in completely different ways? Color-code the bones and find out.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'color',taps:3,btn:'Color the next bone group',t:'Color-code the bones',cam:{p:[0,7,20],l:[0,3.5,-4]},d:'Each press colors one group of bones in all four limbs at once.'},
+   {id:'same',uiOnly:1,t:'What do you notice?',cam:{p:[0,7,20],l:[0,3.5,-4]},d:'Compare the colored bones.'},
+   {id:'embryo',uiOnly:1,t:'Compare early embryos',cam:{p:[0,5.5,13],l:[0,3.2,-5]},d:'These are early embryos of a fish, a chicken and a human, a few weeks after they start to develop.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x1a1a24,0xe8dcc0);
+    W.limbs=Object.keys(LIMB).map((k,i)=>{const l=makeLimb(k);l.position.set(-9+i*6,8.2,-4);l.scale.setScalar(.85);sc.add(l);const p=wplate(LIMB[k].n,'#ffffff',1.1);p.scale.set(4.6,1.15,1);p.position.set(-9+i*6,9.4,-3);sc.add(p);l.userData.np=p;bPed(sc,-9+i*6,.3,-4,0xe8dcc0,1.4);return l});
+    W.emb=[[0x9fd8ff,'Fish'],[0xffd8a0,'Chicken'],[0xffc0c8,'Human']].map(([c,n],i)=>{const e=makeEmbryo(c);e.position.set(-5+i*5,3.6,-5);e.scale.setScalar(1.3);e.visible=false;sc.add(e);const p=plate(n,'#ffffff',.5);p.scale.set(2.4,1.2,1);p.position.set(-5+i*5,1.2,-4);p.visible=false;sc.add(p);return{e,p}});
+    W.key=BCOL.map(([k,c,n],i)=>{const p=wplate(n,'#'+c.toString(16).padStart(6,'0'),1.1);p.scale.set(5.2,1.3,1);p.position.set(-6+i*6,-.2+11,-5);p.visible=false;sc.add(p);return p});
+    W.ring=gRing(sc);W.ringAt={color:[0,.3,-4,9]};W.click={color:W.limbs[0]};return W},
+  reset(W){W.tw.length=0;W.limbs.forEach(l=>Object.values(l.userData.parts).flat().forEach(b=>{b.material.color.setHex(0xd8d0c0);b.material.emissive.setHex(0)}));W.key.forEach(k=>k.visible=false);W.limbs.forEach(l=>{l.visible=true;l.userData.np.visible=true});W.emb.forEach(x=>{x.e.visible=false;x.p.visible=false});W.ci=0;fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;W.limbs.forEach((l,i)=>l.rotation.y=Math.sin(t*.5+i)*.25);W.emb.forEach((x,i)=>x.e.rotation.y=Math.sin(t*.6+i)*.4)},
+  colorNext(W){const [k,c]=BCOL[W.ci];W.limbs.forEach(l=>l.userData.parts[k].forEach(b=>{b.material.color.setHex(c);b.material.emissive.setHex(c);b.material.emissiveIntensity=.25}));W.key[W.ci].visible=true;W.ci++;facAdd('bone',1);SFX.collect()},
+  showEmb(W){W.limbs.forEach(l=>{l.visible=false;l.userData.np.visible=false});W.key.forEach(k=>k.visible=false);W.emb.forEach((x,i)=>{x.e.visible=true;x.p.visible=true});SFX.good()},
+  finish(W,b,m){facIO();const sum='<p>Four different limbs, one shared bone plan: one upper bone, two forearm bones, then wrist and finger bones. Together with similar early embryos, this is evidence that these animals descended from common ancestors.</p>';
+    if(m==='play'){gPlayed('homo');return `<div class="fb good">Sharp-eyed anatomist! +40 XP</div>${sum}`}
+    gWatched('homo');return sum+'<p>Switch to <b>Play</b> to compare them yourself.</p>'}
+};
+{const S=FAC.homo.steps,by=id=>S.find(s=>s.id===id),E=FAC.homo;
+ by('color').tap=W=>E.colorNext(W);
+ by('color').run=(W,b,done)=>{const f=()=>{if(!fac)return;if(W.ci>=3){fWait(1200,done);return}E.colorNext(W);fWait(900,f)};f()};
+ const SM=[['They all have the same kinds of bones in the same order, just different sizes and shapes',1],['They have completely different bones',0],['Only the human arm has finger bones',0]];
+ by('same').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${SM.map((s,i)=>`<button class="sec" data-s="${i}" style="text-align:left;padding:8px 10px">${s[0]}</button>`).join('')}<div class="small" id="sFb"></div></div>`);
+   $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>{if(!SM[+bt.dataset.s][1]){SFX.try();bt.disabled=true;$('#sFb').innerHTML='<b style="color:#ffe9a6">Look again</b> at the colors in every limb.';return}SFX.good();actUI('<span class="small">Yes! Scientists call these matching structures <b>homologous</b>. They suggest the animals inherited the plan from a shared ancestor.</span>');fWait(3000,go)})};
+ by('same').run=(W,b,done)=>{toast('Same bones, same order, different shapes');fWait(2400,done)};
+ const EM=[['They look very similar, with a tail and the same kind of folds near the neck',1],['They look completely different',0],['Only the human embryo has a tail',0]];
+ by('embryo').ui=(W,b,go)=>{E.showEmb(W);actUI(`<div style="width:100%"><p style="margin:0 0 6px">What do you notice?</p><div style="display:grid;gap:6px">${EM.map((s,i)=>`<button class="sec" data-s="${i}" style="text-align:left;padding:8px 10px">${s[0]}</button>`).join('')}</div><div class="small" id="eFb"></div></div>`);
+   $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>{if(!EM[+bt.dataset.s][1]){SFX.try();bt.disabled=true;$('#eFb').innerHTML='<b style="color:#ffe9a6">Look again</b> at the shapes.';return}SFX.good();actUI('<span class="small">Right! As they develop, the embryos become more different. Their early similarity is more evidence of shared ancestry.</span>');fWait(3000,go)})};
+ by('embryo').run=(W,b,done)=>{E.showEmb(W);toast('Early embryos of very different animals look alike');fWait(3200,done)};
+}
+
+/* ---------------- LAB 3: FINCH ISLAND ---------------- */
+function finchGen(pop,r,drought){/* survival depends on beak depth when only big hard seeds are left; survivors breed, chicks are like their parents */
+  const surv=pop.filter(d=>r()<(drought?Math.min(.95,Math.max(.05,.5+(d-9)*.3)):.85));const kids=[];while(kids.length<40){const p=surv[Math.floor(r()*surv.length)];kids.push(Math.max(6,Math.min(13,p+gauss(r)*.35)))}return{surv:surv.length,kids}}
+const pctBig=p=>Math.round(p.filter(d=>d>=10).length/p.length*100),avg=p=>p.reduce((a,b)=>a+b,0)/p.length;
+FAC.finch={
+  g:true,noEnergy:true,kick:'Finch Island Station',title:'Finch Island',
+  analogy:'<b>Analogy:</b> natural selection is <i>like</i> a sieve: the environment lets some variations through more often than others, generation after generation.',
+  eq:'Variation + inheritance + more offspring than can survive → natural selection',
+  overview:{p:[0,8,21],l:[0,4,-5]},
+  summary:'Beak size varies among the finches and is inherited. During a drought only large, hard seeds were left, so birds with deeper beaks survived and had more chicks. Over a few generations the average beak got deeper. No bird changed its own beak: the population changed because of who survived and reproduced.',
+  quiz:['e_ns_need','e_ns_who','e_ns_ind'],
+  outputs:[{k:'gen',label:'Generations',icon:'cycI'}],
+  inputs(){return[{k:'seedx',label:'Seeds',icon:'leafI',n:gInv('seedx')||4}]},
+  welcome(){return `<h3>A real experiment, in a model</h3><p>On a real island in the Galápagos, scientists Peter and Rosemary Grant measured finch beaks every year. In 1977 a drought hit. This model lets you run the same kind of test.</p><p class="small">Beak depth is measured in millimeters (mm). The numbers here come from a simple model.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'predict',uiOnly:1,t:'Make a prediction',cam:{p:[0,8,21],l:[0,4,-5]},d:'A drought kills the plants with small soft seeds. Only big hard seeds are left. What will happen to beak sizes over the next generations?'},
+   {id:'run',btn:'Run 4 drought generations',t:'Run the drought',cam:{p:[0,8,21],l:[0,4,-5]},d:'Watch the beak-depth graph change, generation by generation.',real:'In the real drought, about 85% of the finches on the island died, and the next generation had beaks about 4% deeper on average.'},
+   {id:'read',uiOnly:1,t:'Read the data',cam:{p:[4,7.5,14],l:[5,6.5,-8]},d:'Use the graph to answer.'},
+   {id:'explain',uiOnly:1,t:'Explain it',cam:{p:[0,8,21],l:[0,4,-5]},d:'Which explanation fits the evidence?'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x10202a,0x5df2a2);
+    const isl=new THREE.Mesh(new THREE.CylinderGeometry(8,9,1,40),mat(0xc8a06a,{roughness:.9}));isl.position.set(-3,.5,-4);sc.add(isl);
+    W.birds=[];for(let i=0;i<16;i++){const b=makeFinch(9);b.scale.setScalar(.8);const a=i/16*Math.PI*2,d=3+(i%3)*1.8;b.position.set(-3+Math.cos(a)*d,1,-4+Math.sin(a)*d);b.rotation.y=-a+Math.PI;sc.add(b);W.birds.push(b)}
+    W.seeds=[];for(let i=0;i<30;i++){const big=i%2===0,s=new THREE.Mesh(HX.sph,mat(big?0x7a5a30:0xd8c870));s.scale.setScalar(big?.32:.16);s.position.set(-3+rnd(-6,6),1.1,-4+rnd(-6,6));s.userData.big=big;sc.add(s);W.seeds.push(s)}
+    W.scr=gScreen(sc,8.5,6,new V3(7.5,6.5,-9),-.35);
+    W.ring=gRing(sc);W.ringAt={run:[-3,1.1,-4,8.5]};W.click={run:isl};return W},
+  reset(W){W.tw.length=0;const r=rng(7);W.r=rng(11);W.pop=[];for(let i=0;i<40;i++)W.pop.push(Math.max(6.5,Math.min(12,9+gauss(r)*1)));W.hist=[W.pop.slice()];W.pred=null;W.seeds.forEach(s=>s.visible=true);this.show(W);this.chart(W);fac&&(fac.io={})},
+  show(W){W.birds.forEach((b,i)=>b.userData.setBeak(W.pop[i*2]))},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);const g=W.hist.length-1,p=W.hist[g];x.fillStyle='#fff';x.font='700 22px Fredoka, sans-serif';x.textAlign='left';
+    x.fillText(`Generation ${g}${g?' (drought)':''} · average ${avg(p).toFixed(1)} mm`,14,30);
+    const bins=[6,7,8,9,10,11,12],bw=(w-60)/bins.length,cnt=a=>bins.map(b=>a.filter(d=>d>=b&&d<b+1||(b===12&&d>=13)).length),c0=cnt(W.hist[0]),c1=cnt(p),mx=16;
+    bins.forEach((b,i)=>{const x0=30+i*bw;if(g){x.fillStyle='rgba(255,255,255,.18)';const hh=c0[i]/mx*(h-100);x.fillRect(x0+4,h-40-hh,bw-8,hh)}
+      const hh=c1[i]/mx*(h-100);x.fillStyle=b>=10?'#5df2a2':'#7fd8ff';x.fillRect(x0+bw*.2,h-40-hh,bw*.6,hh);x.fillStyle='#cfe8ff';x.font='700 15px Nunito';x.textAlign='center';x.fillText(b+'–'+(b+1),x0+bw/2,h-20)});
+    x.textAlign='left';x.font='700 15px Nunito';x.fillStyle='#cfe8ff';x.fillText('Beak depth (mm) →',30,h-4);x.fillStyle='#5df2a2';x.fillText(`Deep beaks (10 mm+): ${pctBig(p)}%`,w-210,56);if(g){x.fillStyle='rgba(255,255,255,.6)';x.fillText('pale bars = generation 0',w-210,76)}})},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;W.birds.forEach((b,i)=>b.position.y=1+Math.abs(Math.sin(t*3+i))*.15)},
+  highlight(W,id){gHL(W,id)},
+  gens(W,n,done){W.seeds.forEach(s=>s.visible=s.userData.big);SFX.alarm();let i=0;const f=()=>{if(!fac)return;const R=finchGen(W.pop,W.r,true);W.pop=R.kids;W.hist.push(W.pop.slice());this.show(W);this.chart(W);facAdd('gen',1);tone(380+i*40,.12,'triangle',.08);
+      if(++i<n)fWait(1200,f);else fWait(800,done)};fWait(600,f)},
+  finish(W,b,m){facIO();const p0=W.hist[0],p1=W.hist[W.hist.length-1];const sum=`<p>Deep beaks went from <b>${pctBig(p0)}%</b> to <b>${pctBig(p1)}%</b> of the population, and the average beak depth rose from ${avg(p0).toFixed(1)} to ${avg(p1).toFixed(1)} mm.</p>`;
+    if(m==='play'){gPlayed('finch');return `<div class="fb good">You watched natural selection in action! +40 XP</div>${sum}`}
+    gWatched('finch');return sum+'<p>Switch to <b>Play</b> to run it yourself.</p>'}
+};
+{const S=FAC.finch.steps,by=id=>S.find(s=>s.id===id),E=FAC.finch;
+ const PR=[['Deeper beaks become more common','up'],['Smaller beaks become more common','down'],['Each bird grows a bigger beak to crack the seeds','grow'],['Nothing changes','same']];
+ by('predict').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${PR.map((p,i)=>`<button class="sec" data-p="${i}" style="text-align:left;padding:8px 10px">${p[0]}</button>`).join('')}</div>`);
+   $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{W.pred=PR[+bt.dataset.p][1];SFX.collect();actUI(`<span class="small">Prediction saved. ${W.pred==='grow'?'Keep an eye on whether any single bird’s beak actually changes!':'Let’s test it.'}</span>`);fWait(1600,go)})};
+ by('predict').run=(W,b,done)=>{W.pred='up';toast('Prediction: deeper beaks become more common');fWait(1500,done)};
+ by('run').run=(W,b,done)=>E.gens(W,4,()=>{$('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">${W.pred==='up'?'Your prediction was right! ':''}Birds with deeper beaks could crack the hard seeds, so more of them survived and had chicks with deep beaks like theirs.</div>`);fWait(2600,done)});
+ const readQ=W=>{const a=pctBig(W.hist[0]),z=pctBig(W.hist[W.hist.length-1]);const opts=shuffle([[`About ${a}% before and ${z}% after`,1],[`About ${z}% before and ${a}% after`,0],[`About ${a}% before and after: no change`,0]]);return opts};
+ by('read').ui=(W,b,go)=>{const o=readQ(W);actUI(`<div style="width:100%"><p style="margin:0 0 6px">What percent of the finches had deep beaks (10 mm or more) before the drought, and after 4 generations?</p><div style="display:grid;gap:6px">${o.map((x,i)=>`<button class="sec" data-o="${i}" style="text-align:left;padding:8px 10px">${x[0]}</button>`).join('')}</div><div class="small" id="rFb"></div></div>`);
+   $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{if(!o[+bt.dataset.o][1]){SFX.try();bt.disabled=true;$('#rFb').innerHTML='<b style="color:#ffe9a6">Check the graph:</b> the pale bars are generation 0, the bright bars are now, and the green number shows the percent.';return}
+     SFX.good();actUI('<span class="small">Right! The data shows a big shift in the population.</span>');fWait(2000,go)})};
+ by('read').run=(W,b,done)=>{toast(`Deep beaks: ${pctBig(W.hist[0])}% → ${pctBig(W.hist[W.hist.length-1])}%`);fWait(2400,done)};
+ const EX=[['Some birds already had deeper beaks; they survived and reproduced more, and their chicks inherited deep beaks',1],['Each bird stretched its beak to reach the hard seeds and passed that on',0],['The drought caused new beak genes to appear in every bird',0]];
+ by('explain').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${EX.map((x,i)=>`<button class="sec" data-x="${i}" style="text-align:left;padding:8px 10px">${x[0]}</button>`).join('')}<div class="small" id="xFb"></div></div>`);
+   $$('#fAct [data-x]').forEach(bt=>bt.onclick=()=>{if(!EX[+bt.dataset.x][1]){SFX.try();bt.disabled=true;$('#xFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Individuals can’t change their inherited traits by trying. The variation was already there before the drought.';return}
+     SFX.good();actUI('<span class="small">That’s natural selection: variation, inheritance and different survival.</span>');fWait(2200,go)})};
+ by('explain').run=(W,b,done)=>{toast('Variation was already there; the environment selected who survived');fWait(2400,done)};
+}
+
+/* ---------------- LAB 4: SELECTIVE BREEDING FARM ---------------- */
+FAC.breed={
+  g:true,noEnergy:true,kick:'Selective Breeding Farm',title:'From Wild Grass to Corn',
+  analogy:'<b>Analogy:</b> selective breeding is <i>like</i> natural selection, but with people doing the choosing instead of the environment.',
+  eq:'People choose parents with the traits they want → those traits become more common',
+  overview:{p:[0,8,19],l:[0,3,-4]},
+  summary:'Corn was bred from a wild grass called teosinte, whose “cobs” were only a few centimeters long with a handful of hard seeds. Over thousands of years farmers kept planting seeds from their best plants, and the traits they chose became common. Today, genetic technologies such as genetic engineering let scientists change traits even more directly.',
+  quiz:['e_as_what','e_as_diff','e_as_tech'],
+  outputs:[{k:'gen',label:'Generations bred',icon:'cornI'}],
+  inputs(){return[{k:'cornx',label:'Corn seeds',icon:'cornI',n:gInv('cornx')||4}]},
+  welcome(){return `<h3>You are the farmer</h3><p>These are 10 wild plants. Their cobs vary in length, and cob length is partly inherited. Each generation, you choose which 3 plants to save seeds from. Can you breed a bigger cob?</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'pick',uiOnly:1,t:'Breed 4 generations',cam:{p:[0,8,20],l:[0,4.4,-4]},d:'Choose 3 plants to be the parents of the next generation. Click the cobs, or use the buttons.'},
+   {id:'tech',uiOnly:1,t:'Modern genetic technology',cam:{p:[0,8,20],l:[0,4.4,-4]},d:'Today scientists can do more than choose parents.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x1a2410,0xffd23f);
+    const field=new THREE.Mesh(new THREE.BoxGeometry(22,.6,6),mat(0x6a4a2a,{roughness:1}));field.position.set(0,.3,-4);sc.add(field);
+    W.plants=[];for(let i=0;i<10;i++){const g=new THREE.Group();g.position.set(-9+i*2,.6,-4);const st=new THREE.Mesh(HX.cyl,mat(0x5fa83f));st.scale.set(.12,3,.12);st.position.y=1.5;g.add(st);
+      [-1,1].forEach(s=>{const l=new THREE.Mesh(HX.sph,mat(0x6fc24f));l.scale.set(.9,.06,.25);l.position.set(s*.6,1.6+s*.3,0);l.rotation.z=s*.4;g.add(l)});
+      const cob=new THREE.Mesh(new THREE.CapsuleGeometry(.28,1,6,12),gloss(0xffd23f,{emissive:0xb08a00,emissiveIntensity:.15}));cob.position.set(.35,2.2,.2);cob.rotation.z=-.3;g.add(cob);g.userData.cob=cob;g.userData.pi=i;
+      const lb=plate('',`#ffffff`,.4);lb.scale.set(1.8,.8,1);lb.position.set(0,-.1,1.6);g.add(lb);g.userData.lb=lb;sc.add(g);W.plants.push(g)}
+    W.scr=gScreen(sc,8,3.8,new V3(0,8.4,-11),0);
+    W.ring=gRing(sc);W.ringAt={};W.pick=W.plants;return W},
+  reset(W){W.tw.length=0;W.r=rng(5);W.gen=0;W.len=[];for(let i=0;i<10;i++)W.len.push(Math.max(3,5+gauss(W.r)*1.3));W.sel=new Set();W.means=[avg(W.len)];this.show(W);this.chart(W);W.onPick=null;fac&&(fac.io={})},
+  show(W){W.plants.forEach((p,i)=>{const L=W.len[i],c=p.userData.cob;c.scale.set(.6+L/22,Math.max(.25,L/9),.6+L/22);c.position.y=2.2+L/20;p.userData.lb.userData.set(L.toFixed(1)+' cm',W.sel.has(i)?'#5df2a2':'#ffffff');c.material.emissiveIntensity=W.sel.has(i)?.8:.15})},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 22px Fredoka, sans-serif';x.textAlign='left';x.fillText('Average cob length by generation',14,30);
+    W.means.forEach((m,i)=>{const bw=(w-40)/6,hh=m/22*(h-80);x.fillStyle='#ffd23f';x.fillRect(20+i*bw+bw*.15,h-28-hh,bw*.7,hh);x.fillStyle='#fff';x.font='800 16px Nunito';x.textAlign='center';x.fillText(m.toFixed(1),20+i*bw+bw/2,h-34-hh);x.fillStyle='#cfe8ff';x.font='700 14px Nunito';x.fillText('Gen '+i,20+i*bw+bw/2,h-8)})})},
+  next(W){const par=[...W.sel].map(i=>W.len[i]),m=avg(par);W.len=W.len.map(()=>Math.max(2,m+.6+gauss(W.r)*1.1));W.gen++;W.sel=new Set();W.means.push(avg(W.len));this.show(W);this.chart(W);facAdd('gen',1);SFX.good()},
+  update(W,dt,t){gTweens(W,dt);W.plants.forEach((p,i)=>p.rotation.z=Math.sin(t*1.2+i)*.04)},
+  highlight(W,id){gHL(W,id)},
+  finish(W,b,m){facIO();const sum=`<p>Average cob length went from <b>${W.means[0].toFixed(1)} cm</b> to <b>${W.means[W.means.length-1].toFixed(1)} cm</b> in ${W.means.length-1} generations, because you chose which plants reproduced.</p>`;
+    if(m==='play'){gPlayed('breed');return `<div class="fb good">Expert plant breeder! +40 XP</div>${sum}`}
+    gWatched('breed');return sum+'<p>Switch to <b>Play</b> to choose the parents yourself.</p>'}
+};
+{const S=FAC.breed.steps,by=id=>S.find(s=>s.id===id),E=FAC.breed;
+ by('pick').ui=(W,b,go)=>{const draw=msg=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>Generation ${W.gen} of 4:</b> choose 3 parents (${W.sel.size} chosen).</p><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px">${W.len.map((L,i)=>`<button class="sec" data-i="${i}" style="padding:6px 2px;min-height:34px;${W.sel.has(i)?'outline:3px solid #5df2a2':''}">${L.toFixed(1)}</button>`).join('')}</div><button class="pri" id="bGo" style="width:100%;margin-top:6px">Plant their seeds</button><div class="small" id="bFb" style="margin-top:4px">${msg||'Numbers are cob lengths in cm.'}</div></div>`);
+     $$('#fAct [data-i]').forEach(bt=>bt.onclick=()=>W.onPick&&W.onPick(+bt.dataset.i));
+     $('#bGo').onclick=()=>{if(W.sel.size!==3){SFX.try();draw('<b style="color:#ffe9a6">Choose exactly 3 plants.</b>');return}
+       const par=[...W.sel].map(i=>W.len[i]),top3=W.len.slice().sort((a,b2)=>b2-a).slice(0,3);const best=avg(par)>=avg(top3)-.6;
+       E.next(W);if(W.gen>=4){W.onPick=null;actUI(`<span class="small">Four generations done! The average cob went from ${W.means[0].toFixed(1)} to ${W.means[4].toFixed(1)} cm.</span>`);fWait(2600,go)}
+       else draw(best?'Good choices! The new generation is like its parents.':'<b style="color:#ffe9a6">Hmm:</b> to breed longer cobs, choose the plants with the longest cobs as parents.')}};
+   W.onPick=i=>{if(W.sel.has(i))W.sel.delete(i);else if(W.sel.size<3)W.sel.add(i);else{SFX.try();return}tone(520,.05,'triangle',.06);E.show(W);draw()};draw()};
+ by('pick').pick=(W,o)=>{while(o&&o.userData.pi===undefined)o=o.parent;if(o&&W.onPick)W.onPick(o.userData.pi)};
+ by('pick').run=(W,b,done)=>{let n=0;const f=()=>{if(!fac)return;const idx=W.len.map((L,i)=>[L,i]).sort((a,c)=>c[0]-a[0]).slice(0,3).map(x=>x[1]);W.sel=new Set(idx);E.show(W);fWait(900,()=>{E.next(W);if(++n<4)fWait(900,f);else fWait(1200,done)})};f()};
+ const TQ=[['Putting a human insulin gene into bacteria so they make insulin medicine','1'],['Choosing the two fastest horses to breed','0'],['Watering a plant more often','0']];
+ by('tech').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Which one is an example of <b>genetic engineering</b>, changing an organism’s genes directly?</p><div style="display:grid;gap:6px">${TQ.map((q,i)=>`<button class="sec" data-q="${i}" style="text-align:left;padding:8px 10px">${q[0]}</button>`).join('')}</div><div class="small" id="tFb"></div></div>`);
+   $$('#fAct [data-q]').forEach(bt=>bt.onclick=()=>{if(TQ[+bt.dataset.q][1]!=='1'){SFX.try();bt.disabled=true;$('#tFb').innerHTML=+bt.dataset.q===1?'<b style="color:#ffe9a6">That’s selective breeding,</b> like your corn. It works through choosing parents.':'<b style="color:#ffe9a6">That changes the environment,</b> not the genes.';return}
+     SFX.good();actUI('<span class="small">Right! Since the 1980s, much of the insulin used by people with diabetes has been made this way.</span>');fWait(2600,go)})};
+ by('tech').run=(W,b,done)=>{toast('Genetic engineering: changing genes directly, like insulin-making bacteria');fWait(2600,done)};
+}
+
+/* ---------------- LAB 5: DEEP TIME MUSEUM ---------------- */
+const WHA=[{k:'pak',n:'Pakicetus',age:50,o:{len:3.6,legs:1,back:1,c:0x9a7a5a}},{k:'amb',n:'Ambulocetus',age:49,o:{len:4.2,legs:.7,back:.7,c:0x8a7a6a}},{k:'rod',n:'Rodhocetus',age:47,o:{len:4.6,legs:.4,back:.45,c:0x7a7a7a}},{k:'bas',n:'Basilosaurus',age:40,o:{len:6,legs:0,back:.15,flip:1,c:0x6a7a8a}},{k:'mod',n:'Modern whale',age:0,o:{len:6.4,legs:0,back:0,flip:1,fluke:1,c:0x5a7a9a}}];
+FAC.whale={
+  g:true,noEnergy:true,kick:'Deep Time Museum',title:'From Land to Sea',
+  analogy:'<b>Analogy:</b> a series of fossils is <i>like</i> frames from a very slow movie: each frame looks a lot like the next, but the first and last are very different.',
+  eq:'Fossils in order of age → gradual change over millions of years',
+  overview:{p:[0,8,22],l:[0,3,-4]},
+  summary:'Fossils of whale relatives from 50 to 40 million years ago show a series of changes: from four-legged animals living near water, to ones that swam with large feet, to fully aquatic animals with tiny back legs. Together with the other evidence, this shows how populations change over very long times through natural selection.',
+  quiz:['e_wh_order','e_wh_trend','e_wh_long'],
+  outputs:[{k:'pl',label:'Fossils placed',icon:'timeI'}],
+  inputs(){return[{k:'none',label:'Museum fossils',icon:'fosI',n:5}]},
+  welcome(){return `<h3>A puzzle across 50 million years</h3><p>Today’s whales live only in water and have no back legs. But their fossil relatives tell a story. Put the models in order of age and see what changed.</p><p class="small">The models are simplified. Scientists still debate exactly how these animals are related.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'order',uiOnly:1,t:'Order the fossils by age',cam:{p:[0,8.5,26],l:[0,3,-4]},d:'Place them on the timeline from oldest to youngest. The ages come from the rock layers they were found in.'},
+   {id:'trend',uiOnly:1,t:'Spot the trend',cam:{p:[0,7.5,24],l:[0,2.5,-4]},d:'Compare the first and last animals.'},
+   {id:'why',uiOnly:1,t:'Explain the change',cam:{p:[0,8.5,26],l:[0,3,-4]},d:'How could such a big change happen?'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x0f1a2a,0x38e1ff);
+    const line=new THREE.Mesh(new THREE.BoxGeometry(26,.3,.3),mat(0x38e1ff,{emissive:0x38e1ff,emissiveIntensity:.6}));line.position.set(0,.4,-1.8);sc.add(line);
+    W.slots=WHA.map((w,i)=>{const x=-10.4+i*5.2;bPed(sc,x,.3,-4,0x38e1ff,2);const p=wplate('?','#ffffff',1.1);p.scale.set(4.9,1.22,1);p.scale.multiplyScalar(1.1);p.position.set(x,-.3+.9,-1.2);sc.add(p);return{x,p}});
+    W.an=WHA.map(w=>{const g=makeWhaleAnc(w.o);g.scale.setScalar(.8);g.userData.wk=w.k;g.visible=false;sc.add(g);return g});
+    const tl=wplate('older  ←    time    →  younger','#38e1ff',1.3);tl.scale.set(9,2.25,1);tl.position.set(0,-.4+8.6,-6);sc.add(tl);
+    W.ring=gRing(sc);W.ringAt={};return W},
+  reset(W){W.tw.length=0;W.placed=0;W.an.forEach(a=>a.visible=false);W.slots.forEach(s=>s.p.userData.set('?'));fac&&(fac.io={})},
+  place(W,i){const a=W.an[i],s=W.slots[W.placed];a.visible=true;const from=new V3(s.x,8,-4),to=new V3(s.x,.6,-4);a.position.copy(from);gTween(W,a,from,to,.7);s.p.userData.set(`${WHA[i].n}\n${WHA[i].age?WHA[i].age+' million yrs':'today'}`);W.placed++;facAdd('pl',1);SFX.collect()},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);W.an.forEach((a,i)=>{if(a.visible)a.rotation.y=-.5+Math.sin(t*.6+i)*.25})},
+  finish(W,b,m){facIO();const sum='<p>Over about 50 million years, back legs shrank, bodies became longer and more streamlined, and front legs became flippers. The changes happened gradually, over many generations.</p>';
+    if(m==='play'){gPlayed('whale');return `<div class="fb good">Deep time decoded! +40 XP</div>${sum}`}
+    gWatched('whale');return sum+'<p>Switch to <b>Play</b> to order them yourself.</p>'}
+};
+{const S=FAC.whale.steps,by=id=>S.find(s=>s.id===id),E=FAC.whale;
+ by('order').ui=(W,b,go)=>{const sh=shuffle(WHA.map((w,i)=>i)),done=new Set(),draw=msg=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Which comes next, from <b>oldest</b> to youngest?</p><div style="display:grid;gap:6px">${sh.map(i=>`<button class="sec" data-i="${i}" style="text-align:left;padding:8px 10px" ${done.has(i)?'disabled':''}>${WHA[i].n} <span class="small">(${WHA[i].age?'rock about '+WHA[i].age+' million years old':'alive today'})</span></button>`).join('')}</div><div class="small" id="oFb">${msg||''}</div></div>`);
+   $$('#fAct [data-i]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.i;if(i!==W.placed){SFX.try();draw('<b style="color:#ffe9a6">Not yet.</b> Find the biggest age that’s left: bigger numbers mean older.');return}
+     done.add(i);E.place(W,i);if(W.placed>=WHA.length){actUI('<span class="small">All five in order!</span>');fWait(1800,go)}else draw()})};draw()};
+ by('order').run=(W,b,done)=>{WHA.forEach((w,i)=>fWait(i*800,()=>E.place(W,i)));fWait(5000,done)};
+ const TR=[['Back legs got smaller and front legs became flippers','1'],['They grew more and more legs','0'],['Nothing changed','0']];
+ by('trend').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${TR.map((t,i)=>`<button class="sec" data-t="${i}" style="text-align:left;padding:8px 10px">${t[0]}</button>`).join('')}<div class="small" id="tFb"></div></div>`);
+   $$('#fAct [data-t]').forEach(bt=>bt.onclick=()=>{if(TR[+bt.dataset.t][1]!=='1'){SFX.try();bt.disabled=true;$('#tFb').innerHTML='<b style="color:#ffe9a6">Look again</b> at the legs, from left to right.';return}SFX.good();actUI('<span class="small">Right! Modern whales still have tiny hip bones inside their bodies, a leftover from their four-legged ancestors.</span>');fWait(3000,go)})};
+ by('trend').run=(W,b,done)=>{toast('Back legs shrank; front legs became flippers');fWait(2600,done)};
+ const WY=[['Over many generations, individuals with traits that helped in water survived and reproduced more, so those traits became common','1'],['One animal decided to live in the sea and changed its body','0'],['The legs fell off because they weren’t used','0']];
+ by('why').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${WY.map((t,i)=>`<button class="sec" data-y="${i}" style="text-align:left;padding:8px 10px">${t[0]}</button>`).join('')}<div class="small" id="yFb"></div></div>`);
+   $$('#fAct [data-y]').forEach(bt=>bt.onclick=()=>{if(WY[+bt.dataset.y][1]!=='1'){SFX.try();bt.disabled=true;$('#yFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Individuals can’t change their inherited body plan. Populations change over generations.';return}SFX.good();actUI('<span class="small">That’s it: natural selection, acting over millions of years.</span>');fWait(2400,go)})};
+ by('why').run=(W,b,done)=>{toast('Natural selection over many generations');fWait(2400,done)};
+}
+
+Object.assign(GART,{
+ edig:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#2a1a10"/>${['#d8a56a','#b8854a','#9a6a40','#7a5a40'].map((c,i)=>`<rect y="${i*30}" width="240" height="30" fill="${c}"/>`).join('')}<ellipse class="gw-blink" cx="120" cy="105" rx="22" ry="10" fill="#c8b8a0"/></svg>`,
+ ebones:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#1a1a24"/>${[30,90,150,210].map((x,i)=>`<rect x="${x-5}" y="14" width="10" height="34" rx="5" fill="#ff5d73"/><rect x="${x-9}" y="52" width="6" height="28" rx="3" fill="#38e1ff"/><rect x="${x+3}" y="52" width="6" height="28" rx="3" fill="#38e1ff"/>${[-12,-6,0,6,12].map(o=>`<rect x="${x+o*(1+i*.3)-2}" y="84" width="4" height="${16+i*4}" rx="2" fill="#ffd23f"/>`).join('')}`).join('')}</svg>`,
+ efinch:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#10202a"/><ellipse cx="110" cy="70" rx="40" ry="28" fill="#8a6a4a"/><circle cx="148" cy="48" r="18" fill="#8a6a4a"/><path class="a-breathe" d="M164 42l30 8-30 10z" fill="#3a3a3a"/>${[0,1,2].map(i=>`<circle cx="${40+i*20}" cy="105" r="${5+i*2}" fill="#7a5a30"/>`).join('')}</svg>`,
+ ebreed:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#1a2410"/>${[0,1,2,3,4].map(i=>`<rect x="${30+i*42}" y="${90-i*16}" width="16" height="${16+i*16}" rx="8" fill="#ffd23f" class="gw-blink" style="animation-delay:${i*.3}s"/>`).join('')}</svg>`,
+ ewhale:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0f1a2a"/>${[0,1,2,3].map(i=>`<ellipse cx="${36+i*56}" cy="60" rx="${18+i*4}" ry="9" fill="#7a8a9a"/><rect x="${28+i*56}" y="66" width="4" height="${20-i*6}" fill="#7a8a9a"/><rect x="${42+i*56}" y="66" width="4" height="${20-i*6}" fill="#7a8a9a"/>`).join('')}<path d="M10 100h220" stroke="#38e1ff" stroke-width="3"/></svg>`,
+ efinal:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#c8955a"/><g class="a-breathe"><path d="M120 60m-6 0a6 6 0 1 1 12 0a12 12 0 1 1 -24 0a20 20 0 1 1 40 0a30 30 0 1 1 -60 0" stroke="#ffd23f" stroke-width="8" fill="none"/></g></svg>`});
+
+useWorld(W5);
+GDEF[1]=labLevel({lab:'dig',fac:'dig',title:'Welcome to the Canyon Camp',art:'edig',
+  body:'<p>Earth is about 4.6 billion years old, and life has been changing for most of that time. The best record of that change is written in the rocks, as <b>fossils</b>.</p><p>Collect 5 <b>fossil fragments</b>, then dig through the cliff at the <b>Fossil Dig Site</b>.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag to look around · <kbd>E</kbd> use · <kbd>Esc</kbd> pause. On a tablet, use the joystick.</p>',
+  collect:{type:'fosx',n:5,spawn:7,t:'Collect 5 fossil fragments',d:k=>`Drive into the sandy fossil fragments (${k}/5).`},
+  assess:['e_fo_pred','e_fo_expl'],badge:'e_dig',teaser:'Next: what can bones tell us about how animals are related?'});
+GDEF[2]=labLevel({lab:'homo',fac:'homo',title:'Hidden similarities',art:'ebones',
+  body:'<p>A bat, a whale, a cat and you look nothing alike. But look inside, at the bones, and at how each animal starts life as an embryo, and surprising similarities appear.</p><p>Collect 4 <b>bone samples</b>, then compare them at the <b>Comparing Anatomy Lab</b>.</p>',
+  collect:{type:'bonex',n:4,spawn:6,t:'Collect 4 bone samples',d:k=>`Grab the bone samples (${k}/4).`},
+  assess:['e_an_pred','e_an_expl'],badge:'e_homo',teaser:'Next: watch a population change, generation by generation.'});
+GDEF[3]=labLevel({lab:'finch',fac:'finch',title:'Survival on Finch Island',art:'efinch',
+  body:'<p>In World 2 you saw fox fur change over generations. Now measure it like a scientist. Finches on a small island have beaks of different sizes, and beak size is inherited.</p><p>Collect 4 <b>seeds</b>, then run a drought experiment at the <b>Finch Island Station</b>.</p>',
+  collect:{type:'seedx',n:4,spawn:6,t:'Collect 4 seeds',d:k=>`Grab the green seeds (${k}/4).`},
+  assess:['e_ns_pred','e_ns_expl'],badge:'e_finch',teaser:'Next: what happens when people do the choosing?'});
+GDEF[4]=labLevel({lab:'breed',fac:'breed',title:'People as the selectors',art:'ebreed',
+  body:'<p>The corn in your cereal came from a wild grass with tiny cobs. People changed it, without a lab, just by choosing which plants to grow.</p><p>Collect 4 <b>corn seeds</b>, then breed your own crop at the <b>Selective Breeding Farm</b>.</p>',
+  collect:{type:'cornx',n:4,spawn:6,t:'Collect 4 corn seeds',d:k=>`Grab the yellow corn seeds (${k}/4).`},
+  assess:['e_as_pred','e_as_expl'],badge:'e_breed',teaser:'Next: put the evidence together across 50 million years.'});
+GDEF[5]=labLevel({lab:'whale',fac:'whale',title:'From land to sea',art:'ewhale',
+  body:'<p>Whales breathe air and feed their young milk, like other mammals. So how did they end up in the ocean? The fossil record holds the answer.</p><p>Drive to the <b>Deep Time Museum</b> and put the clues in order.</p>',
+  assess:['e_wh_pred','e_wh_expl'],badge:'e_whale',teaser:'Next: the Evolution Challenge at the giant ammonite!'});
+GDEF[6]=finalLevel({title:'The Evolution Challenge',art:'efinal',tok:'gfos',n:5,collectT:'Collect 5 golden fossils',collectD:'One for each lab',place:'giant ammonite',
+  body:'<p>You’ve explored every lab in the canyon. Now prove you’re a true paleontologist!</p><p>Collect <b>5 golden fossils</b>, one for each lab, then drive to the <b>giant ammonite</b> in the middle of the camp and take the final challenge.</p>',
+  qIntro:'Questions from every lab: fossils, anatomy and embryos, natural selection, selective breeding and deep time. Take your time!',
+  qs:['e_fin_1','e_fin_2','e_fin_3','e_fin_4','e_fin_5','e_fin_6','e_fin_7','e_fin_8'],assess:['e_fin_pred','e_fin_expl'],badge:'e_champ'});
+useWorld(WORLDS[2]);
+
+Object.assign(Q,{
+e_fo_old:{g:5,q:'In undisturbed rock layers, which layer is usually the oldest?',o:['The bottom layer','The top layer','The middle layer','They are all the same age'],a:0,e:['Correct! It was laid down first.','The top layer is usually the youngest.','The bottom one formed first.','They formed one after another.']},
+e_fo_what:{g:5,q:'What is a fossil?',o:['The preserved remains or traces of a living thing from long ago','Any old rock','A living animal','A type of crystal'],a:0,e:['Correct! Bones, shells, footprints and imprints can all be fossils.','A fossil has to come from a living thing.','Fossils are from the past.','Crystals aren’t fossils.']},
+e_fo_ext:{g:5,q:'Trilobite fossils are found only in very old rock layers. What does that tell us?',o:['Trilobites lived long ago and are now extinct','Trilobites are still common','Trilobites lived only recently','Nothing'],a:0,e:['Correct!','They aren’t found in young rocks or today.','They are in the oldest layers.','It tells us a lot.']},
+e_fo_pred:{g:5,k:'Prediction question',q:'A scientist finds a new layer of rock below Layer D. Predict what its fossils will be like.',o:['Even older, and probably simpler, life forms','Modern mammals','Dinosaurs','Fossils from next year'],a:0,e:['Correct! Deeper means older.','Mammals are in the top layer.','Dinosaurs are in Layer B.','That doesn’t make sense.']},
+e_fo_expl:{g:5,k:'Explanation question',q:'Why does the fossil record support the idea that life on Earth has changed over time?',o:['Different rock layers, of different ages, hold different kinds of living things','All fossils are the same','Fossils change shape in the rock','Fossils are made by people'],a:0,e:['Yes! That pattern is the evidence.','They differ from layer to layer.','The fossils stay the same; the life forms differ between layers.','Fossils form naturally.']},
+e_an_same:{g:5,q:'What did the four limbs have in common?',o:['The same kinds of bones in the same order','The same job','The same size','Nothing'],a:0,e:['Correct!','They do different jobs.','They are different sizes.','They share a bone plan.']},
+e_an_why:{g:5,q:'Why do scientists think bats, whales, cats and humans share a bone plan?',o:['They inherited it from a common ancestor','They copied each other','It is a coincidence','They all fly'],a:0,e:['Correct!','Animals can’t copy bones.','It’s too detailed to be chance.','Only bats fly.']},
+e_an_emb:{g:5,q:'What did you notice about early embryos of fish, chickens and humans?',o:['They look very similar early on','They look completely different from the start','Only fish have tails','Humans don’t develop from embryos'],a:0,e:['Correct!','They start out alike.','All three have a tail early on.','All animals start as embryos.']},
+e_an_pred:{g:5,k:'Prediction question',q:'Scientists study a lizard’s front leg. Predict what they will find.',o:['An upper bone, two forearm bones, then wrist and finger bones','No bones at all','Ten forearm bones','Only one bone'],a:0,e:['Correct! Lizards share the same plan.','Lizards have bones.','The plan has two forearm bones.','It has several bones.']},
+e_an_expl:{g:5,k:'Explanation question',q:'A bird wing and a butterfly wing both help with flying, but their structures are very different. Which explanation is best?',o:['They do the same job but didn’t come from a shared wing plan, so they are not evidence of a close relationship','Birds and butterflies are close relatives','Butterflies have bones','All wings are the same'],a:0,e:['Yes! Similar jobs don’t always mean shared ancestry; similar structures are the clue.','They are not closely related.','Butterflies have no bones.','They are built very differently.']},
+e_ns_need:{g:5,q:'Which is needed for natural selection to happen?',o:['Variation in a trait that can be inherited','Every individual being identical','Animals choosing their own traits','No environment change'],a:0,e:['Correct!','With no variation there is nothing to select.','Traits can’t be chosen.','Selection happens in any environment.']},
+e_ns_who:{g:5,q:'During the drought, which finches survived best?',o:['Those with deeper beaks','Those with smaller beaks','Those that flew the most','All equally'],a:0,e:['Correct! They could crack the big seeds.','Small beaks struggled with hard seeds.','Flying wasn’t the main factor.','Survival depended on beaks.']},
+e_ns_ind:{g:5,q:'During natural selection, what changes over generations?',o:['The population: how common each trait is','Each individual’s own genes','Nothing','Only the seeds'],a:0,e:['Correct!','Individuals keep the genes they were born with.','The population changed.','The birds changed too.']},
+e_ns_pred:{g:5,k:'Prediction question',q:'After the drought, years of heavy rain bring back lots of small soft seeds. Predict what happens to beak sizes over many generations.',o:['Smaller beaks may become more common again','Beaks keep getting deeper forever','All the finches die','Beaks stop being inherited'],a:0,e:['Correct! Scientists saw exactly this on the real island.','Selection depends on the environment, which changed.','Rain means more food.','Inheritance doesn’t stop.']},
+e_ns_expl:{g:5,k:'Explanation question',q:'A student says, “The finches grew bigger beaks because they needed them.” Which correction is best?',o:['Birds can’t change their beaks by needing them; birds that already had deeper beaks survived and passed them on','The student is right','Beaks grow when birds eat more','The drought made the beaks grow'],a:0,e:['Yes!','Needing a trait doesn’t create it.','Eating doesn’t change inherited beak size.','The environment selected; it didn’t create.']},
+e_as_what:{g:5,q:'What is selective breeding?',o:['People choosing which organisms reproduce, to get traits they want','Animals choosing their mates','Nature choosing which organisms survive','Changing genes in a lab'],a:0,e:['Correct!','That’s not what people do in breeding.','That’s natural selection.','That’s genetic engineering.']},
+e_as_diff:{g:5,q:'How is selective breeding different from natural selection?',o:['People choose the traits instead of the environment','It is exactly the same','It works in a single day','It doesn’t need inherited traits'],a:0,e:['Correct!','The chooser is different.','It takes many generations.','It does need inherited traits.']},
+e_as_tech:{g:5,q:'Which is an example of genetic engineering?',o:['Putting a human insulin gene into bacteria','Breeding the fastest horses','Giving a plant more light','Choosing the biggest corn'],a:0,e:['Correct!','That’s selective breeding.','That changes the environment.','That’s selective breeding.']},
+e_as_pred:{g:5,k:'Prediction question',q:'A farmer breeds only the cows that give the most milk, for 20 generations. Predict the result.',o:['The herd will usually give more milk on average','The herd will give less milk','Nothing will change','The cows will start laying eggs'],a:0,e:['Correct!','Choosing high-milk parents pushes the average up.','Breeding changes the herd.','That isn’t possible.']},
+e_as_expl:{g:5,k:'Explanation question',q:'Broccoli, cabbage and kale were all bred from the same wild mustard plant. Which explanation is best?',o:['Farmers selected different traits (flowers, leaves, buds) over many generations','They are three totally unrelated plants','Mustard turned into them on its own in one year','Kale was made in a lab'],a:0,e:['Yes!','They share an ancestor.','It took many generations of choosing.','It was bred, not engineered.']},
+e_wh_order:{g:5,q:'How did you know which fossil was oldest?',o:['From the age of the rock it was found in','From its color','From its size','From its name'],a:0,e:['Correct!','Color doesn’t tell age.','Size doesn’t tell age.','Names don’t tell age.']},
+e_wh_trend:{g:5,q:'What trend did the whale fossils show?',o:['Back legs shrank and front legs became flippers','They grew more legs','They got smaller','No change'],a:0,e:['Correct!','They lost legs.','Many got bigger.','There was a big change.']},
+e_wh_long:{g:5,q:'About how long did the change from Pakicetus to Basilosaurus take?',o:['About 10 million years','About 10 years','About 1,000 years','One generation'],a:0,e:['Correct! 50 to 40 million years ago.','Much longer!','Much longer!','Many, many generations.']},
+e_wh_pred:{g:5,k:'Prediction question',q:'Scientists look inside a modern whale. Predict what they might find, based on the fossils.',o:['Tiny leftover hip and leg bones','A full set of four legs','Gills','Feathers'],a:0,e:['Correct! Many whales have them.','The legs are mostly gone.','Whales breathe air with lungs.','Whales have no feathers.']},
+e_wh_expl:{g:5,k:'Explanation question',q:'Which evidence best supports the idea that whales came from land animals?',o:['A series of fossils, in order of age, shows legs shrinking as bodies became suited to water','Whales are big','Whales live in the ocean','Whales eat fish'],a:0,e:['Yes!','Size isn’t evidence of ancestry.','That doesn’t show where they came from.','Diet doesn’t show ancestry.']},
+e_fin_1:{g:5,q:'Fossils: in which layer would you expect the youngest fossils?',o:['The top layer','The bottom layer','Any layer','None'],a:0,e:['Correct!','That’s the oldest.','Order matters.','Rock layers do hold fossils.']},
+e_fin_2:{g:5,q:'Anatomy: structures with the same bone plan but different jobs suggest…',o:['a shared ancestor','no relationship','identical lifestyles','that the animals are the same species'],a:0,e:['Correct!','They suggest a relationship.','The jobs are different.','They are different species.']},
+e_fin_3:{g:5,q:'Embryos: early embryos of different animals looking alike is evidence of…',o:['shared ancestry','nothing','animals being identical','embryos being plants'],a:0,e:['Correct!','It is evidence.','The adults are very different.','They are animal embryos.']},
+e_fin_4:{g:5,q:'Natural selection: who is more likely to survive and reproduce?',o:['Individuals with traits that suit the environment','The biggest individuals always','Individuals that try hardest','Everyone equally'],a:0,e:['Correct!','Not always the biggest.','Effort doesn’t change inherited traits.','Survival varies.']},
+e_fin_5:{g:5,q:'Natural selection: what does the environment do?',o:['Affects which variations survive and reproduce','Creates new traits on demand','Nothing','Changes every individual’s genes'],a:0,e:['Correct!','It doesn’t create traits on demand.','It matters a lot.','It doesn’t change individuals’ genes.']},
+e_fin_6:{g:5,q:'Breeding: what makes selective breeding work?',o:['Traits are inherited, so chosen parents pass them on','People paint the animals','Food changes the genes','It doesn’t work'],a:0,e:['Correct!','No.','Food doesn’t change inherited genes.','It works very well.']},
+e_fin_7:{g:5,q:'Technology: what can genetic engineering do?',o:['Change an organism’s genes directly','Only choose parents','Make fossils','Change rock layers'],a:0,e:['Correct!','That’s selective breeding.','No.','No.']},
+e_fin_8:{g:5,q:'Deep time: why do big changes like legs to flippers take so long?',o:['Populations change a little in each generation, over a great many generations','One animal changes in its lifetime','It happens overnight','It never happens'],a:0,e:['Correct!','Individuals don’t change their body plans.','It takes millions of years.','The fossils show it did.']},
+e_fin_pred:{g:5,k:'Prediction question',q:'A population of beetles has green and brown individuals. Birds spot green beetles more easily on brown soil. Predict the population after many generations.',o:['More brown beetles','More green beetles','All the beetles turn blue','No change'],a:0,e:['Correct!','Green ones are eaten more.','There’s no blue variation.','Selection will change it.']},
+e_fin_expl:{g:5,k:'Explanation question',q:'Which list gives the best evidence that living things have changed over time?',o:['The fossil record, similar bone plans, similar embryos, and observed natural selection','Only what people believe','The weather','The colors of animals today'],a:0,e:['Yes! Many kinds of evidence agree.','Science uses evidence.','Weather isn’t evidence of this.','That alone isn’t enough.']}
+});
+BADGES.push({id:'e_dig',n:'Fossil Finder',d:'World 5: complete Level 1',ic:'🦴'},{id:'e_homo',n:'Anatomy Detective',d:'World 5: complete Level 2',ic:'🦇'},{id:'e_mod1',n:'Clue Reader',d:'World 5: finish the clues from the past module',ic:'C'},
+ {id:'e_finch',n:'Finch Watcher',d:'World 5: complete Level 3',ic:'🐦'},{id:'e_breed',n:'Master Breeder',d:'World 5: complete Level 4',ic:'🌽'},{id:'e_mod2',n:'Selection Expert',d:'World 5: finish the populations module',ic:'S'},
+ {id:'e_whale',n:'Deep Time Explorer',d:'World 5: complete Level 5',ic:'🐋'},{id:'e_champ',n:'Evolution Champion',d:'World 5: complete the Evolution Challenge',ic:'🏆'});
+worldButton(W5,'World 5: Evolution &amp; Fossils','#bW4');
+
 if($('#menu').classList.contains('on'))renderMenu();
 window.__gw={Q,get GW(){return GW},FAC,get LABS(){return LABS},get CW(){return CW},WORLDS,useWorld,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
 
