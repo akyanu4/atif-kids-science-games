@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sky Lab: The Weather &amp; Climate Adventure</title>
+<meta name="description" content="Sky Lab is a 3D middle school science game about the water cycle, clouds, air masses, fronts, uneven heating, winds and ocean currents (NGSS MS-ESS2-4, MS-ESS2-5, MS-ESS2-6).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--panel:rgba(8,28,48,.88);--ink:#f1f8ff;--dim:#a9c4dc;--sky:#5cc8ff;--gold:#ffd23f;--pink:#ff7aa8;--green:#5df2a2;--red:#ff6b5b;--line:rgba(120,190,255,.3)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.1;margin:0}
+button,.mbtn{font:700 16px Fredoka,Nunito,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;background:rgba(255,255,255,.12)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:600 22px Fredoka,sans-serif;background:var(--bg);z-index:50;text-align:center;padding:20px}
+.screen{position:fixed;inset:0;display:none;overflow:auto;padding:24px 16px 40px;touch-action:pan-y;z-index:5}
+.screen.on{display:block}
+#menu{background:linear-gradient(90deg,rgba(6,22,40,.9) 0,rgba(6,22,40,.55) 46%,rgba(6,22,40,0) 78%)}
+#menu.on{display:flex;align-items:center}
+.menuBox{max-width:460px;padding-left:clamp(8px,5vw,64px)}
+.logo{font:700 clamp(50px,9vw,86px) Fredoka,sans-serif;line-height:1;color:#fff;text-shadow:0 4px 0 #1b5d96,0 0 30px rgba(92,200,255,.6)}
+.logo span{color:var(--gold)}
+.sub{font:600 21px Fredoka,sans-serif;color:var(--sky);margin:10px 0 14px}
+.menuBox p{color:var(--dim);margin:0 0 22px;max-width:38ch}
+.mbtn{display:flex;align-items:center;gap:10px;width:100%;max-width:340px;margin:0 0 10px;text-align:left;border:2px solid rgba(255,255,255,.16);font-size:19px;padding:12px 20px;text-decoration:none;color:var(--ink)}
+.mbtn:hover{background:rgba(92,200,255,.2);border-color:var(--sky)}
+.mbtn.big{background:var(--gold);color:#3b2600;border-color:#fff3b0;font-size:23px;box-shadow:0 6px 0 #b98a00}
+.mbtn.big:hover{background:#ffe066}
+.mbtn small{font:700 13px Nunito,sans-serif;opacity:.8;margin-left:auto}
+.wrap{max-width:1000px;margin:0 auto;background:var(--panel);border:2px solid var(--line);border-radius:24px;padding:22px clamp(14px,3vw,30px);backdrop-filter:blur(6px)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.top h2{font-size:clamp(28px,5vw,40px);flex:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;text-align:left;font:inherit;color:inherit;display:block;width:100%}
+.card h3{font-size:22px;margin:4px 0 6px}
+.card p{margin:4px 0;color:var(--dim);font-size:15px}
+.lv.play{border-color:var(--gold);cursor:pointer}
+.lv.play:hover{background:rgba(255,210,63,.12)}
+.lv.lock{opacity:.55;cursor:not-allowed}
+.n{font:700 14px Fredoka,sans-serif;color:var(--sky)}
+.std{display:inline-block;font:800 12px Nunito,sans-serif;padding:2px 8px;border-radius:8px;border:1px solid var(--line);color:var(--dim);margin:8px 6px 0 0}
+.stars{color:var(--gold);font-size:20px;letter-spacing:2px}
+.stars i{font-style:normal;color:rgba(255,255,255,.22)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:16px}
+.stat{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 14px;color:var(--dim)}
+.stat b{display:block;font:700 34px Fredoka,sans-serif;color:var(--gold)}
+.badge{display:flex;gap:12px;align-items:center}
+.badge .ic{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:rgba(255,255,255,.08);filter:grayscale(1);opacity:.5}
+.badge.got .ic{background:radial-gradient(circle at 35% 30%,#fff7c2,var(--gold) 55%,#c98a00);filter:none;opacity:1;box-shadow:0 0 16px rgba(255,210,63,.5)}
+.sect{font:600 22px Fredoka,sans-serif;margin:22px 0 10px;color:var(--sky)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--sky)}
+#hud{display:none}
+#hud.on{display:block}
+#bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 10px;z-index:4;pointer-events:none}
+#bar>button,#bar>.pill{pointer-events:auto}
+#hTitle{flex:1;font:600 18px Fredoka,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:rgba(8,28,48,.82);border:2px solid var(--line);border-radius:99px;padding:6px 12px;font:700 15px Fredoka,sans-serif;color:var(--gold);white-space:nowrap}
+#bar button{background:rgba(8,28,48,.82);border:2px solid var(--line);min-width:44px;padding:8px 12px}
+#read{position:fixed;top:62px;right:10px;z-index:3;display:grid;gap:6px;width:200px;pointer-events:none}
+.rd{background:rgba(8,28,48,.84);border:2px solid var(--line);border-radius:12px;padding:5px 10px}
+.rd small{display:block;font:800 11px Nunito,sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.rd b{font:600 19px Fredoka,sans-serif}
+#panel{position:fixed;left:12px;bottom:12px;width:min(420px,calc(100% - 24px));max-height:calc(100% - 80px);overflow:auto;z-index:4;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px 16px;backdrop-filter:blur(6px);touch-action:pan-y;-webkit-user-select:text;user-select:text}
+#pStep{font:800 12.5px Nunito,sans-serif;color:var(--sky);text-transform:uppercase;letter-spacing:.06em}
+#pStep span{display:inline-block;background:var(--sky);color:#04263f;border-radius:6px;padding:0 6px;margin-right:6px}
+#pText{margin:6px 0 10px;font-size:17px}
+#pText b{color:var(--gold)}
+#pText em{font-style:normal;color:var(--sky);font-weight:800}
+#pCtl{display:grid;gap:10px;margin-bottom:10px}
+#pCtl:empty{display:none}
+#pNav{display:flex;gap:8px;justify-content:flex-end}
+#pNext{background:var(--gold);color:#3b2600;box-shadow:0 4px 0 #b98a00}
+.ans{display:block;width:100%;text-align:left;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);font:700 16px Nunito,sans-serif;padding:10px 14px}
+.ans:hover:not(:disabled){border-color:var(--sky)}
+.ans.ok{background:rgba(93,242,162,.25);border-color:var(--green)}
+.ans.no{background:rgba(255,107,91,.2);border-color:var(--red)}
+.ans.pick{background:rgba(92,200,255,.25);border-color:var(--sky)}
+.fb{border-radius:12px;padding:8px 12px;font-size:15px;background:rgba(92,200,255,.12)}
+.fb.ok{background:rgba(93,242,162,.16)}
+.fb.no{background:rgba(255,107,91,.16)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.go{background:var(--sky);color:#04263f}
+.go.on{background:var(--gold);color:#3b2600}
+input[type=range]{width:100%;accent-color:var(--gold);height:30px;margin:0}
+.lbl{display:flex;justify-content:space-between;font-weight:800;font-size:14px;color:var(--dim)}
+.lbl b{color:var(--gold)}
+.barRow{display:grid;grid-template-columns:80px 1fr 44px;gap:8px;align-items:center;font-size:14px;font-weight:700}
+.barRow i{display:block;height:18px;border-radius:6px;background:linear-gradient(90deg,var(--sky),#b8f0ff);transition:width .5s;width:0}
+.hold{background:var(--sky);color:#04263f;font-size:19px;touch-action:none;-webkit-user-select:none;user-select:none}
+.hold.on{background:var(--gold);color:#3b2600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.1);font-weight:800;font-size:13px}
+.chip.got{background:var(--sky);color:#04263f}
+.sortRow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:2px 4px;border-radius:10px;font-weight:800}
+.sortRow button{padding:6px 10px;min-height:40px;font-size:14px}
+.sortRow button.sel{background:var(--gold);color:#3b2600}
+.sortRow.bad{background:rgba(255,107,91,.18)}
+.sortRow.good{background:rgba(93,242,162,.14)}
+.town{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}
+.town.ok{border-color:var(--green)}
+.town.no{border-color:var(--red)}
+.town h4{margin:0 0 2px;font:600 18px Fredoka,sans-serif;color:var(--gold)}
+.town p{margin:0 0 6px;font-size:14px;color:var(--dim)}
+select{width:100%;font:700 15px Nunito,sans-serif;padding:8px;border-radius:10px;background:#0f3557;color:var(--ink);border:2px solid var(--line);min-height:42px}
+canvas.chart{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:10px}
+.tbl td,.tbl th{padding:4px 6px}
+#done .wrap{max-width:560px;text-align:center}
+#done .stars{font-size:44px}
+#done h2{font-size:clamp(30px,6vw,44px);margin-bottom:8px}
+@media (max-width:700px){
+ #panel{left:8px;right:8px;bottom:8px;width:auto;max-height:47%;padding:12px;border-radius:16px}
+ #read{top:54px;left:8px;right:8px;width:auto;gap:4px;grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}.rd{padding:2px 7px;border-width:1px}.rd b{font-size:14px}.rd small{font-size:9.5px}
+ #hTitle{font-size:15px}#pText{font-size:16px;margin:4px 0 8px}.pill{font-size:13px;padding:4px 8px}
+}
+@media (max-height:520px) and (orientation:landscape){
+ #panel{left:8px;bottom:8px;top:auto;width:min(380px,50%);max-height:calc(100% - 60px)}
+ #read{width:150px}.rd b{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.barRow i{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D view of the Sky Lab. Drag to look around, pinch or scroll to zoom."></canvas>
+<div id="loading">Loading Sky Lab…</div>
+
+<section id="menu" class="screen" aria-label="Main menu">
+  <div class="menuBox">
+    <div class="logo">Sky <span>Lab</span></div>
+    <div class="sub">The Weather &amp; Climate Adventure</div>
+    <p>Power the sun, build clouds, push air masses and spin a planet to find out what makes our weather and climate.</p>
+    <button class="mbtn big" id="bPlay">▶ Play</button>
+    <button class="mbtn" id="bLevels">🗺 Levels</button>
+    <button class="mbtn" id="bBadges">🏅 Badges &amp; progress</button>
+    <a class="mbtn" href="../">← All games</a>
+  </div>
+</section>
+
+<section id="levels" class="screen" aria-label="Levels">
+  <div class="wrap">
+    <div class="top"><button class="back" data-go="menu">← Back</button><h2>Levels</h2><span class="pill" id="lvXP"></span></div>
+    <div class="grid" id="lvGrid"></div>
+  </div>
+</section>
+
+<section id="badges" class="screen" aria-label="Badges and progress">
+  <div class="wrap">
+    <div class="top"><button class="back" data-go="menu">← Back</button><h2>Badges &amp; progress</h2></div>
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="bdList"></div>
+    <div class="sect">For teachers</div>
+    <p style="color:var(--dim);margin:0 0 10px">Sky Lab covers California NGSS middle school Earth science (grades 6 to 8). Progress is saved in this browser only. Add <b>?teacher</b> to the address to unlock every level.</p>
+    <table id="stdTable"></table>
+  </div>
+</section>
+
+<div id="hud">
+  <div id="bar">
+    <button id="hMenu" aria-label="Back to levels">☰</button>
+    <div id="hTitle"></div>
+    <span class="pill" id="hXP"></span>
+    <button id="hVoice" aria-label="Read aloud" aria-pressed="false">🔈</button>
+  </div>
+  <div id="read" aria-live="off"></div>
+  <div id="panel" role="region" aria-label="Lab guide">
+    <div id="pStep"></div>
+    <div id="pText" aria-live="polite"></div>
+    <div id="pCtl"></div>
+    <div id="pNav"><button id="pNext">Next ▶</button></div>
+  </div>
+</div>
+
+<section id="done" class="screen" aria-label="Level complete">
+  <div class="wrap">
+    <h2 id="dT">Level complete!</h2>
+    <div class="stars" id="dS"></div>
+    <p id="dP" style="color:var(--dim)"></p>
+    <div class="badge got" id="dB" style="justify-content:center;margin:10px 0 18px"></div>
+    <div class="row" style="justify-content:center"><button class="go" id="dNext">Next level ▶</button><button id="dLv">Levels</button><a class="mbtn" style="width:auto;margin:0" href="../">All games</a></div>
+  </div>
+</section>
+
+<script src="../cell-quest/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
+const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const KEY='skylab.v1',TEACH=/[?&]teacher/.test(location.search);
+let save;try{save=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){save={}}
+save=Object.assign({un:1,stars:{},xp:0,badges:[],voice:false},save);
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+if(!window.THREE){$('#loading').textContent='The 3D engine could not load. Check the internet connection and reload.';throw new Error('three missing')}
+
+if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false; // hex colours look the same as in CSS
+
+/* ---------- sound and read-aloud ---------- */
+let AC=null;
+function tone(f,d=.12,type='sine',v=.07,f2){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+const sfx={good(){tone(660,.12);setTimeout(()=>tone(990,.18),90)},bad(){tone(240,.25,'triangle',.06,160)},click(){tone(520,.05,'square',.025)},
+  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.26,'triangle',.08),i*120))},thunder(){tone(70,.9,'sawtooth',.05,32)}};
+let voice=null;
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));voice=vs.find(v=>/natural|neural|enhanced|google/i.test(v.name))||vs[0]||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(html){if(!save.voice||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' '));if(voice)u.voice=voice;u.pitch=1.05;speechSynthesis.speak(u)}
+
+/* ---------- renderer, camera ---------- */
+const canvas=$('#c');
+const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+let PR=Math.min(window.devicePixelRatio||1,2);R.setPixelRatio(PR);R.outputEncoding=THREE.sRGBEncoding;
+const S=new THREE.Scene();
+const CAM=new THREE.PerspectiveCamera(48,1,.5,1500);
+const hemi=new THREE.HemisphereLight(0xdff3ff,0x4b6b3a,.75);S.add(hemi);
+const sunL=new THREE.DirectionalLight(0xfff0cc,1.1);S.add(sunL);
+let hudOn=false;
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);CAM.aspect=w/h;CAM.fov=w<h?62:48;
+  // keep the 3D action out from under the guide panel: shift the view right on wide screens, up on narrow ones
+  if(hudOn&&w>700)CAM.setViewOffset(w,h,-Math.min(230,w*.2),0,w,h);else if(hudOn)CAM.setViewOffset(w,h,0,h*.2,w,h);else CAM.clearViewOffset();
+  CAM.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+const orb={th:-.5,ph:1.1,r:150,tg:new THREE.Vector3(0,6,0),goal:null,follow:null,min:30,max:280,spin:0};
+function camTo(c){if(c)orb.goal={th:c[0],ph:c[1],r:c[2]*(innerWidth<innerHeight?1.45:1),tg:new THREE.Vector3(c[3]||0,c[4]||0,c[5]||0)}}
+const ptrs=new Map();let pinch0=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});orb.goal=null;orb.spin=0;
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===1){orb.th-=dx*.006;orb.ph=clamp(orb.ph-dy*.005,.1,1.52)}
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0&&d)orb.r=clamp(orb.r*pinch0/d,orb.min,orb.max);pinch0=d}});
+const pUp=e=>{ptrs.delete(e.pointerId);pinch0=0};
+canvas.addEventListener('pointerup',pUp);canvas.addEventListener('pointercancel',pUp);
+canvas.addEventListener('wheel',e=>{e.preventDefault();orb.goal=null;orb.r=clamp(orb.r*Math.exp(e.deltaY*.001),orb.min,orb.max)},{passive:false});
+const _v=new THREE.Vector3();
+function updateCam(dt){
+  if(orb.goal){const g=orb.goal,k=1-Math.exp(-dt*2.6);let d=g.th-orb.th;d=Math.atan2(Math.sin(d),Math.cos(d));orb.th+=d*k;orb.ph=lerp(orb.ph,g.ph,k);orb.r=lerp(orb.r,g.r,k);orb.tg.lerp(g.tg,k);
+    if(Math.abs(d)<.002&&Math.abs(g.ph-orb.ph)<.002&&Math.abs(g.r-orb.r)<.1&&orb.tg.distanceTo(g.tg)<.05)orb.goal=null}
+  if(orb.follow){orb.follow.getWorldPosition(_v);orb.tg.lerp(_v,1-Math.exp(-dt*3))}
+  orb.th+=orb.spin*dt;
+  const s=Math.sin(orb.ph);CAM.position.set(orb.tg.x+orb.r*s*Math.sin(orb.th),orb.tg.y+orb.r*Math.cos(orb.ph),orb.tg.z+orb.r*s*Math.cos(orb.th));CAM.lookAt(orb.tg)}
+
+/* ---------- small helpers ---------- */
+function radTex(stops,size=64){const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d'),gr=g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);stops.forEach(s=>gr.addColorStop(s[0],s[1]));g.fillStyle=gr;g.fillRect(0,0,size,size);return new THREE.CanvasTexture(c)}
+const dotTex=radTex([[0,'rgba(255,255,255,1)'],[.45,'rgba(255,255,255,.75)'],[1,'rgba(255,255,255,0)']]);
+const glowTex=radTex([[0,'rgba(255,252,220,1)'],[.22,'rgba(255,225,130,.75)'],[1,'rgba(255,200,80,0)']],128);
+const at=(o,x,y,z)=>{o.position.set(x,y,z);return o};
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function label(text,color='#ffffff',size=1){const c=document.createElement('canvas'),g=c.getContext('2d'),fs=44,font=`700 ${fs}px Fredoka, Nunito, sans-serif`;g.font=font;const w=Math.ceil(g.measureText(text).width)+40;c.width=w;c.height=fs+30;
+  g.font=font;g.fillStyle='rgba(8,28,48,.85)';rr(g,2,2,w-4,c.height-4,24);g.fill();g.strokeStyle=color;g.lineWidth=4;g.stroke();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(text,20,c.height/2+2);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));const h=3.4*size;s.scale.set(h*w/c.height,h,1);s.renderOrder=20;return s}
+class Pool{
+  constructor(n,color,size,parent,opacity=.9){this.n=n;this.p=new Float32Array(n*3);this.v=new Float32Array(n*3);this.life=new Float32Array(n);this.i=0;
+    this.g=new THREE.BufferGeometry();this.g.setAttribute('position',new THREE.BufferAttribute(this.p,3));
+    this.m=new THREE.PointsMaterial({color,size,map:dotTex,transparent:true,opacity,depthWrite:false});this.o=new THREE.Points(this.g,this.m);this.o.frustumCulled=false;parent.add(this.o);this.clear()}
+  spawn(x,y,z,vx,vy,vz,life){const k=this.i;this.i=(this.i+1)%this.n;const j=k*3;this.p[j]=x;this.p[j+1]=y;this.p[j+2]=z;this.v[j]=vx;this.v[j+1]=vy;this.v[j+2]=vz;this.life[k]=life}
+  update(dt,f){const p=this.p,v=this.v;for(let k=0;k<this.n;k++){if(this.life[k]<=0)continue;this.life[k]-=dt;const j=k*3;p[j]+=v[j]*dt;p[j+1]+=v[j+1]*dt;p[j+2]+=v[j+2]*dt;if(f&&f(k,j)===false)this.life[k]=0;if(this.life[k]<=0)p[j+1]=-9999}this.g.attributes.position.needsUpdate=true}
+  clear(){this.life.fill(0);for(let k=0;k<this.n;k++)this.p[k*3+1]=-9999;this.g.attributes.position.needsUpdate=true}}
+
+/* ---------- worlds ---------- */
+const W={island:new THREE.Group(),globe:new THREE.Group(),basin:new THREE.Group()};
+Object.values(W).forEach(g=>{g.visible=false;S.add(g)});
+const TMP=new THREE.Group();S.add(TMP);
+let world='island';
+const SKY=new THREE.Color('#8fd0ff');
+
+// Island: wind blows from the west (-x). A ridge runs north-south along x=0.
+function H(x,z){const d=Math.hypot(x*.9,z*.72);const ridge=23*Math.exp(-x*x/98)*Math.exp(-z*z/650)*(1-sm(26,40,d));
+  return 4*(1-sm(24,40,d))-5*sm(38,52,d)+ridge+.8*Math.sin(x*.3)*Math.sin(z*.25)*(1-sm(18,30,d))}
+const TOWN=new THREE.Vector3(-26,0,15);TOWN.y=H(TOWN.x,TOWN.z);
+let ocean,oceanBase,RIVER,ambClouds=[],sunMesh,sunGlow;
+const cloudGeo=new THREE.SphereGeometry(1,14,10);
+function cloud(n=7,col='#ffffff',spread=4){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:1,transparent:true,opacity:.97});
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(cloudGeo,m),r=rnd(1.8,3.2);s.scale.set(r*1.2,r*.85,r);s.position.set(rnd(-spread,spread),rnd(-.6,1.4),rnd(-spread*.6,spread*.6));g.add(s)}g.userData.m=m;return g}
+function house(col){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(2,1.6,2),new THREE.MeshStandardMaterial({color:col,roughness:.8}));b.position.y=.8;
+  const r=new THREE.Mesh(new THREE.ConeGeometry(1.75,1.2,4),new THREE.MeshStandardMaterial({color:'#b3473a',roughness:.8}));r.position.y=2.2;r.rotation.y=Math.PI/4;g.add(b,r);return g}
+function buildIsland(){
+  const G=W.island;
+  const tg=new THREE.PlaneGeometry(130,150,110,124);tg.rotateX(-Math.PI/2);
+  const pos=tg.attributes.position,col=new Float32Array(pos.count*3);
+  const cS=new THREE.Color('#ead9a2'),cG=new THREE.Color('#4aa84c'),cG2=new THREE.Color('#2e7a39'),cD=new THREE.Color('#d6aa66'),cR=new THREE.Color('#8b8378'),cW=new THREE.Color('#ffffff'),c=new THREE.Color();
+  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),y=H(x,z);pos.setY(i,y);
+    if(y<0)c.copy(cS).lerp(new THREE.Color('#1b6e9e'),sm(0,3,-y));else if(y<1.3)c.copy(cS);else{c.copy(cG).lerp(cG2,sm(4,12,y));c.lerp(cD,sm(-1,9,x)*(1-sm(13,18,y))*.95);if(y>15)c.lerp(cR,sm(15,19,y));if(y>21)c.lerp(cW,sm(21,23.5,y))}
+    col.set([c.r,c.g,c.b],i*3)}
+  tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.computeVertexNormals();
+  G.add(new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true})));
+  const og=new THREE.PlaneGeometry(700,700,70,70);og.rotateX(-Math.PI/2);oceanBase=Float32Array.from(og.attributes.position.array);
+  ocean=new THREE.Mesh(og,new THREE.MeshStandardMaterial({color:'#1679bd',roughness:.75,metalness:0,transparent:true,opacity:.92}));G.add(ocean);
+  // trees west, cacti east
+  const tree=new THREE.InstancedMesh(new THREE.ConeGeometry(1.2,3.4,6),new THREE.MeshStandardMaterial({color:'#2c7a35',roughness:.9,flatShading:true}),110);
+  const cac=new THREE.InstancedMesh(new THREE.CylinderGeometry(.35,.35,2.2,6),new THREE.MeshStandardMaterial({color:'#5d8f3a',roughness:.9}),26);
+  const M=new THREE.Matrix4();let nt=0,nc=0,guard=0;
+  while((nt<110||nc<26)&&guard++<6000){const x=rnd(-40,40),z=rnd(-50,50),y=H(x,z);if(y<1.6||y>14)continue;if(Math.hypot(x-TOWN.x,z-TOWN.z)<8||Math.abs(z-9)<3&&x<-2)continue;
+    if(x<-4&&nt<110){const s=rnd(.8,1.4);M.compose(new THREE.Vector3(x,y+1.5*s,z),new THREE.Quaternion(),new THREE.Vector3(s,s,s));tree.setMatrixAt(nt++,M)}
+    else if(x>7&&nc<26){M.makeTranslation(x,y+1,z);cac.setMatrixAt(nc++,M)}}
+  tree.count=nt;cac.count=nc;G.add(tree,cac);
+  // river from the snowy ridge to the west coast
+  const pts=[[-4,8],[-8,9.5],[-13,8.5],[-19,10],[-25,9],[-32,10],[-38,9.5],[-46,10]].map(([x,z])=>new THREE.Vector3(x,Math.max(H(x,z),0)+.35,z));
+  RIVER=new THREE.CatmullRomCurve3(pts);const rv=new THREE.Mesh(new THREE.TubeGeometry(RIVER,80,.75,6),new THREE.MeshStandardMaterial({color:'#3fb2ff',emissive:'#0b3f6e',roughness:.3}));rv.scale.y=.6;rv.position.y=.15;G.add(rv);
+  // town
+  ['#fff3d6','#ffd6e0','#d6f0ff','#e6ffd6','#fff0b3','#f0dcff','#ffe2c4'].forEach((cl,i)=>{const a=i*.9,r=2.5+i*.7,x=TOWN.x+Math.cos(a)*r,z=TOWN.z+Math.sin(a)*r;G.add(at(house(cl),x,H(x,z)-.1,z))});
+  G.add(at(label('Rivertown','#ffd23f',1.6),TOWN.x,TOWN.y+7,TOWN.z));
+  // sun
+  sunMesh=new THREE.Mesh(new THREE.SphereGeometry(6,24,16),new THREE.MeshBasicMaterial({color:'#fff6c8'}));sunMesh.position.set(80,110,-120);
+  sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sunGlow.scale.set(48,48,1);sunMesh.add(sunGlow);G.add(sunMesh);
+  for(let i=0;i<5;i++){const c=cloud(8);c.position.set(rnd(-120,120),rnd(36,44),rnd(-90,-50)*(i%2?1:-1));c.scale.setScalar(rnd(1,1.5));ambClouds.push(c);G.add(c)}
+}
+
+// Globe
+let globe,winds,eqRing;
+function planetTex(){const w=1024,h=512,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1d4f8a');gr.addColorStop(.5,'#2496d8');gr.addColorStop(1,'#1d4f8a');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  let seed=11;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  [[170,160,9],[300,330,7],[560,140,10],[610,320,8],[850,210,9],[470,250,4],[960,360,5]].forEach(([cx,cy,n])=>{for(let i=0;i<n*16;i++){const a=r()*6.283,d=r()*n*9,x=cx+Math.cos(a)*d*1.5,y=cy+Math.sin(a)*d,lat=Math.abs(y-h/2)/(h/2)*90;
+    g.fillStyle=lat>17&&lat<32?'#cfae6c':lat>58?'#9db79a':'#3f9b52';g.beginPath();g.arc(x,y,7+r()*15,0,7);g.fill()}});
+  g.fillStyle='rgba(255,255,255,.95)';g.fillRect(0,0,w,h*.075);g.fillRect(0,h*.925,w,h*.075);
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+const NW=520;
+function buildGlobe(){
+  const G=W.globe;
+  globe=new THREE.Mesh(new THREE.SphereGeometry(10,64,48),new THREE.MeshStandardMaterial({map:planetTex(),roughness:.85}));G.add(globe);
+  const atm=new THREE.Mesh(new THREE.SphereGeometry(10.9,48,32),new THREE.MeshBasicMaterial({color:'#7fd0ff',transparent:true,opacity:.12,side:THREE.BackSide,blending:THREE.AdditiveBlending,depthWrite:false}));G.add(atm);
+  eqRing=new THREE.Mesh(new THREE.TorusGeometry(10.06,.07,6,160),new THREE.MeshBasicMaterial({color:'#ffd23f'}));eqRing.rotation.x=Math.PI/2;G.add(eqRing);
+  G.add(at(label('Equator','#ffd23f',.55),-12.6,0,2),at(label('North Pole','#ffffff',.55),0,12.2,0),at(label('South Pole','#ffffff',.55),0,-12.2,0));
+  const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sg.scale.set(30,30,1);G.add(at(sg,70,0,-30));
+  G.add(at(label('← Sunlight comes from here','#ffd23f',.6),26,-7,4));
+  const sp=new Float32Array(1500*3);for(let i=0;i<1500;i++){const v=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(250,400));sp.set([v.x,v.y,v.z],i*3)}
+  const sgeo=new THREE.BufferGeometry();sgeo.setAttribute('position',new THREE.BufferAttribute(sp,3));G.add(new THREE.Points(sgeo,new THREE.PointsMaterial({color:'#ffffff',size:1.4,map:dotTex,transparent:true,depthWrite:false})));
+  // wind trails live on the spinning globe
+  const wg=new THREE.BufferGeometry();winds={lat:new Float32Array(NW),lon:new Float32Array(NW),pos:new Float32Array(NW*6),col:new Float32Array(NW*6),g:wg};
+  wg.setAttribute('position',new THREE.BufferAttribute(winds.pos,3));wg.setAttribute('color',new THREE.BufferAttribute(winds.col,3));
+  winds.o=new THREE.LineSegments(wg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.95}));winds.o.frustumCulled=false;winds.o.visible=false;globe.add(winds.o);
+  const cT=new THREE.Color('#ffb347'),cW=new THREE.Color('#6fe3ff'),cP=new THREE.Color('#ffffff');
+  for(let i=0;i<NW;i++){const s=Math.random()<.5?1:-1,k=i%3,a=k===0?rnd(1,29):k===1?rnd(31,59):rnd(61,84);winds.lat[i]=s*a;winds.lon[i]=rnd(0,6.283);
+    const c=a<30?cT:a<60?cW:cP;for(let q=0;q<2;q++)winds.col.set([c.r*(q?.35:1),c.g*(q?.35:1),c.b*(q?.35:1)],i*6+q*3)}
+}
+function sph(lat,lon,r,o,i){const p=lat*Math.PI/180,cp=Math.cos(p);o[i]=r*cp*Math.cos(lon);o[i+1]=r*Math.sin(p);o[i+2]=-r*cp*Math.sin(lon)}
+function updateWinds(dt,spin){const w=winds;for(let i=0;i<NW;i++){let lat=w.lat[i];const s=lat>=0?1:-1,a=Math.abs(lat);let dl,dn;
+    if(a<30){dl=-12;dn=spin?-.38:0}else if(a<60){dl=10;dn=spin?.42:0}else{dl=-8;dn=spin?-.3:0}
+    let na=a+dl*dt;if(a<30&&na<1)na=29.5;else if(a>=30&&a<60&&na>59.5)na=30.5;else if(a>=60&&na<60.5)na=84;
+    if(na!==a+dl*dt)w.lon[i]=rnd(0,6.283);else w.lon[i]+=dn*dt;
+    w.lat[i]=s*na;sph(s*na,w.lon[i],10.3,w.pos,i*6);sph(s*clamp(na-dl*.5,0,89),w.lon[i]-dn*.5,10.3,w.pos,i*6+3)}
+  w.g.attributes.position.needsUpdate=true}
+
+// Ocean basin between two made-up continents. North is -z, the equator is at z=+22.
+const BL=35,BM=22,NB=1000;let basin;
+const tLat=z=>2+26*(z+BM)/(2*BM);
+const BW={x:-31,z:-8},BE={x:31,z:-8};
+function tColor(T,c){const t=clamp((T-2)/26,0,1);return c.setHSL(.64*(1-t),1,.56)}
+function buildBasin(){
+  const G=W.basin;const c=new THREE.Color();
+  const pg=new THREE.PlaneGeometry(2*BL,2*BM,40,24);pg.rotateX(-Math.PI/2);const pc=new Float32Array(pg.attributes.position.count*3);
+  for(let i=0;i<pg.attributes.position.count;i++){tColor(tLat(pg.attributes.position.getZ(i)),c);c.multiplyScalar(.3);pc.set([c.r,c.g,c.b],i*3)}
+  pg.setAttribute('color',new THREE.BufferAttribute(pc,3));G.add(new THREE.Mesh(pg,new THREE.MeshBasicMaterial({vertexColors:true})));
+  const land=new THREE.MeshStandardMaterial({color:'#4a9e55',roughness:.9,flatShading:true}),rock=new THREE.MeshStandardMaterial({color:'#7c6a4f',roughness:.9});
+  [-1,1].forEach(s=>{const b=new THREE.Mesh(new THREE.BoxGeometry(16,3,2*BM+8),[rock,rock,land,rock,rock,rock]);b.position.set(s*(BL+8),1.2,0);G.add(b)});
+  const ice=new THREE.Mesh(new THREE.BoxGeometry(2*BL+32,1,4),new THREE.MeshStandardMaterial({color:'#f4fbff'}));ice.position.set(0,.4,-BM-2);G.add(ice);
+  const eq=new THREE.Mesh(new THREE.BoxGeometry(2*BL+32,.25,.5),new THREE.MeshBasicMaterial({color:'#ffd23f'}));eq.position.set(0,.3,BM+.5);G.add(eq);
+  G.add(at(label('Equator (hot)','#ffd23f',1.1),0,3,BM+3),at(label('Toward the North Pole (cold)','#ffffff',1.1),0,4,-BM-4));
+  [[-BL-6,BW.z,'Port Ember','#ff9a6b'],[BL+6,BE.z,'Cape Chill','#7fc8ff']].forEach(([x,z,n,cl])=>{for(let i=0;i<4;i++)G.add(at(house(['#fff3d6','#d6f0ff','#ffd6e0','#e6ffd6'][i]),x+(i%2)*2.6-1.3,2.7,z+(i>>1)*2.6-1.3));G.add(at(label(n,cl,1.1),x,8,z))});
+  basin={x:new Float32Array(NB),z:new Float32Array(NB),T:new Float32Array(NB),pos:new Float32Array(NB*3),col:new Float32Array(NB*3),f:0,on:false,t:0};
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(basin.pos,3));bg.setAttribute('color',new THREE.BufferAttribute(basin.col,3));basin.g=bg;
+  G.add(basin.o=new THREE.Points(bg,new THREE.PointsMaterial({size:2.3,map:dotTex,vertexColors:true,transparent:true,depthWrite:false})));basin.o.frustumCulled=false;
+  basin.arrows=new THREE.Group();
+  [[14,-1,'#ffb347'],[-14,1,'#6fe3ff']].forEach(([z,d,cl])=>{for(let i=-1;i<=1;i++)basin.arrows.add(new THREE.ArrowHelper(new THREE.Vector3(d,0,0),new THREE.Vector3(i*20-d*6,5,z),12,cl,3,2))});
+  basin.arrows.add(at(label('Trade winds blow west','#ffb347',.7),0,8,17),at(label('Westerlies blow east','#6fe3ff',.7),0,8,-17));G.add(basin.arrows);
+  resetBasin()}
+function resetBasin(){const b=basin;b.f=0;b.on=false;b.t=0;b.arrows.visible=false;for(let i=0;i<NB;i++){b.x[i]=rnd(-BL+.5,BL-.5);b.z[i]=rnd(-BM+.5,BM-.5);b.T[i]=tLat(b.z[i])}paintBasin()}
+function paintBasin(){const b=basin,c=new THREE.Color();for(let i=0;i<NB;i++){b.pos.set([b.x[i],.6,b.z[i]],i*3);tColor(b.T[i],c);b.col.set([c.r,c.g,c.b],i*3)}b.g.attributes.position.needsUpdate=true;b.g.attributes.color.needsUpdate=true}
+function updateBasin(dt){const b=basin;if(b.on){b.f=Math.min(1,b.f+dt/3);b.t+=dt}const A=12*2*BM/Math.PI*b.f,P=Math.PI;
+  for(let i=0;i<NB;i++){const a=(b.x[i]+BL)/(2*BL),q=(b.z[i]+BM)/(2*BM);
+    const u=A*Math.sin(P*a)*Math.cos(P*q)*P/(2*BM),w=-A*Math.cos(P*a)*Math.sin(P*q)*P/(2*BL);
+    b.x[i]=clamp(b.x[i]+u*dt,-BL+.3,BL-.3);b.z[i]=clamp(b.z[i]+w*dt,-BM+.3,BM-.3);b.T[i]+=(tLat(b.z[i])-b.T[i])*.2*dt}
+  paintBasin()}
+function basinTemp(p){const b=basin;let s=0,n=0;for(let i=0;i<NB;i++)if(Math.hypot(b.x[i]-p.x,b.z[i]-p.z)<6){s+=b.T[i];n++}return n?s/n:tLat(p.z)}
+
+function useWorld(w){world=w;Object.entries(W).forEach(([k,g])=>g.visible=k===w);
+  if(w==='island'){S.background=SKY.clone();S.fog=new THREE.Fog(SKY.clone(),330,900);sunL.position.set(80,110,-120);sunL.intensity=1.1;hemi.intensity=.75;orb.min=30;orb.max=280}
+  else if(w==='globe'){S.background=new THREE.Color('#050c1e');S.fog=null;sunL.position.set(100,0,0);sunL.intensity=1.7;hemi.intensity=.28;orb.min=16;orb.max=90}
+  else{S.background=new THREE.Color('#0c2740');S.fog=null;sunL.position.set(20,80,30);sunL.intensity=1;hemi.intensity=.85;orb.min=30;orb.max=170}}
+
+/* ---------- particles shared by island levels ---------- */
+const vapor=new Pool(700,'#f2fdff',1.7,S,.9),rain=new Pool(900,'#7cc8ff',1.3,S,.95);
+
+/* ---------- readouts ---------- */
+let readCache='';
+function setRead(list){const h=list.filter(Boolean).map(([k,v,c])=>`<div class="rd"><small>${k}</small><b${c?` style="color:${c}"`:''}>${v}</b></div>`).join('');if(h!==readCache){$('#read').innerHTML=h;readCache=h}}
+
+/* ---------- levels ---------- */
+let L=null,st=null,si=-1,ok=false;
+const ctl=()=>$('#pCtl');
+function fb(cls,html){let f=ctl().querySelector('.fb.say');if(!f){f=document.createElement('div');ctl().appendChild(f)}f.className='fb say '+cls;f.innerHTML=html}
+function done(){if(ok)return;ok=true;navUpdate();sfx.good()}
+function holdBtn(el,set){const on=()=>{set(true);el.classList.add('on')},off=()=>{set(false);el.classList.remove('on')};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();on()});['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,off));
+  el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}});el.addEventListener('keyup',off);el.addEventListener('blur',off)}
+function chart(cv,pts,yMin,yMax,col){const g=cv.getContext('2d'),w=cv.width,h=cv.height;g.clearRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.15)';g.lineWidth=1;
+  g.font='600 13px Nunito, sans-serif';g.fillStyle='#a9c4dc';for(let v=Math.ceil(yMin/5)*5;v<=yMax;v+=5){const y=h-18-(v-yMin)/(yMax-yMin)*(h-30);g.beginPath();g.moveTo(34,y);g.lineTo(w-6,y);g.stroke();g.fillText(v+'°',4,y+4)}
+  g.textAlign='right';g.fillText('front moves →',w-6,h-3);g.textAlign='left';const ks=Object.keys(pts).map(Number).sort((a,b)=>a-b);if(!ks.length)return;g.strokeStyle=col;g.lineWidth=3;g.beginPath();
+  ks.forEach((k,i)=>{const x=34+k/100*(w-42),y=h-18-(pts[k]-yMin)/(yMax-yMin)*(h-30);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+
+const LV=[
+/* ===== Level 1: Sun Power (MS-ESS2-4) ===== */
+{title:'Sun Power',world:'island',std:['MS-ESS2-4'],badge:['Sun Catcher','☀️','Proved that the sun drives evaporation'],
+ about:'Turn the sun up and down and measure how much ocean water evaporates.',
+ setup(){const c=cloud(10);c.position.set(-50,27,-4);TMP.add(c);this.s={sun:.5,acc:0,test:null,low:null,high:null,water:0,cloud:c};TMP.add(at(label('Ocean','#5cc8ff',1.6),-62,6,16))},
+ tick(dt){const s=this.s,k=s.sun;sunL.intensity=.35+1.1*k;hemi.intensity=.45+.45*k;sunGlow.scale.setScalar(26+44*k);
+  S.background.copy(SKY).multiplyScalar(.55+.45*k);
+  s.acc+=(2+60*k*k)*dt;while(s.acc>1){s.acc--;vapor.spawn(rnd(-80,-38),.4,rnd(-30,30),rnd(.6,1.6),rnd(5,7),rnd(-.3,.3),7);if(s.test)s.test.n++}
+  vapor.update(dt,(i,j)=>{if(vapor.p[j+1]>26){s.water++;return false}});
+  s.cloud.scale.setScalar(.35+Math.min(1.5,s.water/350));
+  if(s.test){s.test.t-=dt;if(s.test.t<=0)this.endTest()}
+  setRead([['☀ Sun strength',Math.round(k*100)+'%','#ffd23f'],['Ocean surface temp',Math.round(14+14*k)+' °C'],s.test&&['Test timer',Math.ceil(s.test.t)+' s'],s.test&&['Water evaporated',s.test.n+' units','#5cc8ff']])},
+ endTest(){const s=this.s,t=s.test;s.test=null;s[t.kind]=t.n;const sl=$('#sun'),b=$('#stBtn');if(sl)sl.disabled=false;if(b)b.disabled=false;
+  const mx=Math.max(s.low||0,s.high||0,1);if($('#bl')){$('#bl').style.width=(s.low||0)/mx*100+'%';$('#nl').textContent=s.low??'–';$('#bh').style.width=(s.high||0)/mx*100+'%';$('#nh').textContent=s.high??'–'}
+  if(s.low!=null&&s.high!=null){const x=(s.high/Math.max(1,s.low)).toFixed(1);fb('ok',`<b>Result:</b> high sun evaporated <b>${s.high}</b> units and low sun only <b>${s.low}</b>. That is about <b>${x} times</b> as much! ${this.pred===0?'Your prediction was right.':'Compare that with your prediction.'}`);done()}
+  else fb('',`Recorded <b>${t.n}</b> units with ${t.kind} sun. Now set the sun to <b>${t.kind==='low'?'high (over 75%)':'low (under 35%)'}</b> and test again.`)},
+ steps:[
+  {k:'Discover',cam:[-.75,1.05,135,-15,6,0],t:'Welcome to <b>Sky Lab</b>! This island sits in a warm ocean. Water is always moving between the ocean, the sky and the land. That is the <em>water cycle</em>. Drag to look around, and pinch or scroll to zoom.'},
+  {k:'Discover',cam:[-1.2,1.25,105,-45,6,0],t:'The white dots are a <b>model</b> of water evaporating. Real water vapor is an invisible gas. When sunlight warms the ocean, some liquid water turns into vapor and rises into the air.'},
+  {k:'Predict',pred:['More water will evaporate','Less water will evaporate','The same amount will evaporate'],t:'<b>Make a prediction.</b> If the sun shines stronger on the ocean, what will happen to evaporation?'},
+  {k:'Experiment',wait:true,cam:[-1.2,1.2,115,-45,8,0],t:'Run a fair test. Set the sun to <b>low</b> (under 35%) and press <b>Start 10-second test</b>. Then set it to <b>high</b> (over 75%) and test again.',
+   enter(c,lv){c.innerHTML=`<div class="lbl"><span>☀ Sun strength</span><b id="sv">50%</b></div><input type="range" id="sun" min="0" max="100" value="50" aria-label="Sun strength"><button class="go" id="stBtn">Start 10-second test</button>
+    <div class="barRow"><span>Low sun</span><i id="bl"></i><span id="nl">–</span></div><div class="barRow"><span>High sun</span><i id="bh"></i><span id="nh">–</span></div>`;
+    const s=lv.s,sl=$('#sun');sl.value=Math.round(s.sun*100);$('#sv').textContent=sl.value+'%';sl.oninput=()=>{s.sun=sl.value/100;$('#sv').textContent=sl.value+'%'};
+    $('#stBtn').onclick=()=>{const k=s.sun;if(k>.35&&k<.75){fb('no','Pick <b>low</b> (under 35%) or <b>high</b> (over 75%) so the difference is easy to see.');return}
+     s.test={t:10,n:0,kind:k<=.35?'low':'high'};sl.disabled=true;$('#stBtn').disabled=true;fb('','Testing… keep watching the ocean.');sfx.click()}}},
+  {k:'Discover',cam:[-1.2,1.15,95,-50,20,-4],t:'Look at the cloud: it grew as vapor collected high in the sky. <b>Energy from the sun</b> powers evaporation. More energy means faster-moving water molecules, so more of them escape into the air as vapor.'},
+  {k:'Check',quiz:1,q:'Where does the energy that drives evaporation come from?',a:['The moon','The sun','Gravity','Wind from the mountain'],c:1,why:'The sun heats the ocean, and that energy turns liquid water into water vapor.'},
+  {k:'Check',quiz:1,q:'During evaporation, liquid water changes into…',a:['ice','salt','water vapor, a gas','rain'],c:2,why:'Evaporation is liquid water turning into an invisible gas called water vapor.'},
+  {k:'Check',quiz:1,q:'In your fair test, what happened when the sun was stronger?',a:['More water evaporated','Less water evaporated','Nothing changed','The ocean froze'],c:0,why:'More energy from the sun made more water evaporate.'}
+ ]},
+
+/* ===== Level 2: Cloud Maker (MS-ESS2-4, MS-ESS2-5) ===== */
+{title:'Cloud Maker',world:'island',std:['MS-ESS2-4','MS-ESS2-5'],badge:['Cloud Maker','☁️','Pushed air over a mountain and found the rain shadow'],
+ about:'Blow moist air up a mountain. Watch it cool, form a cloud and rain, then find the rain shadow.',
+ setup(){const p=new THREE.Group();p.add(new THREE.Mesh(new THREE.SphereGeometry(2.6,24,16),new THREE.MeshStandardMaterial({color:'#bfe9ff',transparent:true,opacity:.35,depthWrite:false})));
+  const cl=cloud(9,'#ffffff',3);cl.scale.setScalar(0);p.add(cl);const lb=at(label('Moist air','#5cc8ff',1.3),0,6.5,0);p.add(lb);TMP.add(p);
+  TMP.add(at(label('West: wind side','#5df2a2',1.5),-30,18,-26),at(label('East: past the mountain','#ffd23f',1.5),20,15,-30));
+  const ar=new THREE.ArrowHelper(new THREE.Vector3(1,0,0),new THREE.Vector3(-78,8,-6),14,'#ffffff',4,2.5);TMP.add(ar);TMP.add(at(label('Wind','#ffffff',1.2),-72,13,-6));
+  this.s={p,cl,lb,blow:false};this.reset()},
+ reset(){Object.assign(this.s,{x:-64,z:-6,c:0,T:26,alt:0,rw:0,re:0,fin:false});rain.clear()},
+ tick(dt){const s=this.s;if(s.blow&&s.x<44)s.x=Math.min(44,s.x+7.5*dt);
+  const y=Math.max(H(s.x,s.z),0)+3,alt=(y-3)/10,d=alt-s.alt;s.alt=alt;
+  if(d>0){if(s.c<=0&&s.T>14){s.T-=10*d;if(s.T<14)s.T=14}else{s.T-=6*d;s.c+=d*70}}
+  else if(d<0){if(s.c>0){s.T-=6*d;s.c=Math.max(0,s.c+d*90)}else s.T-=10*d}
+  if(s.c>45){const r=(s.c-35)*.6*dt;s.c-=r;if(s.x<1)s.rw+=r;else s.re+=r;for(let i=0;i<4;i++)rain.spawn(s.x+rnd(-4,4),y+rnd(-1,1),s.z+rnd(-3,3),2,-22,0,3)}
+  rain.update(dt,(i,j)=>{const p=rain.p;if(p[j+1]<Math.max(H(p[j],p[j+2]),0))return false});
+  s.p.position.set(s.x,y,s.z);s.cl.scale.setScalar(clamp(s.c/38,0,1.5));s.cl.userData.m.color.set(s.c>45?'#aab3bf':'#ffffff');s.lb.visible=s.c<5;
+  if(!s.fin&&s.x>=44){s.fin=true;this.result()}
+  setRead([['Height',Math.round(alt*1000)+' m'],['Air temperature',s.T.toFixed(1)+' °C',s.T<=14.05?'#5cc8ff':'#ffb347'],['Cloud forms at','14 °C (dew point)'],['Cloud',s.c>45?'Raining!':s.c>.5?'Yes':'No'],['Rain, west side',Math.round(s.rw)+' mm','#5df2a2'],['Rain, east side',Math.round(s.re)+' mm','#ffd23f']])},
+ result(){const s=this.s;fb('ok',`<b>Result:</b> the west side got <b>${Math.round(s.rw)} mm</b> of rain and the east side got only <b>${Math.round(s.re)} mm</b>. The air reached the east coast at <b>${s.T.toFixed(0)} °C</b>, warmer and drier than when it started. ${this.pred===0?'Your prediction was right!':'Check this against your prediction.'}`);done()},
+ steps:[
+  {k:'Discover',cam:[0,1.22,130,-8,10,0],t:'Warm air over the ocean is full of invisible water vapor. The <b>wind</b> blows from the west (left) toward the mountain. What happens when that moist air has to climb over it?'},
+  {k:'Predict',pred:['The west side, where the wind hits first','The east side, past the mountain','Both sides get the same rain'],t:'<b>Make a prediction.</b> When the wind pushes moist air over the mountain, which side of the island will get more rain?'},
+  {k:'Experiment',wait:true,cam:[0,1.25,125,-6,10,0],t:'<b>Hold the wind button</b> to push the air. Watch its temperature as it climbs. Push it all the way to the east coast.',
+   enter(c,lv){c.innerHTML='<button class="hold" id="blow">🌬 Hold to blow the wind</button><button id="again">↺ Start over</button>';holdBtn($('#blow'),v=>lv.s.blow=v);$('#again').onclick=()=>{lv.reset();ok=false;navUpdate();const f=ctl().querySelector('.fb');if(f)f.remove()}},
+   key(e,lv,down){if(e.key==='ArrowRight'){lv.s.blow=down;return true}}},
+  {k:'Discover',cam:[.25,1.0,120,8,8,-5],t:'Rising air <b>expands and cools</b>, because there is less air pressure higher up. When it cools to its <em>dew point</em>, water vapor <b>condenses</b> into tiny droplets: a cloud! Heavy droplets fall as rain. Sinking air on the east side warms up and dries out. That dry zone is a <b>rain shadow</b>. See the forest in the west and the desert in the east?'},
+  {k:'Check',quiz:1,q:'Why does air cool as it rises up the mountain?',a:['It gets farther from the ocean','Higher up there is less air pressure, so the rising air expands and cools','Snow touches it','The sun turns off'],c:1,why:'Rising air expands in lower pressure, and expanding air cools down.'},
+  {k:'Check',quiz:1,q:'What makes a cloud form?',a:['Smoke from the town','Air turning into water','Water vapor cooling and condensing into tiny droplets','Dust melting'],c:2,why:'Clouds are tiny droplets that form when water vapor cools and condenses.'},
+  {k:'Check',quiz:1,q:'Why is the east side of the island so dry?',a:['The air already dropped its rain on the west side, then sank and warmed','It is closer to the sun','Plants on the east drink all the rain','The ocean is saltier there'],c:0,why:'That is a rain shadow: the moisture rained out on the wind side.'}
+ ]},
+
+/* ===== Level 3: Water Cycle Run (MS-ESS2-4) ===== */
+{title:'Water Cycle Run',world:'island',std:['MS-ESS2-4'],badge:['Water Cycle Champ','💧','Took a droplet around the whole water cycle'],
+ about:'Be a water droplet. Choose each process to travel through the water cycle, then sort what the sun and gravity do.',
+ setup(){const P={ocean:[-50,.8,2],air:[-40,15,0],cloud:[-24,28,-4],snow:[-1,0,-6],ground:[-17,0,-14],plant:[-11,0,-22],gw:[-20,0,-6],river:[0,0,0]};
+  for(const k of['snow','ground','plant'])P[k][1]=H(P[k][0],P[k][2])+(k==='plant'?6:k==='snow'?1.2:.8);P.gw[1]=H(-20,-6)-3;const rp=RIVER.getPoint(.42);P.river=[rp.x,rp.y+.8,rp.z];
+  this.P={};for(const k in P)this.P[k]=new THREE.Vector3(...P[k]);
+  const NAME={ocean:'Ocean',cloud:'Cloud',snow:'Snowy peak',ground:'Farm soil',plant:'Tree',gw:'Groundwater (underground)',river:'River'};
+  for(const k in NAME)TMP.add(at(label(NAME[k],'#5cc8ff',.9),this.P[k].x,this.P[k].y+(k==='gw'?-1:4),this.P[k].z));
+  const cl=cloud(10);cl.position.copy(this.P.cloud);cl.scale.setScalar(.8);TMP.add(cl);
+  const tr=new THREE.Group(),tm=new THREE.MeshStandardMaterial({color:'#2f8f3b',flatShading:true});const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,4,8),new THREE.MeshStandardMaterial({color:'#7a5230'}));trunk.position.y=2;
+  [[0,5,3.2],[0,7.5,2.5]].forEach(([x,y,r])=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,4,8),tm);m.position.set(x,y,0);tr.add(m)});tr.add(trunk);tr.position.set(-11,H(-11,-22),-22);TMP.add(tr);
+  const d=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshStandardMaterial({color:'#4fd2ff',emissive:'#0d6aa0',roughness:.15,metalness:.1,transparent:true}));
+  const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:'#8fe6ff',blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,depthTest:false}));gl.scale.set(6,6,1);d.add(gl);
+  d.position.copy(this.P.ocean);TMP.add(d);this.s={d,cl,at:'ocean',mv:null,trips:0,used:new Set(),path:['ocean']}},
+ J:{ocean:{n:'the ocean',o:[['Evaporation','air'],['Precipitation',0,'Precipitation is water falling from clouds. You are already down in the ocean.'],['Infiltration',0,'Infiltration means soaking into soil. There is no soil to soak into out here!']]},
+  air:{n:'the air, as invisible water vapor',o:[['Runoff',0,'Runoff is water flowing over land. Right now you are a gas floating in the air.'],['Condensation','cloud'],['Melting',0,'Melting turns ice into liquid. You are a gas right now, not ice.']]},
+  cloud:{n:'a cloud, as a tiny droplet',o:[['Precipitation (rain)','ground'],['Precipitation (snow)','snow'],['Infiltration',0,'You are high in the sky. You have to reach the ground before you can soak into it.']]},
+  snow:{n:'the snowy peak, frozen as snow',o:[['Transpiration',0,'Transpiration happens in plants. You are frozen snow on a mountain.'],['Melting','river'],['Condensation',0,'Condensation turns a gas into a liquid. You are solid snow.']]},
+  ground:{n:'the farm soil',o:[['Infiltration','gw'],['Runoff','river'],['Uptake by roots','plant']]},
+  gw:{n:'groundwater, deep underground',o:[['Evaporation',0,'Deep underground the sun cannot heat you. Gravity slowly moves groundwater instead.'],['Groundwater flow','ocean']]},
+  plant:{n:'a tree',o:[['Transpiration','air'],['Runoff',0,'You are inside a tree. Plants let water out as vapor through tiny holes in their leaves.']]},
+  river:{n:'the river',o:[['Runoff (flow downhill)','ocean'],['Evaporation','air'],['Infiltration','gw']]}},
+ tick(dt){const s=this.s,d=s.d;
+  if(s.mv){const m=s.mv;m.t=Math.min(1,m.t+dt/2.3);const t=m.t,a=m.a,b=m.b,cx=(a.x+b.x)/2,cy=Math.max(a.y,b.y)+(m.to==='gw'||m.from==='gw'?2:8),cz=(a.z+b.z)/2,u=1-t;
+   d.position.set(u*u*a.x+2*u*t*cx+t*t*b.x,u*u*a.y+2*u*t*cy+t*t*b.y,u*u*a.z+2*u*t*cz+t*t*b.z);
+   if(m.to==='air'&&Math.random()<.5)vapor.spawn(d.position.x+rnd(-1,1),d.position.y,d.position.z+rnd(-1,1),0,2,0,1.2);
+   if(m.from==='cloud'&&Math.random()<.6)rain.spawn(d.position.x+rnd(-3,3),d.position.y+2,d.position.z+rnd(-3,3),0,-14,0,1.2);
+   if(t>=1){s.mv=null;this.arrive(m.to)}}
+  vapor.update(dt);rain.update(dt);
+  const st=s.at,sc=st==='air'?.5:st==='cloud'?.6:1;d.scale.lerp(new THREE.Vector3(sc,sc,sc),.1);d.material.color.set(st==='snow'?'#ffffff':'#4fd2ff');d.material.opacity=st==='air'?.55:1;
+  s.cl.scale.setScalar(lerp(s.cl.scale.x,st==='cloud'?1.3:.8,.05));
+  setRead([['Trips back to the ocean',s.trips+' of 2','#5cc8ff'],['Different processes',s.used.size+' of 6','#ffd23f'],['Your droplet is in',st==='moving'?'On the move…':this.J[st].n.split(',')[0]]])},
+ go(name,to,why){const s=this.s;if(s.mv||ok)return;
+  if(!to){sfx.bad();fb('no','✗ '+why);return}
+  sfx.click();s.used.add(name.replace(/ \(.*\)/,''));s.mv={from:s.at,to,a:s.d.position.clone(),b:this.P[to],t:0};s.at='moving';$$('#jOpts button').forEach(b=>b.disabled=true);
+  fb('',`<b>${name}</b>… your droplet is on its way.`);this.chips()},
+ arrive(to){const s=this.s;s.at=to;s.path.push(to);if(to==='ocean')s.trips++;sfx.click();
+  if(s.trips>=2&&s.used.size>=6){fb('ok',`You made it back to the ocean ${s.trips} times using <b>${s.used.size}</b> different processes. The water cycle never ends!`);this.opts();done();return}
+  if(to==='ocean')fb('ok',`Back in the ocean! Trip ${s.trips} done. ${s.used.size<6?`You have used ${s.used.size} of 6 processes, so try new paths next time.`:''}`);
+  else fb('',`You are now in <b>${this.J[to].n}</b>.`);this.opts()},
+ opts(){const o=$('#jOpts');if(!o)return;const s=this.s,J=this.J[s.at];o.innerHTML=`<div class="lbl"><span>Where can your droplet go next?</span></div>`+J.o.map((x,i)=>`<button class="ans" data-i="${i}">${x[0]}</button>`).join('');
+  o.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=J.o[+b.dataset.i];this.go(x[0],x[1],x[2])})},
+ chips(){const c=$('#jChips');if(!c)return;c.innerHTML=['Evaporation','Condensation','Precipitation','Melting','Runoff','Infiltration','Uptake by roots','Transpiration','Groundwater flow'].map(p=>`<span class="chip${this.s.used.has(p)?' got':''}">${p}</span>`).join('')},
+ steps:[
+  {k:'Discover',cam:[-1.1,1.15,90,-40,6,0],t:'Now <b>you are a water droplet</b> in the ocean (the glowing blue drop). The same water has been going around the water cycle for billions of years. Let\'s take a ride!'},
+  {k:'Experiment',wait:true,t:'Pick a process to move your droplet. <b>Goal:</b> get back to the ocean <b>2 times</b>, using at least <b>6 different processes</b>.',
+   enter(c,lv){c.innerHTML='<div id="jOpts" style="display:grid;gap:8px"></div><div class="chips" id="jChips"></div>';lv.opts();lv.chips();orb.follow=lv.s.d;orb.goal={th:-.9,ph:1.1,r:70,tg:lv.s.d.position.clone()}},
+   exit(){orb.follow=null}},
+  {k:'Sort',wait:true,cam:[-.6,1.1,120,-10,8,0],t:'What powers each process? Tap <b>☀ Sun</b> if it needs the sun\'s energy, or <b>⬇ Gravity</b> if gravity pulls the water. Then press <b>Check</b>.',
+   enter(c,lv){const items=[['Evaporation','sun'],['Precipitation','grav'],['Transpiration','sun'],['Runoff','grav'],['Melting snow','sun'],['Infiltration','grav']];let tried=false;
+    c.innerHTML=items.map(([n],i)=>`<div class="sortRow" data-i="${i}"><span>${n}</span><button data-v="sun">☀ Sun</button><button data-v="grav">⬇ Gravity</button></div>`).join('')+'<button class="go" id="chk">Check</button>';
+    c.querySelectorAll('.sortRow').forEach(r=>r.querySelectorAll('button').forEach(b=>b.onclick=()=>{r.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));r.classList.remove('bad','good');sfx.click()}));
+    $('#chk').onclick=()=>{let bad=0,empty=0;c.querySelectorAll('.sortRow').forEach(r=>{const s=r.querySelector('.sel'),want=items[+r.dataset.i][1];if(!s){empty++;return}const g=s.dataset.v===want;r.classList.toggle('good',g);r.classList.toggle('bad',!g);if(!g)bad++});
+     if(empty){fb('no','Sort every process first.');return}if(bad){if(!tried){tried=true;L.miss++}sfx.bad();fb('no',`${bad} not quite right (marked red). Think: does the water go <b>up</b> (needs energy) or <b>down</b> (gravity)?`);return}
+     fb('ok','Perfect! The <b>sun\'s energy</b> lifts water up and melts ice. <b>Gravity</b> pulls water back down to the land and the ocean.');done()}}},
+  {k:'Check',quiz:1,q:'What is transpiration?',a:['Rain soaking into soil','Water vapor leaving plant leaves','Water flowing downhill','Clouds forming'],c:1,why:'Plants pull water up from their roots and release it as vapor through their leaves.'},
+  {k:'Check',quiz:1,q:'Which force pulls rain and river water down toward the ocean?',a:['Sunlight','Magnetism','Gravity','Only the wind'],c:2,why:'Gravity pulls precipitation down and makes water flow downhill.'},
+  {k:'Check',quiz:1,q:'Does the water cycle use up Earth\'s water?',a:['Yes, a little is destroyed each year','No, the same water keeps moving and changing state','Yes, clouds keep it forever','Only in summer'],c:1,why:'Water changes between solid, liquid and gas and moves around, but it is not used up.'}
+ ]},
+
+/* ===== Level 4: Air Mass Clash (MS-ESS2-5) ===== */
+{title:'Air Mass Clash',world:'island',std:['MS-ESS2-5'],badge:['Front Forecaster','⛈️','Moved air masses and forecast the weather'],
+ about:'Push a cold air mass into warm, humid air. See the storms along the front and forecast the weather in Rivertown.',
+ setup(){this.s={mode:null,p:0,hist:{},flash:0,nextBolt:1}},
+ dome(col,sx,sy,sz,op){const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.25,transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide}));m.scale.set(sx,sy,sz);return m},
+ build(mode){const s=this.s;while(TMP.children.length)TMP.remove(TMP.children[0]);rain.clear();s.mode=mode;s.p=0;s.hist={};const g=s.g=new THREE.Group();TMP.add(g);
+    if(mode==='cold'){s.cold=this.dome('#a8dcff',28,10,50,.55);s.warm=this.dome('#ff5a3c',50,16,64,.32);g.add(s.cold,s.warm);
+   s.cL=label('Cold, dry air','#7fc8ff',1.7);s.wL=label('Warm, humid air','#ff9a6b',1.7);g.add(s.cL,s.wL);
+   s.cl=[];for(let i=0;i<5;i++){const c=cloud(12,'#7f8a99',3.5);c.scale.set(1.4,2.8,1.4);c.position.z=-36+i*18;s.cl.push(c);g.add(c)}}
+  else{s.cold=this.dome('#a8dcff',40,10,56,.55);g.add(s.cold);s.cL=label('Cold air','#7fc8ff',1.7);g.add(s.cL);s.wL=null;
+   s.wedge=new THREE.Mesh(new THREE.BoxGeometry(90,1.2,80),new THREE.MeshStandardMaterial({color:'#ff7a5c',transparent:true,opacity:.28,depthWrite:false}));s.wedge.rotation.z=.16;g.add(s.wedge);
+   s.wl=at(label('Warm, humid air slides up and over','#ff9a6b',1.5),0,0,0);g.add(s.wl);
+   s.cl=[[8,7,'#8f99a6',1.6,.6],[24,13,'#c9d1da',1.5,.35],[44,22,'#ffffff',1.3,.18]].map(([dx,y,col,sxz,sy])=>{const c=new THREE.Group();for(let z=-30;z<=30;z+=15){const p=cloud(10,col,5);p.position.z=z;c.add(p)}c.scale.set(sxz,sy,1.2);c.userData={dx,y};g.add(c);return c})}},
+ tick(dt){const s=this.s;if(!s.mode){rain.update(dt);setRead([]);return}
+  const fx=s.mode==='cold'?lerp(-80,0,s.p):lerp(-90,6,s.p),d=TOWN.x-fx;let T,hum,pr,sky,col;
+  if(s.mode==='cold'){s.cold.position.x=fx-28;s.warm.position.x=fx+50;s.cL.position.set(fx-26,14,-30);s.wL.position.set(Math.min(fx+36,22),20,-30);s.cl.forEach(c=>{c.position.x=fx+2;c.position.y=17});
+   if(Math.random()<.7)for(let i=0;i<5;i++)rain.spawn(fx+rnd(-2,6),12,rnd(-40,40),0,-26,0,1);
+   T=13+13*sm(-14,14,d);hum=Math.round(40+45*sm(-14,14,d));pr=1006+6*sm(0,50,d)+14*sm(0,40,-d);
+   sky=d>18?'Warm and muggy 🌤':d>-12?'Thunderstorm! ⛈':'Clear, cool, dry ☀';col=d>18?'#ffb347':d>-12?'#ff6b5b':'#5cc8ff';
+   s.nextBolt-=dt;if(s.nextBolt<0&&Math.abs(d)<30){s.nextBolt=rnd(.8,2.6);s.flash=.12;setTimeout(()=>sfx.thunder(),300)}}
+  else{s.cold.position.x=fx+40;s.cL.position.set(Math.min(fx+40,40),14,-34);s.wedge.position.set(fx+44,7,0);s.wl.position.set(fx+36,15,-30);s.cl.forEach(c=>{c.position.x=fx+c.userData.dx;c.position.y=c.userData.y});
+   if(Math.random()<.6)for(let i=0;i<4;i++)rain.spawn(fx+rnd(0,18),6,rnd(-40,40),0,-14,0,1);
+   T=12+12*(1-sm(-5,5,d));hum=d>45?50:d>25?60:d>-5?95:80;pr=Math.round(1014-8*(1-sm(0,60,d)));
+   sky=d>45?'Clear and cool ☀':d>25?'High, thin clouds 🌥':d>-5?'Gray sky, steady rain 🌧':'Warm and humid 🌤';col=d>25?'#5cc8ff':d>-5?'#a9c4dc':'#ffb347'}
+  rain.update(dt,(i,j)=>{const p=rain.p;if(p[j+1]<Math.max(H(p[j],p[j+2]),0))return false});
+  if(s.flash>0){s.flash-=dt;hemi.intensity=2.2;S.background.set('#e8f2ff')}else{hemi.intensity=.75;S.background.copy(SKY).multiplyScalar(s.mode==='cold'?lerp(1,.55,1-sm(10,40,Math.abs(d))):lerp(1,.7,sm(-10,30,d)*(1-sm(30,50,d))))}
+  s.T=T;const k=Math.round(s.p*100);if(s.hist[k]===undefined||Math.abs(s.hist[k]-T)>.01){s.hist[k]=T;const cv=$('#tchart');if(cv)chart(cv,s.hist,8,30,s.mode==='cold'?'#5cc8ff':'#ff9a6b')}
+  setRead([['Rivertown sky',sky,col],['Temperature',T.toFixed(0)+' °C'],['Humidity',hum+'%'],['Air pressure',Math.round(pr)+' hPa']]);
+  if(s.p>=.97)done()},
+ slider(c,lv,mode,txt){lv.build(mode);c.innerHTML=`<div class="lbl"><span>${txt}</span><b id="pv">0%</b></div><input type="range" id="front" min="0" max="100" value="0" aria-label="${txt}"><canvas class="chart" id="tchart" width="380" height="120"></canvas>`;
+  $('#front').oninput=e=>{lv.s.p=e.target.value/100;$('#pv').textContent=e.target.value+'%'};chart($('#tchart'),{},8,30,'#fff')},
+ steps:[
+  {k:'Discover',cam:[.2,.85,175,-35,4,0],enter(c,lv){lv.build('cold')},t:'An <b>air mass</b> is a huge body of air with about the same temperature and humidity all through it. A <b>warm, humid</b> air mass (red) sits over Rivertown. A <b>cold, dry</b> air mass (blue) is coming from the west.'},
+  {k:'Predict',pred:['Storms, then cooler and drier weather','It will get hotter and more humid','Nothing will change'],t:'<b>Make a prediction.</b> What will Rivertown\'s weather do when the cold air arrives?'},
+  {k:'Experiment',wait:true,cam:[.2,.85,170,-35,6,0],t:'Drag the slider to <b>move the cold air mass</b> all the way across Rivertown. Watch the weather station and the temperature graph.',
+   enter(c,lv){lv.slider(c,lv,'cold','Move the cold air mass →')}},
+  {k:'Discover',cam:[.3,1.1,150,-10,8,0],t:'The edge where two air masses meet is a <b>front</b>. At a <em>cold front</em>, heavy cold air shoves under the warm air and pushes it up fast. Fast-rising warm, wet air cools quickly and builds tall thunderclouds. After the front: cooler, drier air and rising pressure.'},
+  {k:'Experiment',wait:true,cam:[.2,.85,175,-30,6,0],t:'Now a <b>warm front</b>: warm air pushes into cold air. Drag the slider to move it across Rivertown and compare the weather.',
+   enter(c,lv){lv.slider(c,lv,'warm','Move the warm front →')}},
+  {k:'Discover',cam:[.3,1.05,160,-10,8,0],t:'At a <em>warm front</em>, warm air slides up and over the cold air slowly, like a gentle ramp. High thin clouds come first, then thick gray clouds and <b>hours of steady rain</b>, then warmer weather. Forecasters watch moving air masses and fronts to predict the weather.'},
+  {k:'Check',quiz:1,q:'The boundary where two different air masses meet is called a…',a:['current','front','jet','pole'],c:1,why:'Weather often changes quickly along fronts.'},
+  {k:'Check',quiz:1,q:'Why do thunderstorms often form along a cold front?',a:['Cold air is lighter and floats up','The ocean boils','Cold, heavy air pushes warm, moist air up quickly, so its vapor condenses','Warm air sinks'],c:2,why:'Fast-rising warm, moist air cools and condenses into tall storm clouds.'},
+  {k:'Check',quiz:1,q:'Forecast time! A cold, dry air mass is moving toward a warm, humid town. What should the forecast say?',a:['Storms, then cooler and drier','Hot and muggy all week','A slow warm-up with steady rain','No change at all'],c:0,why:'That is a cold front: storms first, then cooler, drier air.'}
+ ]},
+
+/* ===== Level 5: Uneven Heating (MS-ESS2-6) ===== */
+{title:'Uneven Heating',world:'globe',std:['MS-ESS2-6'],badge:['Heat Mapper','🌍','Measured sunlight from equator to pole and saw winds curve'],
+ about:'Aim sunlight at different places on Earth, then spin the planet to see why the big wind belts curve.',
+ setup(){globe.rotation.y=0;winds.o.visible=false;const beam=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,1,24,1,true),new THREE.MeshBasicMaterial({color:'#ffe680',transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));
+  const patch=new THREE.Mesh(new THREE.CircleGeometry(1.5,48),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.85,side:THREE.DoubleSide}));patch.matrixAutoUpdate=false;
+  TMP.add(beam,patch);this.s={lat:0,rec:{},spin:false,spinT:0,beam,patch,winds:false};this.aim(0)},
+ aim(lat){const s=this.s,p=lat*Math.PI/180,c=Math.cos(p),sn=Math.sin(p);const px=10*c,py=10*sn,len=60-px;
+  s.beam.scale.set(1,len,1);s.beam.rotation.z=Math.PI/2;s.beam.position.set(px+len/2,py,0);
+  const n=new THREE.Vector3(c,sn,0),t=new THREE.Vector3(-sn,c,0),z=new THREE.Vector3(0,0,1),M=new THREE.Matrix4().makeBasis(t,z,n);
+  M.multiply(new THREE.Matrix4().makeScale(1/Math.max(c,.17),1,1));M.setPosition(px+n.x*.08,py+n.y*.08,0);s.patch.matrix.copy(M)},
+ tick(dt){const s=this.s;if(s.winds){updateWinds(dt,s.spin);if(s.spin){globe.rotation.y+=dt*.35;s.spinT+=dt;if(s.spinT>5)done()}}
+  if(s.beam.visible){const c=Math.cos(s.lat*Math.PI/180);setRead([['Latitude',Math.round(s.lat)+'° '+(s.lat<1?'(equator)':'north')],['Sunlit patch size',(1/Math.max(c,.17)).toFixed(1)+'× bigger'],['Energy per square',Math.round(c*100)+'%','#ffd23f'],['Ground temperature',Math.round(-25+55*c)+' °C',c>.7?'#ff9a6b':'#5cc8ff']])}
+  else setRead([['Earth spinning',s.spin?'Yes':'No'],['Orange','Trade winds','#ffb347'],['Blue','Westerlies','#6fe3ff'],['White','Polar winds','#ffffff']])},
+ steps:[
+  {k:'Discover',cam:[.35,1.35,40,0,0,0],t:'Zoom out to the whole planet! Sunlight comes from the right. The yellow beam is one same-sized bundle of sunlight. It shines on Earth along the <b>equator</b>.'},
+  {k:'Predict',pred:['At the equator','Halfway to the pole','Near the pole','The same everywhere'],t:'<b>Make a prediction.</b> Where will the same beam of sunlight heat the ground the most?'},
+  {k:'Experiment',wait:true,cam:[.5,1.3,36,0,2,0],t:'Move the beam with the slider. <b>Record</b> a measurement at the <b>equator</b> (0 to 15°), the <b>middle</b> (30 to 55°) and <b>near the pole</b> (65° or more).',
+   enter(c,lv){const s=lv.s;c.innerHTML=`<div class="lbl"><span>Latitude (north)</span><b id="lv">0°</b></div><input type="range" id="lat" min="0" max="80" value="0" aria-label="Latitude"><button class="go" id="rec">📋 Record</button><table class="tbl" id="rt"></table>`;
+    const draw=()=>{$('#rt').innerHTML='<tr><th>Place</th><th>Patch</th><th>Energy</th><th>Temp</th></tr>'+['Equator','Middle','Near pole'].map(n=>{const r=s.rec[n];return`<tr><td>${n}</td><td>${r?r[0]:'–'}</td><td>${r?r[1]:'–'}</td><td>${r?r[2]:'–'}</td></tr>`}).join('')};draw();
+    $('#lat').oninput=e=>{s.lat=+e.target.value;$('#lv').textContent=s.lat+'°';lv.aim(s.lat)};
+    $('#rec').onclick=()=>{const a=s.lat,n=a<=15?'Equator':a>=30&&a<=55?'Middle':a>=65?'Near pole':null;if(!n){fb('no','Move the beam into one of the three zones first.');return}
+     const c=Math.cos(a*Math.PI/180);s.rec[n]=[(1/Math.max(c,.17)).toFixed(1)+'×',Math.round(c*100)+'%',Math.round(-25+55*c)+'°C'];draw();sfx.click();
+     if(Object.keys(s.rec).length===3){fb('ok',`<b>Result:</b> near the pole the same sunlight spreads over a much bigger patch, so each square gets less energy. The equator gets the most. ${lv.pred===0?'Your prediction was right!':'Compare this with your prediction.'}`);done()}
+     else fb('',`Recorded the ${n.toLowerCase()}. ${3-Object.keys(s.rec).length} more to go.`)}}},
+  {k:'Discover',cam:[.3,1.25,38,0,0,0],enter(c,lv){lv.s.beam.visible=false;lv.s.patch.visible=false;lv.s.winds=true;winds.o.visible=true},t:'This <b>uneven heating</b> makes air move. Warm air near the equator <b>rises</b>, and cooler air flows in along the ground to replace it. These moving streaks are a model of the big wind belts. Right now the planet is <b>not spinning</b>, so the winds blow straight north or south.'},
+  {k:'Experiment',wait:true,cam:[.25,1.2,34,0,0,0],t:'Real Earth spins! Turn on the spin and watch for 5 seconds. What happens to the winds?',
+   enter(c,lv){c.innerHTML='<button class="go" id="spin">🌍 Spin the Earth</button>';$('#spin').onclick=e=>{lv.s.spin=!lv.s.spin;e.target.classList.toggle('on',lv.s.spin);e.target.textContent=lv.s.spin?'⏸ Stop spinning':'🌍 Spin the Earth';sfx.click()}}},
+  {k:'Discover',cam:[.4,1.3,38,0,0,0],t:'With the Earth spinning, the winds <b>curve</b>. Near the equator the <b>trade winds</b> curve to blow from the east. Farther north the <b>westerlies</b> blow from the west. Uneven heating plus Earth\'s spin set up global winds, and those winds push the ocean too. Next level!'},
+  {k:'Check',quiz:1,q:'Why is the equator warmer than the poles?',a:['The equator is closer to the sun','Sunlight hits it more directly, so the energy is packed into a smaller area','The poles never get any sunlight','Oceans are only at the equator'],c:1,why:'Direct sunlight concentrates energy. Slanted sunlight spreads the same energy over a bigger area.'},
+  {k:'Check',quiz:1,q:'What does air heated near the equator do?',a:['It rises','It sinks','It freezes','It stops moving'],c:0,why:'Warm air is less dense, so it rises, and cooler air flows in to replace it.'},
+  {k:'Check',quiz:1,q:'What makes the big wind belts curve instead of blowing straight north or south?',a:['Mountains','Ocean waves','The moon','Earth\'s rotation (spin)'],c:3,why:'Earth\'s spin deflects moving air and water. This is called the Coriolis effect.'}
+ ]},
+
+/* ===== Level 6: Currents & Climate (MS-ESS2-6) ===== */
+{title:'Currents & Climate',world:'basin',std:['MS-ESS2-6'],badge:['Climate Detective','🔎','Tracked ocean currents and solved every town\'s climate'],
+ about:'Turn on the winds to start the ocean currents, measure two coastal towns, then solve the Climate Detective case.',
+ setup(){resetBasin();this.s={}},
+ tick(dt){updateBasin(dt);const b=basin,m=this.s.meas;
+  setRead([['Winds',b.on?'On':'Off',b.on?'#5df2a2':null],['Time running',Math.floor(b.t)+' s'],m&&['Water at Port Ember',m[0].toFixed(0)+' °C','#ff9a6b'],m&&['Water at Cape Chill',m[1].toFixed(0)+' °C','#7fc8ff']])},
+ steps:[
+  {k:'Discover',cam:[0,.42,118,5,0,2],t:'Here is an ocean between two made-up continents. Each dot is a bit of water, colored by its temperature: <b style="color:#ff7a5c">red is warm</b>, <b style="color:#7fc8ff">blue is cold</b>. The equator is at the bottom. Two towns sit at the <b>same latitude</b>: Port Ember and Cape Chill.'},
+  {k:'Predict',pred:['Port Ember (west side of the ocean)','Cape Chill (east side of the ocean)','They will stay the same'],t:'<b>Make a prediction.</b> When the winds start pushing the ocean, which town will end up next to warmer water?'},
+  {k:'Experiment',wait:true,cam:[0,.42,118,5,0,2],t:'Press <b>Turn on the winds</b>. Watch the water for at least 10 seconds, then <b>measure</b> the water temperature at both towns.',
+   enter(c,lv){c.innerHTML='<button class="go" id="wind">🌬 Turn on the winds</button><button id="meas" disabled>🌡 Measure both towns</button>';
+    $('#wind').onclick=e=>{basin.on=true;basin.arrows.visible=true;e.target.disabled=true;sfx.click();fb('','The winds are pushing the surface water. Watch where the warm water goes…')};
+    $('#meas').onclick=()=>{const a=basinTemp(BW),b=basinTemp(BE);lv.s.meas=[a,b];sfx.click();
+     if(a-b<3){fb('','The currents need more time. Wait a little longer and measure again.');return}
+     fb('ok',`<b>Result:</b> water at Port Ember is <b>${a.toFixed(0)} °C</b> but only <b>${b.toFixed(0)} °C</b> at Cape Chill, even though they are the same distance from the equator! ${lv.pred===0?'Your prediction was right.':'Compare with your prediction.'}`);done()};
+    lv.s.wait=setInterval(()=>{const m=$('#meas');if(m&&basin.t>=10)m.disabled=false},300)},
+   exit(lv){clearInterval(lv.s.wait)}},
+  {k:'Discover',cam:[0,.42,118,5,0,2],t:'The winds plus Earth\'s spin turn the water in a giant loop called a <b>gyre</b>. A <b>warm current</b> carries heat from the equator up past Port Ember. A <b>cold current</b> brings cold water down past Cape Chill. Real example: the warm Gulf Stream flows up the east coast of the United States, and the cold California Current keeps San Francisco cool and foggy.'},
+  {k:'Solve',wait:true,cam:[0,.42,118,5,0,2],t:'<b>Climate Detective!</b> Climate is the usual weather of a place over many years. Use the clues to pick each town\'s climate.',
+   enter(c,lv){const O=['Hot and rainy all year','Dry desert, few clouds','Cool, foggy summers','Cold all year'];
+    const T=[['Palmbay','Right on the equator, with warm ocean all around. Warm, wet air rises here almost every day.',0,'Direct sunlight all year plus rising, moist air means lots of rain.'],
+     ['Dustvale','On the east side of tall mountains. The winds blow in from the west.',1,'The mountains catch the rain, so Dustvale sits in a rain shadow.'],
+     ['Cape Chill','A coast at the middle latitudes, right next to a cold ocean current.',2,'The cold current cools the air, so summers are cool and often foggy.'],
+     ['Icefield','Near the North Pole. Sunlight always comes in at a low slant.',3,'Slanted sunlight spreads out, so there is little energy to warm the ground.']];
+    const got=new Set(),tried=new Set();
+    c.innerHTML=T.map((t,i)=>`<div class="town" id="tw${i}"><h4>${t[0]}</h4><p>${t[1]}</p><select data-i="${i}" aria-label="Climate of ${t[0]}"><option value="">Choose a climate…</option>${O.map((o,k)=>`<option value="${k}">${o}</option>`).join('')}</select><div class="fb" style="display:none;margin-top:6px"></div></div>`).join('');
+    c.querySelectorAll('select').forEach(s=>s.onchange=()=>{const i=+s.dataset.i,t=T[i],box=$('#tw'+i),f=box.querySelector('.fb');if(s.value==='')return;f.style.display='block';
+     if(+s.value===t[2]){box.className='town ok';f.className='fb ok';f.textContent='✓ '+t[3];s.disabled=true;got.add(i);sfx.good();if(got.size===4){fb('ok','Case closed! Latitude, mountains and ocean currents all shape a place\'s climate.');done()}}
+     else{box.className='town no';f.className='fb no';f.textContent='Not quite. Read the clues again: what do the sun, the mountains or the ocean do here?';sfx.bad();if(!tried.has(i)){tried.add(i);L.miss++}}})}},
+  {k:'Check',quiz:1,q:'Why did Port Ember have warmer water than Cape Chill?',a:['It is closer to the North Pole','A current carried warm water from near the equator past it','The sun only shines there','Its water is saltier'],c:1,why:'Ocean currents move heat from warm places to cooler ones.'},
+  {k:'Check',quiz:1,q:'What mainly drives surface ocean currents like these?',a:['Winds, with Earth\'s spin turning them','Fish swimming','Rivers flowing into the ocean','Earthquakes'],c:0,why:'Global winds push the surface water, and Earth\'s spin bends the currents into loops.'},
+  {k:'Check',quiz:1,q:'A city sits next to a cold ocean current. Compared with an inland city at the same latitude, its summers are probably…',a:['hotter','exactly the same','cooler','snowier'],c:2,why:'Cold ocean water cools the air above it, so coastal summers are cooler.'}
+ ]}
+];
+
+/* ---------- step engine ---------- */
+function navUpdate(){const b=$('#pNext');b.disabled=!ok;b.textContent=si>=L.steps.length-1?'Finish ✓':'Next ▶'}
+function startLevel(i){if(L)leave();L=LV[i];L.i=i;L.miss=0;L.pred=null;vapor.clear();rain.clear();useWorld(L.world);L.setup&&L.setup();si=-1;st=null;
+  $('#hTitle').textContent=`Level ${i+1}: ${L.title}`;$('#hXP').textContent=`⭐ ${save.xp} XP`;setRead([]);show('hud');next()}
+function leave(){if(st&&st.exit)st.exit(L);while(TMP.children.length)TMP.remove(TMP.children[0]);vapor.clear();rain.clear();orb.follow=null;if(winds)winds.o.visible=false;if(globe)globe.rotation.y=0;
+  if('speechSynthesis' in window)speechSynthesis.cancel();L=null;st=null;useWorld('island');setRead([])}
+function next(){if(st&&st.exit)st.exit(L);si++;if(si>=L.steps.length)return finish();st=L.steps[si];ok=!(st.wait||st.quiz||st.pred);
+  $('#pStep').innerHTML=`<span>${st.k}</span>Step ${si+1} of ${L.steps.length}`;const c=ctl();c.innerHTML='';
+  const txt=st.quiz?`<b>Question:</b> ${st.q}`:st.t;$('#pText').innerHTML=txt;if(st.cam)camTo(st.cam);
+  if(st.quiz)quiz(st,c);else if(st.pred)predict(st,c);if(st.enter)st.enter(c,L);navUpdate();speak(txt);$('#panel').scrollTop=0}
+function quiz(q,c){let tried=false;q.a.forEach((a,k)=>{const b=document.createElement('button');b.className='ans';b.textContent=a;c.appendChild(b);
+  b.onclick=()=>{if(ok)return;if(k===q.c){b.classList.add('ok');if(!tried)save.xp+=10;fb('ok','✓ Correct! '+q.why);c.querySelectorAll('.ans').forEach(x=>x.disabled=true);done();speak('Correct! '+q.why)}
+   else{b.classList.add('no');b.disabled=true;sfx.bad();if(!tried){tried=true;L.miss++}fb('no','Not quite. Think about what you saw in the lab, and try another answer.')}}})}
+function predict(p,c){p.pred.forEach((a,k)=>{const b=document.createElement('button');b.className='ans';b.textContent=a;c.appendChild(b);
+  b.onclick=()=>{c.querySelectorAll('.ans').forEach(x=>x.classList.toggle('pick',x===b));L.pred=k;fb('','📝 Prediction saved. Now let\'s test it! There is no wrong answer for a prediction.');if(!ok){ok=true;navUpdate();sfx.click()}}})}
+function finish(){const i=L.i,stars=L.miss===0?3:L.miss===1?2:1,first=!save.badges.includes(i);
+  save.stars[i]=Math.max(save.stars[i]||0,stars);save.un=Math.max(save.un,i+2);save.xp+=first?100:25;if(first)save.badges.push(i);store();sfx.win();
+  $('#dT').textContent=i===LV.length-1?'You finished Sky Lab! 🎉':`Level ${i+1} complete!`;$('#dS').innerHTML=starStr(stars);
+  $('#dP').textContent=`${stars===3?'Perfect! Every answer right on the first try.':stars===2?'Great work! One answer needed a second try.':'Nice job! Play again any time to earn more stars.'} You have ${save.xp} XP.`;
+  const b=L.badge;$('#dB').innerHTML=`<div class="ic">${b[1]}</div><div style="text-align:left"><b>${b[0]}</b><br><small style="color:var(--dim)">${b[2]}</small></div>`;
+  $('#dNext').style.display=i<LV.length-1?'':'none';$('#dNext').onclick=()=>startLevel(i+1);leave();show('done')}
+const starStr=n=>'★'.repeat(n)+`<i>${'★'.repeat(3-n)}</i>`;
+
+/* ---------- screens ---------- */
+function show(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));$('#hud').classList.toggle('on',id==='hud');hudOn=id==='hud';resize();
+  orb.spin=id==='hud'?0:.05;if(id==='levels')renderLevels();if(id==='badges')renderBadges();if(id==='menu'||id==='levels'||id==='badges')camTo([-.5,1.08,150,0,6,0])}
+function unlocked(i){return TEACH||i<save.un}
+function renderLevels(){$('#lvXP').textContent=`⭐ ${save.xp} XP`;$('#lvGrid').innerHTML=LV.map((l,i)=>{const u=unlocked(i);return`<button class="card lv ${u?'play':'lock'}" data-i="${i}" ${u?'':'aria-disabled="true"'}>
+   <div class="n">Level ${i+1}${u?'':' · 🔒 Locked'}</div><h3>${l.badge[1]} ${l.title}</h3><p>${l.about}</p><div>${l.std.map(s=>`<span class="std">${s}</span>`).join('')}</div><div class="stars">${starStr(save.stars[i]||0)}</div></button>`}).join('');
+  $$('#lvGrid .lv').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(unlocked(i))startLevel(i);else sfx.bad()})}
+function renderBadges(){const st=Object.values(save.stars).reduce((a,b)=>a+b,0);
+  $('#stats').innerHTML=`<div class="stat"><b>${save.xp}</b>XP earned</div><div class="stat"><b>${st}/${LV.length*3}</b>Stars</div><div class="stat"><b>${save.badges.length}/${LV.length}</b>Badges</div>`;
+  $('#bdList').innerHTML=LV.map((l,i)=>`<div class="card badge ${save.badges.includes(i)?'got':''}"><div class="ic">${l.badge[1]}</div><div><h3 style="font-size:19px">${l.badge[0]}</h3><p>${l.badge[2]}</p></div></div>`).join('');
+  $('#stdTable').innerHTML='<tr><th>Level</th><th>Standard</th><th>What students do</th></tr>'+LV.map((l,i)=>`<tr><td>${i+1}. ${l.title}</td><td>${l.std.join(', ')}</td><td>${l.about}</td></tr>`).join('')}
+$$('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+$('#bPlay').onclick=()=>{sfx.click();const n=LV.findIndex((l,i)=>unlocked(i)&&!save.stars[i]);startLevel(n<0?0:n)};
+$('#bLevels').onclick=()=>show('levels');$('#bBadges').onclick=()=>show('badges');
+$('#hMenu').onclick=()=>{leave();show('levels')};$('#dLv').onclick=()=>show('levels');
+$('#pNext').onclick=()=>{if(ok){sfx.click();next()}};
+const vb=$('#hVoice');const vSet=()=>{vb.textContent=save.voice?'🔊':'🔈';vb.setAttribute('aria-pressed',save.voice)};vSet();
+vb.onclick=()=>{save.voice=!save.voice;store();vSet();if(save.voice&&st)speak($('#pText').innerHTML);else if('speechSynthesis' in window)speechSynthesis.cancel()};
+addEventListener('keydown',e=>{if(L&&st&&st.key&&st.key(e,L,true))e.preventDefault()});addEventListener('keyup',e=>{if(L&&st&&st.key)st.key(e,L,false)});
+
+/* ---------- main loop ---------- */
+let last=performance.now(),T=0,fpsT=0,fpsN=0,qual=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  if(world==='island'){const p=ocean.geometry.attributes.position,a=p.array;for(let i=0;i<a.length;i+=3)a[i+1]=.35*Math.sin(oceanBase[i]*.08+T*1.2)+.25*Math.sin(oceanBase[i+2]*.11+T*.9);p.needsUpdate=true;ocean.geometry.computeVertexNormals();
+    ambClouds.forEach((c,i)=>{c.position.x+=dt*(1.5+i*.3);if(c.position.x>140)c.position.x=-140})}
+  if(L&&L.tick)L.tick(dt);updateCam(dt);R.render(S,CAM);
+  fpsN++;fpsT+=dt;if(fpsT>2.5){const f=fpsN/fpsT;fpsN=fpsT=0;if(f<24&&qual<2&&!/[?&]hq/.test(location.search)){qual++;PR=qual===1?Math.min(PR,1):.75;R.setPixelRatio(PR);resize()}}}
+function boot(){buildIsland();buildGlobe();buildBasin();useWorld('island');$('#loading').style.display='none';show('menu');requestAnimationFrame(loop)}
+window.__sk={LV,startLevel,next,get L(){return L},get si(){return si},get ok(){return ok},basin:()=>basin,save:()=>save};
+(document.fonts&&document.fonts.ready?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(boot);
+</script>
+</body>
+</html>
