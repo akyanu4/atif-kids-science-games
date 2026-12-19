@@ -6,6 +6,13 @@ Educational science games for middle school, playable in any web browser.
 | --- | --- | --- |
 | Cell Quest: The Microscopic Adventure | `cell-quest/` | Grade 6 3D cell-biology adventure: drive a micro-rover through an animal cell and run organelle facilities such as the mitochondria power plant. World 2, **The Genetics & Life Adventure**, adds DNA, chromosomes, genes, heredity and reproduction (Module 1 playable; see `cell-quest/docs/`). |
 
+## Adding a game
+
+1. Put the game in its own folder with an `index.html`, for example `fraction-fair/index.html`. Use relative links so it works on any host.
+2. Open the root `index.html`, find the `GAMES` list near the bottom, and add one entry (copy an existing one). The comment above the list explains each field.
+3. Set `status: "live"` when it is playable, or `"soon"` to show a greyed-out "Coming soon" card. A new `subject` gets its own filter button automatically.
+4. Add a row to the table above.
+
 ## How it works
 
 Every game is a static page (plain HTML and JavaScript). Cell Quest loads Three.js r149 from jsDelivr and saves progress in the browser's localStorage, so no server, build step, or database is needed.
@@ -16,4 +23,4 @@ Every game is a static page (plain HTML and JavaScript). Cell Quest loads Three.
 2. Keep the framework preset as **Other**, with no build command and no output directory.
 3. Click **Deploy**.
 
-The home page lists the games, and Cell Quest is at `/cell-quest/`. Every push to `main` redeploys the site.
+The home page is the games platform, Cell Quest is at `/cell-quest/` and Isle of Why is at `/science-adventure/`. Every push to `main` redeploys the site.
