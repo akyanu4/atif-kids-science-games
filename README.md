@@ -4,7 +4,7 @@ Educational science games for middle school, playable in any web browser.
 
 | Game | Path | About |
 | --- | --- | --- |
-| Cell Quest: The Microscopic Adventure | `cell-quest/` | Grade 6 3D cell-biology adventure: drive a micro-rover through an animal cell and run organelle facilities such as the mitochondria power plant. World 2, **The Genetics & Life Adventure**, adds all 8 modules (12 levels) on DNA, chromosomes, genes, heredity and reproduction (Module 1 playable; see `cell-quest/docs/`). |
+| Cell Quest: The Microscopic Adventure | `cell-quest/` | Grade 6 3D cell-biology adventure: drive a micro-rover through an animal cell and run organelle facilities such as the mitochondria power plant. World 2, **The Genetics & Life Adventure**, adds all 8 modules (12 levels) on DNA, chromosomes, genes, heredity and reproduction World 3, **The Body Systems Expedition** (MS-LS1-3), adds 6 levels on cells, tissues, organs, the heart, lungs, digestion and how body systems work together. See `cell-quest/docs/`. |
 
 ## Adding a game
 

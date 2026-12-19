@@ -363,9 +363,9 @@ kbd{font:700 14px Fredoka;background:rgba(255,255,255,.15);border-radius:6px;pad
 </div></section>
 
 <section id="gw" class="screen"><div class="wrap">
-  <div class="top"><h2>World 2: The Genetics &amp; Life Adventure</h2><button class="back" data-back>Back</button></div>
-  <p>Become a young genetic scientist. Drive around a research campus and run its labs to discover how living things inherit traits, reproduce, grow and develop.</p>
-  <p class="small">Built around the California NGSS middle-school life science standards MS-LS1-4, MS-LS1-5, MS-LS3-1 and MS-LS3-2. These standards are for grades 6 to 8. All 8 modules and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.</p>
+  <div class="top"><h2 id="gwH">World 2: The Genetics &amp; Life Adventure</h2><button class="back" data-back>Back</button></div>
+  <p id="gwBlurb">Become a young genetic scientist. Drive around a research campus and run its labs to discover how living things inherit traits, reproduce, grow and develop.</p>
+  <p class="small" id="gwStd">Built around the California NGSS middle-school life science standards MS-LS1-4, MS-LS1-5, MS-LS3-1 and MS-LS3-2. These standards are for grades 6 to 8. All 8 modules and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.</p>
   <button class="mbtn big" id="gwPlay" style="max-width:360px">Play World 2</button>
   <div id="gwGrid"></div>
 </div></section>
@@ -424,10 +424,13 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 
 /* ---------- save ---------- */
 const KEY='cellquest.v1';
-const fresh=()=>({unlocked:1,xp:0,stars:{},badges:[],found:[],asked:0,firstTry:0,muted:false,daily:{last:'',streak:0},g:{unlocked:1,stars:{},cur:null,genes:0,log:{}}});
+const fresh=()=>({unlocked:1,xp:0,stars:{},badges:[],found:[],asked:0,firstTry:0,muted:false,daily:{last:'',streak:0},g:{unlocked:1,stars:{},cur:null,genes:0,log:{}},w3:{unlocked:1,stars:{},cur:null,log:{}},w4:{unlocked:1,stars:{},cur:null,log:{}},w5:{unlocked:1,stars:{},cur:null,log:{}}});
 let save=fresh();
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){save=Object.assign(fresh(),s);save.g=Object.assign(fresh().g,save.g||{})}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){save=Object.assign(fresh(),s);['g','w3','w4','w5'].forEach(k=>save[k]=Object.assign(fresh()[k],save[k]||{}))}}catch(e){}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+/* worlds 2+ share one engine; CW is the world being played (set further down) */
+const WORLDS={};let CW=null;
+const SG=()=>save[CW.sk];
 
 /* ---------- sound (Web Audio, no files) ---------- */
 let AC=null,master=null,hum=null,humG=null,hum2=null,humLP=null;
@@ -589,7 +592,7 @@ function renderMenu(){
   else{$('#bPlay').innerHTML='Play game <small>Microscope, then Level 1</small>';$('#bCont').style.display='none'}
   $('#lvSub').textContent=Object.keys(save.stars).length+' of 8 done';
   $('#achSub').textContent=save.badges.length+' badges';
-  {const d=Object.keys(save.g.stars).length;$('#gwSub').textContent=d?d+' of 12 done':'NEW';}
+  Object.values(WORLDS).forEach(w=>{const e=$('#'+w.sub);if(e){const d=Object.keys(save[w.sk].stars).length;e.textContent=d?d+' of '+w.GLV.length+' done':'NEW'}});
   $('#dailySub').textContent=save.daily.last===today()?'Done today · streak '+save.daily.streak:'Ready! +50 XP';
   setMuted(save.muted);
 }
@@ -602,7 +605,7 @@ function renderLevels(){
 function renderAch(){
   const lv=Object.keys(save.stars).length, sc=save.asked?Math.round(100*save.firstTry/save.asked):0;
   const totalStars=Object.values(save.stars).reduce((a,b)=>a+b,0);
-  $('#achStats').innerHTML=[[save.xp,'XP earned'],[totalStars+' / 24','Stars'],[lv+' / 8','Levels complete'],[save.asked?sc+'%':'–','Science knowledge score (right first time)'],[save.found.length+' / 7','Organelles scanned'],[Object.keys(save.g.stars).length+' / 12','World 2 levels complete'],[save.daily.streak||0,'Daily challenge streak']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
+  $('#achStats').innerHTML=[[save.xp,'XP earned'],[totalStars+' / 24','Stars'],[lv+' / 8','Levels complete'],[save.asked?sc+'%':'–','Science knowledge score (right first time)'],[save.found.length+' / 7','Organelles scanned'],...Object.values(WORLDS).map(w=>[Object.keys(save[w.sk].stars).length+' / '+w.GLV.length,w.short+' levels complete']),[save.daily.streak||0,'Daily challenge streak']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
   $('#achOrg').innerHTML=SCAN_KEYS.map(k=>`<span class="chip ${save.found.includes(k)?'got':''}">${save.found.includes(k)?ORG[k].name:'???'}</span>`).join('');
   $('#achBadges').innerHTML=BADGES.map(b=>{const g=save.badges.includes(b.id);return `<div class="card badge ${g?'got':''}"><div class="ic">${b.ic}</div><div><h3 style="font-size:18px">${b.n}</h3><p>${b.d}</p></div></div>`}).join('');
 }
@@ -624,7 +627,7 @@ $('#bCont').onclick=()=>playIntro(resumeGame);
 $('#bDaily').onclick=()=>{audio();startDaily()};
 $('#bSound').onclick=()=>{audio();setMuted(!save.muted)};
 $('#muteB').onclick=()=>{audio();setMuted(!save.muted)};
-$('#bTeach').onclick=()=>{save.unlocked=8;save.g.unlocked=Math.max(save.g.unlocked,G_BUILT);store();renderLevels();toast('All 8 levels unlocked, plus every World 2 level built so far.')};
+$('#bTeach').onclick=()=>{save.unlocked=8;Object.values(WORLDS).forEach(w=>save[w.sk].unlocked=Math.max(save[w.sk].unlocked,w.built));store();renderLevels();toast('All 8 levels unlocked, plus every level in the other worlds.')};
 $('#lvGrid').addEventListener('click',e=>{const c=e.target.closest('[data-lv]');if(c)startLevel(+c.dataset.lv)});
 $('#lvGrid').addEventListener('keydown',e=>{const c=e.target.closest('[data-lv]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();startLevel(+c.dataset.lv)}});
 addEventListener('pointerdown',audio,{once:true});
@@ -641,7 +644,7 @@ function card({kick,title,body,art,btn='Continue',extra=''},after){
 let dailyRun=null;
 function quiz(key,after){
   const d=Q[key];let first=true;SFX.scan();
-  const lg=d.g?(save.g.log[key]||(save.g.log[key]={n:0,first:0,wrong:[]})):null;
+  const lg=d.g?(SG().log[key]||(SG().log[key]={n:0,first:0,wrong:[]})):null;
   openModal(`<div class="kick">${d.k||'Science challenge'}</div><h2 style="font-size:clamp(22px,4.4vw,30px)">${d.q}</h2><div class="opts">${d.o.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCD'[i]}</b>${o}</button>`).join('')}</div><div id="fb"></div><div class="row" id="qrow"></div>`,null);
   const opts=$$('#mbox .opt');
   opts.forEach(b=>b.onclick=()=>{
@@ -982,7 +985,7 @@ $('#prompt').addEventListener('click',()=>{if(mode==='play')actPressed=true});
 function togglePause(){
   if(mode!=='play')return;
   mode='paused';resetKeys();
-  openModal(`<div class="kick">Paused</div><h2>Take a breather</h2><p class="small">${L.g?'World 2 · ':''}Level ${L.n}: ${(L.g?GLV:LEVELS)[L.n-1].t}</p><div class="row"><button class="pri" id="pRes">Resume</button><button class="sec" id="pRestart">Restart level</button><button class="sec" id="pSound">Sound: ${save.muted?'off':'on'}</button><button class="sec" id="pMenu">Main menu</button></div><p class="small" style="margin-top:14px">Controls: <kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> boost, drag the mouse to look around, scroll to zoom, <kbd>E</kbd> scan or use, <kbd>M</kbd> sound, <kbd>Esc</kbd> pause.</p>`,null);
+  openModal(`<div class="kick">Paused</div><h2>Take a breather</h2><p class="small">${L.g?CW.short+' · ':''}Level ${L.n}: ${(L.g?GLV:LEVELS)[L.n-1].t}</p><div class="row"><button class="pri" id="pRes">Resume</button><button class="sec" id="pRestart">Restart level</button><button class="sec" id="pSound">Sound: ${save.muted?'off':'on'}</button><button class="sec" id="pMenu">Main menu</button></div><p class="small" style="margin-top:14px">Controls: <kbd>W A S D</kbd> or arrows to drive, <kbd>Space</kbd> boost, drag the mouse to look around, scroll to zoom, <kbd>E</kbd> scan or use, <kbd>M</kbd> sound, <kbd>Esc</kbd> pause.</p>`,null);
   const resume=()=>{$('#modal').classList.remove('on');mode='play';resetKeys()};
   $('#pRes').onclick=resume;
   $('#pRestart').onclick=()=>{$('#modal').classList.remove('on');L.g?gStart(L.n):startLevel(L.n)};
@@ -1171,7 +1174,7 @@ function missionOpen(){const mi=$('#mission');mi.classList.remove('mini');clearT
 $('#mission').addEventListener('pointerdown',e=>{e.stopPropagation();const mi=$('#mission');if(mi.classList.contains('mini'))missionOpen();else{clearTimeout(missT);if(smallScreen())mi.classList.add('mini')}});
 function nextStep(){
   const st=L.def.steps;addXP(25);SFX.step();toast('Mission complete: '+st[L.step].t+'  +25 XP',true);
-  L.step++;if(L.g)save.g.cur={n:L.n,step:L.step,xp:L.xp,inv:Object.assign({},L.inv)};else save.cur={n:L.n,step:L.step,xp:L.xp};store();if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
+  L.step++;if(L.g)SG().cur={n:L.n,step:L.step,xp:L.xp,inv:Object.assign({},L.inv)};else save.cur={n:L.n,step:L.step,xp:L.xp};store();if(L.step<st.length)enterStep();else{updMission();L.def.final(finishLevel)}
 }
 function finishLevel(){
   const def=L.def;L.done=true;
@@ -2058,8 +2061,8 @@ FAC.mito={
    each lab is a FAC config. Built in phases: Module 1 (Levels 1-3)
    is playable now; later modules are listed on the world map.
    ================================================================ */
-let G_BUILT=3; // levels playable so far (raised as modules are added)
-const GMODS=[
+let G_BUILT=3; // levels playable so far in the current world
+let GMODS=[
  {n:1,t:'The Genetic Library',d:'DNA, chromosomes and genes',lv:[1,2,3],badge:'g_mod1'},
  {n:2,t:'The Family Tree',d:'Passing traits from parents to offspring',lv:[4]},
  {n:3,t:'The Trait Laboratory',d:'Alleles and Punnett squares',lv:[5]},
@@ -2068,8 +2071,8 @@ const GMODS=[
  {n:6,t:'The Pollination Mission',d:'Flowers, pollen, seeds and fruit',lv:[8]},
  {n:7,t:'Two Ways to Create Life',d:'Sexual and asexual reproduction, variation',lv:[9,10]},
  {n:8,t:'The Growth Experiment',d:'Genes and environment',lv:[11]},
- {n:9,t:'Final challenge',d:'Everything together',lv:[12]}];
-const GLV=[
+ {n:9,t:'Final challenge',d:'Everything together',lv:[12],fin:1}];
+let GLV=[
  {t:'Discover the DNA World',lab:'dna',g:['Collect DNA bases around the campus','Spin up and unzip the double helix','Match the base pairs']},
  {t:'DNA and Chromosomes',lab:'chromo',g:['Collect protein spools','Pack DNA into a chromosome','Pair chromosomes from two parents']},
  {t:'Find the Genes',lab:'dna',g:['Load a chromosome into the gene scanner','Find 5 hidden genes','Connect DNA, chromosomes and genes']},
@@ -2082,7 +2085,7 @@ const GLV=[
  {t:'Genetic Variation Ecosystem',lab:'variation',g:['Build a varied population','Change the environment','Watch who survives and reproduces']},
  {t:'The Growth Experiment',lab:'growth',g:['Grow plants in different conditions','Compare plant varieties','Separate genes from environment']},
  {t:'The Ultimate Genetics Challenge',lab:'helix',g:['Mixed missions from every lab','Final science challenge']}];
-const LABS=[
+let LABS=[
  {k:'dna',n:'DNA Research Laboratory',a:-25,c:0x38e1ff,lv:1},
  {k:'chromo',n:'Chromosome Discovery Center',a:25,c:0xff6fa8,lv:2},
  {k:'family',n:'Family Genetics Laboratory',a:65,c:0xffd23f,lv:4},
@@ -2151,7 +2154,7 @@ function letterSprite(ch,col,size){const c=document.createElement('canvas');c.wi
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(size,size,1);return s}
 
 /* ---- the campus scene (built the first time World 2 opens) ---- */
-const GW={scene:null,solids:[],items:[],foxes:[],labels:[],t:0};
+let GW={scene:null,solids:[],items:[],foxes:[],labels:[],t:0};
 function buildCampus(){
   if(GW.scene)return;
   const sc=new THREE.Scene();GW.scene=sc;
@@ -2227,6 +2230,7 @@ function label2(sc,text,pos){const c=document.createElement('canvas');c.width=51
   GW.labels.push(s);return s}
 function labIcon(top,l){
   const m=c=>gloss(c,{emissive:c,emissiveIntensity:.35});
+  if(l.mk){l.mk(top);return}
   if(l.k==='dna'){const h=makeHelix({seq:[...'ATGCATGCAT'],h:6,r:1.1,turns:1.2,s:.22});h.position.y=3;top.add(h);top.userData.spin=h}
   else if(l.k==='chromo'){const x=new THREE.Group();[-.5,.5].forEach(r=>{const c=new THREE.Mesh(new THREE.CapsuleGeometry(.7,4,6,12),m(0xff6fa8));c.rotation.z=r;x.add(c)});x.position.y=3;top.add(x);top.userData.spin=x}
   else if(l.k==='family'){[[0,4.4],[-1.8,1.6],[1.8,1.6]].forEach(([x,y],i)=>{const s=new THREE.Mesh(HX.sph,m([0xffd23f,0xff6fa8,0x38e1ff][i]));s.scale.setScalar(.9);s.position.set(x,y,0);top.add(s)});
@@ -2240,7 +2244,7 @@ function labIcon(top,l){
   else if(l.k==='growth'){[[-1.3,2],[1.3,4]].forEach(([x,h])=>{const s=new THREE.Mesh(HX.cyl,mat(0x3fa34d));s.scale.set(.2,h,.2);s.position.set(x,h/2,0);top.add(s);const lf=new THREE.Mesh(HX.sph,m(0xa8e05f));lf.scale.set(.8,.4,.8);lf.position.set(x,h,0);top.add(lf)})}
 }
 /* refresh lab signs, barriers and doors for the current level */
-function labOpen(l){return l.lv<=G_BUILT&&l.lv<=save.g.unlocked}
+function labOpen(l){return l.lv<=G_BUILT&&l.lv<=SG().unlocked}
 function refreshLabs(){LABS.forEach(l=>{const open=labOpen(l);l.bar.visible=!open;l.doorM.material.opacity=open?.45:.15;
   const built=l.lv<=G_BUILT;l.sub.userData.draw(open?'Open: drive in':built?'Opens at Level '+l.lv:'Opens in a later update',open?'#5df2a2':built?'#ffd23f':'#9cc9d4')})}
 
@@ -2259,7 +2263,7 @@ function gClearItems(){GW.items.forEach(i=>GW.scene.remove(i.g));GW.items.length
 
 /* ---- level definitions (steps reuse the Cell Quest mission box) ---- */
 const near=(k,d)=>{const l=LAB(k);return Math.hypot(car.pos.x-l.door.x,car.pos.z-l.door.z)<(d||13)};
-const GDEF={
+let GDEF={
 1:{intro:{title:'Welcome to the Genetic Library',art:'gdna',body:`<p>You’ve arrived at a research campus where young scientists discover how living things pass on their characteristics. Every lab here studies a different secret of life.</p><p>Your first stop is the <b>DNA Research Laboratory</b>. DNA is built from four chemical <b>bases</b>, written A, T, G and C. The lab needs some before you can run its machines.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag to look around · <kbd>E</kbd> use · <kbd>Esc</kbd> pause. On a tablet, use the joystick.</p>`,btn:'Start exploring'},
   spawn:()=>{for(let i=0;i<8;i++)gSpawn('base','ATGC'[i%4])},
   steps:[
@@ -2285,6 +2289,21 @@ const GDEF={
   assess:['g_gn_pred','g_gn_expl'],badge:'g_genes',teaser:''}
 };
 const LAB_FAC=n=>n===3?'genes':null;
+/* ---- worlds: World 2 and later worlds share this engine. CW is the world being played. ---- */
+function useWorld(w){CW=w;GW=w.GW;LABS=w.LABS;GDEF=w.GDEF;GLV=w.GLV;GMODS=w.GMODS;G_BUILT=w.built}
+WORLDS[2]={id:2,sk:'g',short:'World 2',sub:'gwSub',GW,LABS,GDEF,GLV,GMODS,built:3,last:12,build:()=>buildCampus(),
+  title:'World 2: The Genetics &amp; Life Adventure',
+  blurb:'Become a young genetic scientist. Drive around a research campus and run its labs to discover how living things inherit traits, reproduce, grow and develop.',
+  std:'Built around the California NGSS middle-school life science standards MS-LS1-4, MS-LS1-5, MS-LS3-1 and MS-LS3-2. These standards are for grades 6 to 8. All 8 modules and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.',
+  stdShort:'MS-LS1-4, MS-LS1-5, MS-LS3-1, MS-LS3-2',champ:'Genetics Champion!',
+  done:'You finished every lab on the campus: DNA, genes, inheritance, Punnett squares, mutations, life cycles, pollination, reproduction, variation and growth. You are a true young geneticist!',
+  amb(dt,t){GW.helix.rotation.y+=dt*.25;GW.floaters.forEach(f=>{f.s.position.y=f.y+Math.sin(t*.6+f.ph)*2});
+    GW.foxes.forEach(f=>{f.turn-=dt;if(f.turn<=0){f.turn=rnd(2,5);f.dh=rnd(-1,1)}f.h+=(f.dh||0)*dt;const p=f.m.position;
+    p.x+=Math.sin(f.h)*f.sp*dt;p.z+=Math.cos(f.h)*f.sp*dt;const r=Math.hypot(p.x,p.z);if(r>50||r<16){f.h=Math.atan2(-p.x,-p.z)+(r<16?Math.PI:0)}
+    for(const l of LABS){const d=Math.hypot(p.x-l.p.x,p.z-l.p.z);if(d<16)f.h=Math.atan2(p.x-l.p.x,p.z-l.p.z)}
+    if(G&&mode==='play'&&Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<6)f.h=Math.atan2(p.x-car.pos.x,p.z-car.pos.z);
+    f.m.rotation.y=f.h;p.y=Math.abs(Math.sin(t*8+f.ph))*.25})}};
+CW=WORLDS[2];
 /* a standard lab level: (optional collecting) -> drive to lab -> run it in Play mode -> 3 questions -> thinking questions */
 function labLevel(o){const L0=LAB(o.lab),steps=[];
   if(o.collect){const c=o.collect;steps.push({t:c.t,item:1,d:()=>c.d(Math.min(c.n,L.inv[c.type]||0)),ok:()=>(L.inv[c.type]||0)>=c.n,target:()=>gNearestItem(c.type)})}
@@ -2305,8 +2324,8 @@ function gNearestItem(type){let b=null,bd=1e9;for(const i of GW.items)if(i.type=
 
 let G=false,gfly=null;
 function gStart(n,resume){
-  if(n>Math.min(G_BUILT,save.g.unlocked))return;
-  audio();buildCampus();refreshLabs();
+  if(n>Math.min(G_BUILT,SG().unlocked))return;
+  audio();CW.build();refreshLabs();
   hideScreens();$('#modal').classList.remove('on');$('#hud').classList.add('on','g2');dailyRun=null;
   GW.beacon.visible=false;arrowG.visible=false;
   $('#bScan').textContent='Use';
@@ -2316,10 +2335,10 @@ function gStart(n,resume){
   L={g:true,n,def:{show:[],steps:def.steps,drain:[0,0],final:f=>gAssess()},step:0,inv:{base:0,spool:0},flags:{},xp:0,qFirst:0,qTotal:0,aFirst:0,aTotal:0,done:false,mt:0,fullWarn:0,drove:0,turned:0,boostT:0,inNuc:false};
   gClearItems();def.spawn();
   buildRes();hudXP();updMission();$('#statPill').style.display='none';
-  if(resume&&save.g.cur&&save.g.cur.n===n&&save.g.cur.step>0){L.step=Math.min(save.g.cur.step,def.steps.length-1);L.xp=save.g.cur.xp||0;Object.assign(L.inv,save.g.cur.inv||{});hudXP();updMission()}
-  else{save.g.cur={n,step:0,xp:0};store()}
+  const cur=SG().cur;if(resume&&cur&&cur.n===n&&cur.step>0){L.step=Math.min(cur.step,def.steps.length-1);L.xp=cur.xp||0;Object.assign(L.inv,cur.inv||{});hudXP();updMission()}
+  else{SG().cur={n,step:0,xp:0};store()}
   // intro animation: fly over the campus, then land behind the rover
-  mode='gfly';gfly={t:0,dur:5.5,done:()=>{mode='play';card({kick:`World 2 · Level ${n} · ${GLV[n-1].t}`,title:def.intro.title,art:GART[def.intro.art],body:def.intro.body,btn:def.intro.btn||'Start mission'},()=>{updMission()})}};
+  mode='gfly';gfly={t:0,dur:5.5,done:()=>{mode='play';card({kick:`${CW.short} · Level ${n} · ${GLV[n-1].t}`,title:def.intro.title,art:GART[def.intro.art],body:def.intro.body,btn:def.intro.btn||'Start mission'},()=>{updMission()})}};
   toast('Tap to skip the fly-over');
 }
 function gFlyUpdate(dt){
@@ -2338,11 +2357,11 @@ function gLeave(){if(!G)return;G=false;$('#bScan').textContent='Scan';gClearItem
 function gAction(){
   for(const l of LABS){if(Math.hypot(car.pos.x-l.door.x,car.pos.z-l.door.z)>11)continue;
     if(!labOpen(l))return{l:l.lv<=G_BUILT?`${l.n}: opens at Level ${l.lv}`:`${l.n}: opens in a later update`,lock:true,f:()=>{SFX.try();toast(l.lv<=G_BUILT?'Finish the earlier levels to open this lab.':'This lab is still being built. It opens in a later update!')}};
-    const cur=l.rooms.find(r=>r.lv===L.n),open=l.rooms.filter(r=>r.lv<=G_BUILT&&r.lv<=save.g.unlocked);
+    const cur=l.rooms.find(r=>r.lv===L.n),open=l.rooms.filter(r=>r.lv<=G_BUILT&&r.lv<=SG().unlocked);
     if(cur)return{l:'Enter: '+(l.rooms.length>1?cur.n:l.n),f:()=>enterFacility(cur.fac)};
     if(open.length>1)return{l:'Enter the '+l.n,f:()=>gPickRoom(l,open)};
     return{l:'Enter the '+l.n,f:()=>enterFacility(open[0].fac)}}
-  if(L.n===12&&Math.hypot(car.pos.x,car.pos.z)<17&&GDEF[12]&&GDEF[12].monument)return GDEF[12].monument();
+  if(GDEF[L.n]&&GDEF[L.n].monument&&Math.hypot(car.pos.x,car.pos.z)<17)return GDEF[L.n].monument();
   return null;
 }
 function gPickRoom(l,rooms){openModal(`<div class="kick">${l.n}</div><h2>Which room?</h2><div class="opts">${rooms.map((r,i)=>`<button class="opt" data-r="${i}"><b>${i+1}</b>${r.n} (Level ${r.lv})</button>`).join('')}</div><div class="row"><button class="sec" data-close>Cancel</button></div>`,null);bindClose();
@@ -2372,7 +2391,7 @@ function gUpdate(dt){
   for(let i=GW.items.length-1;i>=0;i--){const it=GW.items[i],p=it.g.position;p.y=1.8+Math.sin(t*2+it.ph)*.5;it.g.rotation.y+=dt*1.5;
     if(Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<4.2){GW.scene.remove(it.g);GW.items.splice(i,1);L.inv[it.type]=(L.inv[it.type]||0)+1;addXP(3);SFX.collect();
       toast(it.type==='base'?`Base ${it.ch} collected! ${({A:'A pairs with T',T:'T pairs with A',G:'G pairs with C',C:'C pairs with G'})[it.ch]}.`:GTOK[it.type]?GTOK[it.type].msg:'Protein spool collected! DNA wraps around proteins like these.');
-      if(save.g.cur)save.g.cur.inv=Object.assign({},L.inv);updMission()}}
+      if(SG().cur)SG().cur.inv=Object.assign({},L.inv);updMission()}}
   if(!L.done){const s=L.def.steps[L.step];if(s&&s.ok&&s.ok())nextStep()}
   L.mt-=dt;if(L.mt<=0){L.mt=.5;updMission()}
   const act=gAction(),pr=$('#prompt');
@@ -2385,15 +2404,9 @@ function gUpdate(dt){
   setHum(.05+Math.min(1,Math.abs(car.speed)/42)*.17,85+Math.abs(car.speed)*3.2);
 }
 function gAmbient(dt,t){
-  if(!GW.scene)return;GW.helix.rotation.y+=dt*.25;
-  LABS.forEach((l,i)=>{const u=l.icon.userData;if(u.spin)u.spin.rotation.y+=dt*.8;if(u.flap)u.flap.children.forEach((w,j)=>w.rotation.y=(j?-1:1)*Math.sin(t*6)*.6);l.icon.position.y=10.5+Math.sin(t*1.5+i)*.3});
-  GW.floaters.forEach(f=>{f.s.position.y=f.y+Math.sin(t*.6+f.ph)*2});
+  if(!GW.scene)return;CW.amb&&CW.amb(dt,t);
+  LABS.forEach((l,i)=>{const u=l.icon.userData;if(u.spin)u.spin.rotation.y+=dt*.8;if(u.flap)u.flap.children.forEach((w,j)=>w.rotation.y=(j?-1:1)*Math.sin(t*6)*.6);if(u.beat){const k=1+Math.max(0,Math.sin(t*7))*.12;u.beat.scale.setScalar(k)}l.icon.position.y=10.5+Math.sin(t*1.5+i)*.3});
   GW.beacon.material.opacity=.14+Math.sin(t*3)*.05;
-  GW.foxes.forEach(f=>{f.turn-=dt;if(f.turn<=0){f.turn=rnd(2,5);f.dh=rnd(-1,1)}f.h+=(f.dh||0)*dt;const p=f.m.position;
-    p.x+=Math.sin(f.h)*f.sp*dt;p.z+=Math.cos(f.h)*f.sp*dt;const r=Math.hypot(p.x,p.z);if(r>50||r<16){f.h=Math.atan2(-p.x,-p.z)+(r<16?Math.PI:0)}
-    for(const l of LABS){const d=Math.hypot(p.x-l.p.x,p.z-l.p.z);if(d<16)f.h=Math.atan2(p.x-l.p.x,p.z-l.p.z)}
-    if(G&&mode==='play'&&Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<6)f.h=Math.atan2(p.x-car.pos.x,p.z-car.pos.z);
-    f.m.rotation.y=f.h;p.y=Math.abs(Math.sin(t*8+f.ph))*.25});
   const cp=camera.position;GW.labels.forEach(s=>{if(s===GW.foxTip){s.visible=cp.distanceTo(s.position)<40;return}s.material.opacity=cp.distanceTo(s.position)<110?1:0});
 }
 function gDrawMap(){
@@ -2418,14 +2431,14 @@ function gFinish(){
   const labFirst=!!L.flags.labAllFirst,asFirst=(L.qFirst-L.aStart.f)===(L.qTotal-L.aStart.t);
   const extra=[[labFirst,'Lab questions right first time'],[asFirst,'Thinking questions right first time']],stars=1+extra.filter(x=>x[0]).length;
   L.xp+=100+25*stars;
-  const modEnd=GMODS.find(m=>m.lv[m.lv.length-1]===n),earned=[def.badge].concat(modEnd&&modEnd.badge?[modEnd.badge]:[]).filter(id=>id&&!save.badges.includes(id));earned.forEach(id=>save.badges.push(id));
-  save.g.stars[n]=Math.max(save.g.stars[n]||0,stars);save.g.unlocked=Math.max(save.g.unlocked,Math.min(G_BUILT,n+1));
-  const gained=L.xp;save.xp+=gained;L.xp=0;save.g.cur=null;store();hudXP();updMission();refreshLabs();SFX.win();
+  const modEnd=GMODS.find(m=>m.lv[m.lv.length-1]===n&&m.lv.length>0),earned=[def.badge].concat(modEnd&&modEnd.badge?[modEnd.badge]:[]).filter(id=>id&&!save.badges.includes(id));earned.forEach(id=>save.badges.push(id));
+  const sg=SG();sg.stars[n]=Math.max(sg.stars[n]||0,stars);sg.unlocked=Math.max(sg.unlocked,Math.min(G_BUILT,n+1));
+  const gained=L.xp;save.xp+=gained;L.xp=0;sg.cur=null;store();hudXP();updMission();refreshLabs();SFX.win();
   const nx=n<G_BUILT?n+1:0;
-  card({kick:`World 2 · Level ${n} complete`,title:n===12?'Genetics Champion!':modEnd&&modEnd.n<9?`Module ${modEnd.n} complete!`:'Mission accomplished!',
+  card({kick:`${CW.short} · Level ${n} complete`,title:n===CW.last?CW.champ:modEnd&&!modEnd.fin&&!CW.noMods?`Module ${modEnd.n} complete!`:'Mission accomplished!',
     body:`<div class="bigstars">${starStr(stars)}</div><p class="small" style="text-align:center">★ Finished the level${extra.map(x=>` &nbsp; ${x[0]?'★':'☆'} ${x[1]}`).join('')}</p>
     <p style="text-align:center"><b style="color:#ffd23f;font-size:24px">+${gained} XP</b>${earned.length?'<br>New badge: <b>'+earned.map(id=>BADGES.find(b=>b.id===id).n).join(', ')+'</b>':''}</p>
-    ${nx?`<div class="fn"><b>Next: Level ${nx}, ${GLV[nx-1].t}.</b> ${def.teaser||''}</div>`:n===12?'<div class="fn">You finished every lab on the campus: DNA, genes, inheritance, Punnett squares, mutations, life cycles, pollination, reproduction, variation and growth. You are a true young geneticist!</div>':'<div class="fn">You finished every level built so far. More labs open in the next update!</div>'}`,
+    ${nx?`<div class="fn"><b>Next: Level ${nx}, ${GLV[nx-1].t}.</b> ${def.teaser||''}</div>`:n===CW.last?`<div class="fn">${CW.done}</div>`:'<div class="fn">You finished every level built so far. More labs open in the next update!</div>'}`,
     btn:nx?'Next level':'Keep exploring',extra:`${nx?'<button class="sec" id="dStay">Keep exploring</button>':''}<button class="sec" id="dMenu">Main menu</button>`},nx?()=>gStart(nx):null);
   if(nx)$('#dStay').onclick=()=>{modalReturn=null;closeModal()};
   $('#dMenu').onclick=()=>{modalReturn=null;$('#modal').classList.remove('on');toMenu()};
@@ -2433,15 +2446,16 @@ function gFinish(){
 
 /* ---- World 2 map screen ---- */
 function renderGW(){
-  $('#gwGrid').innerHTML=GMODS.map(m=>`<div class="sect">${m.n<9?'Module '+m.n+': ':''}${m.t} <small style="font:700 14px Nunito;color:var(--dim)">${m.d}</small></div><div class="grid">${m.lv.map(n=>{
-    const Lv=GLV[n-1],st=save.g.stars[n]||0,built=n<=G_BUILT,open=built&&n<=save.g.unlocked;
+  $('#gwH').innerHTML=CW.title;$('#gwBlurb').innerHTML=CW.blurb;$('#gwStd').innerHTML=CW.std;$('#gwPlay').textContent='Play '+CW.short;
+  $('#gwGrid').innerHTML=GMODS.map(m=>`<div class="sect">${!m.fin&&!CW.noMods?'Module '+m.n+': ':''}${m.t} <small style="font:700 14px Nunito;color:var(--dim)">${m.d}</small></div><div class="grid">${m.lv.map(n=>{
+    const Lv=GLV[n-1],st=SG().stars[n]||0,built=n<=G_BUILT,open=built&&n<=SG().unlocked;
     const tag=open?(st?'<span class="tag go">Play again</span>':'<span class="tag go">Play</span>'):built?'<span class="tag">Finish Level '+(n-1)+' to unlock</span>':'<span class="tag">Coming in a later update</span>';
     return `<div class="card lv ${open?'play':'lock'}" ${open?`data-glv="${n}" tabindex="0" role="button"`:''}><div class="n">LEVEL ${n}</div><h3>${Lv.t}</h3>${built?`<div class="stars">${starStr(st)}</div>`:''}<ul>${Lv.g.map(x=>'<li>'+x+'</li>').join('')}</ul>${tag}</div>`}).join('')}</div>`).join('');
 }
 $('#gwGrid').addEventListener('click',e=>{const c=e.target.closest('[data-glv]');if(c)gStart(+c.dataset.glv)});
 $('#gwGrid').addEventListener('keydown',e=>{const c=e.target.closest('[data-glv]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();gStart(+c.dataset.glv)}});
-$('#bGW').onclick=()=>show('gw');
-$('#gwPlay').onclick=()=>{const c=save.g.cur,u=Math.min(G_BUILT,save.g.unlocked);if(c&&c.n<=u)gStart(c.n,true);else{let n=1;while(n<u&&save.g.stars[n])n++;gStart(n)}};
+$('#bGW').onclick=()=>{useWorld(WORLDS[2]);show('gw')};
+$('#gwPlay').onclick=()=>{const sg=SG(),c=sg.cur,u=Math.min(G_BUILT,sg.unlocked);if(c&&c.n<=u)gStart(c.n,true);else{let n=1;while(n<u&&sg.stars[n])n++;gStart(n)}};
 
 
 /* ================================================================
@@ -3112,7 +3126,7 @@ g_mu_expl:{g:1,k:'Explanation question',q:'Why are there more white Glimmerfoxes
 BADGES.push({id:'g_family',n:'Family Tree Builder',d:'World 2: complete Level 4',ic:'🌳'},{id:'g_mod2',n:'Heredity Detective',d:'World 2: finish Module 2',ic:'H'},
  {id:'g_punnett',n:'Punnett Pro',d:'World 2: complete Level 5',ic:'▦'},{id:'g_mod3',n:'Trait Predictor',d:'World 2: finish Module 3',ic:'%'},
  {id:'g_mutation',n:'Mutation Researcher',d:'World 2: complete Level 6',ic:'⚡'},{id:'g_mod4',n:'DNA Repair Expert',d:'World 2: finish Module 4',ic:'R'});
-G_BUILT=6;
+G_BUILT=WORLDS[2].built=6;
 
 
 /* ================= World 2 · Modules 5-6: Animal Life Cycle Park, Plant Reproduction Garden ================= */
@@ -3447,7 +3461,7 @@ g_pl_expl:{g:1,k:'Explanation question',q:'Why do many flowers have bright petal
 });
 BADGES.push({id:'g_life',n:'Life Cycle Ranger',d:'World 2: complete Level 7',ic:'🦋'},{id:'g_mod5',n:'Animal Behavior Expert',d:'World 2: finish Module 5',ic:'B'},
  {id:'g_garden',n:'Pollination Pilot',d:'World 2: complete Level 8',ic:'🐝'},{id:'g_mod6',n:'Seed Spreader',d:'World 2: finish Module 6',ic:'🌱'});
-G_BUILT=8;
+G_BUILT=WORLDS[2].built=8;
 
 
 /* ================= World 2 · Modules 7-8 + final: reproduction, variation, growth, final challenge ================= */
@@ -3715,7 +3729,7 @@ GDEF[12]={intro:{title:'The Ultimate Genetics Challenge',art:'gfinal',body:'<p>Y
    {t:'Drive to the giant DNA monument',d:()=>'It’s in the middle of the campus.',ok:()=>Math.hypot(car.pos.x,car.pos.z)<17,target:()=>new V3(0,0,0)},
    {t:'Take the final challenge',d:()=>'Press <kbd>E</kbd> (or <b>Use</b>) at the monument. 8 questions, one from every module.',ok:()=>!!L.flags.final,target:()=>new V3(0,0,0)}],
   assess:['g_fin_pred','g_fin_expl'],badge:'g_champ',teaser:'',
-  monument(){if(L.flags.final||L.step<2)return null;return{l:'Start the final challenge',f:()=>card({kick:'Ultimate Genetics Challenge',title:'8 questions, 8 modules',body:'<p>One question from every module: DNA, inheritance, Punnett squares, mutations, life cycles, plants, reproduction and growth. Take your time!</p>',btn:'Begin'},()=>chain(FINQ,()=>{L.flags.final=true;L.xp+=100;hudXP();toast('Final challenge complete! +100 XP',true);updMission()}))}}};
+  monument(){if(L.flags.final||L.step<2)return null;return{l:'Start the final challenge',f:()=>card({kick:'Ultimate Genetics Challenge',title:'8 questions, 8 modules',body:'<p>One question from every module: DNA, inheritance, Punnett squares, mutations, life cycles, plants, reproduction and growth. Take your time!</p>',btn:'Begin'},()=>{const f0=L.qFirst,t0=L.qTotal;chain(FINQ,()=>{if(L.qFirst-f0===L.qTotal-t0)L.flags.labAllFirst=true;L.flags.final=true;L.xp+=100;hudXP();toast('Final challenge complete! +100 XP',true);updMission()})})}}};
 GLV[11].g=['Collect a golden helix for every module','Answer the final challenge at the DNA monument'];
 GMODS[6].badge='g_mod7';GMODS[7].badge='g_mod8';
 Object.assign(Q,{
@@ -3747,40 +3761,654 @@ g_fin_expl:{g:1,k:'Explanation question',q:'Two sibling flowers from the same pa
 });
 BADGES.push({id:'g_repro',n:'Reproduction Researcher',d:'World 2: complete Level 9',ic:'⚤'},{id:'g_eco',n:'Ecosystem Explorer',d:'World 2: complete Level 10',ic:'🦊'},{id:'g_mod7',n:'Variation Expert',d:'World 2: finish Module 7',ic:'V'},
  {id:'g_growth',n:'Growth Scientist',d:'World 2: complete Level 11',ic:'📏'},{id:'g_mod8',n:'Genes + Environment Pro',d:'World 2: finish Module 8',ic:'G'},{id:'g_champ',n:'Genetics Champion',d:'World 2: complete the Ultimate Genetics Challenge',ic:'🏆'});
-G_BUILT=12;
+G_BUILT=WORLDS[2].built=12;
 
 /* ---- Teacher dashboard (World 2) ---- */
-const QLV={dna:1,ch:2,gn:3,fa:4,pu:5,mu:6,lc:7,pl:8,rp:9,ec:10,gr:11,fin:12};
-const gqLevel=k=>QLV[k.split('_')[1]]||0;
-function renderTeacher(){const lg=save.g.log||{},keys=Object.keys(lg).filter(k=>Q[k]);
-  const lvRows=GLV.map((l,i)=>{const n=i+1,st=save.g.stars[n]||0,ks=keys.filter(k=>gqLevel(k)===n),a=ks.reduce((s,k)=>s+lg[k].n,0),f=ks.reduce((s,k)=>s+lg[k].first,0);
-    return `<tr><td>${n}</td><td>${l.t}</td><td>${st?'Done '+starStr(st):n<=save.g.unlocked?'Open':'Locked'}</td><td>${a?Math.round(f/a*100)+'% ('+f+'/'+a+')':'–'}</td></tr>`}).join('');
+const QLV={dna:1,ch:2,gn:3,fa:4,pu:5,mu:6,lc:7,pl:8,rp:9,ec:10,gr:11,fin:12};WORLDS[2].qlv=QLV;
+const gqLevel=k=>(CW.qlv||{})[k.split('_')[1]]||0;
+function renderTeacher(){const sg=SG(),lg=sg.log||{},keys=Object.keys(lg).filter(k=>Q[k]&&gqLevel(k)),NL=GLV.length,NM=GMODS.length;
+  const lvRows=GLV.map((l,i)=>{const n=i+1,st=sg.stars[n]||0,ks=keys.filter(k=>gqLevel(k)===n),a=ks.reduce((s,k)=>s+lg[k].n,0),f=ks.reduce((s,k)=>s+lg[k].first,0);
+    return `<tr><td>${n}</td><td>${l.t}</td><td>${st?'Done '+starStr(st):n<=sg.unlocked?'Open':'Locked'}</td><td>${a?Math.round(f/a*100)+'% ('+f+'/'+a+')':'–'}</td></tr>`}).join('');
   const mods=GMODS.map(m=>{const ks=keys.filter(k=>m.lv.includes(gqLevel(k))),a=ks.reduce((s,k)=>s+lg[k].n,0),f=ks.reduce((s,k)=>s+lg[k].first,0),p=a?f/a:null;
     return{m,p,a,lab:p==null?'Not started':p>=.8?'Mastered':p>=.5?'Developing':'Needs practice'}});
   const hard=keys.filter(k=>lg[k].wrong.length).sort((a,b)=>lg[b].wrong.length-lg[a].wrong.length).slice(0,6);
   const wrongRows=keys.filter(k=>lg[k].wrong.length).map(k=>{const u=[...new Set(lg[k].wrong)];return `<li><b>L${gqLevel(k)}:</b> ${Q[k].q}<br><span class="small">Wrong answers chosen: ${u.map(i=>'“'+Q[k].o[i]+'”').join(', ')} · correct: “${Q[k].o[Q[k].a]}”</span></li>`}).join('');
-  const done=Object.keys(save.g.stars).length,tot=keys.reduce((s,k)=>s+lg[k].n,0),first=keys.reduce((s,k)=>s+lg[k].first,0);
+  const done=Object.keys(sg.stars).length,tot=keys.reduce((s,k)=>s+lg[k].n,0),first=keys.reduce((s,k)=>s+lg[k].first,0);
   $('#gwtBody').innerHTML=`<div class="tdash">
-   <div class="tsum"><div><b>${done}/12</b><span>levels complete</span></div><div><b>${tot?Math.round(first/tot*100)+'%':'–'}</b><span>questions right first time</span></div><div><b>${tot}</b><span>questions answered</span></div><div><b>${mods.filter(x=>x.lab==='Mastered').length}/9</b><span>modules mastered</span></div></div>
-   <h3>Mastery by module</h3><div class="tmods">${mods.map(x=>`<div class="tm"><div><b>${x.m.n<9?'Module '+x.m.n:''}</b> ${x.m.t}</div><div class="tbar"><i style="width:${x.p==null?0:Math.round(x.p*100)}%;background:${x.p==null?'#3a5878':x.p>=.8?'#5df2a2':x.p>=.5?'#ffd23f':'#ff5d73'}"></i></div><span class="small">${x.lab}${x.a?' · '+Math.round(x.p*100)+'% first try':''}</span></div>`).join('')}</div>
+   <div class="tsum"><div><b>${done}/${NL}</b><span>levels complete</span></div><div><b>${tot?Math.round(first/tot*100)+'%':'–'}</b><span>questions right first time</span></div><div><b>${tot}</b><span>questions answered</span></div><div><b>${mods.filter(x=>x.lab==='Mastered').length}/${NM}</b><span>modules mastered</span></div></div>
+   <h3>Mastery by module</h3><div class="tmods">${mods.map(x=>`<div class="tm"><div><b>${!x.m.fin&&!CW.noMods?'Module '+x.m.n:''}</b> ${x.m.t}</div><div class="tbar"><i style="width:${x.p==null?0:Math.round(x.p*100)}%;background:${x.p==null?'#3a5878':x.p>=.8?'#5df2a2':x.p>=.5?'#ffd23f':'#ff5d73'}"></i></div><span class="small">${x.lab}${x.a?' · '+Math.round(x.p*100)+'% first try':''}</span></div>`).join('')}</div>
    <h3>Levels and quiz scores</h3><table class="tt"><tr><th>#</th><th>Level</th><th>Status</th><th>Right first time</th></tr>${lvRows}</table>
    <h3>Most difficult topics</h3>${hard.length?`<ol>${hard.map(k=>`<li>${Q[k].q} <span class="small">(${lg[k].wrong.length} wrong ${lg[k].wrong.length>1?'answers':'answer'}, Level ${gqLevel(k)})</span></li>`).join('')}</ol>`:'<p class="small">No wrong answers recorded yet.</p>'}
    <h3>Incorrect answers</h3>${wrongRows?`<ul class="tw">${wrongRows}</ul>`:'<p class="small">None yet.</p>'}
-   <p class="small">Progress is saved in this browser on this device only. Standards: MS-LS1-4, MS-LS1-5, MS-LS3-1, MS-LS3-2 (grades 6–8).</p></div>`;
-  W2REPORT=()=>[`Cell Quest World 2 progress report (${new Date().toLocaleDateString()})`,`Levels complete: ${done}/12`,`Questions right first time: ${tot?Math.round(first/tot*100)+'%':'n/a'} of ${tot}`,'',...mods.map(x=>`${x.m.n<9?'Module '+x.m.n+' ':''}${x.m.t}: ${x.lab}${x.a?' ('+Math.round(x.p*100)+'%)':''}`),'','Most difficult:',...hard.map(k=>'- '+Q[k].q)].join('\n')}
+   <p class="small">Progress is saved in this browser on this device only. Standards: ${CW.stdShort} (grades 6–8).</p></div>`;
+  W2REPORT=()=>[`Cell Quest ${CW.short} progress report (${new Date().toLocaleDateString()})`,`Levels complete: ${done}/${NL}`,`Questions right first time: ${tot?Math.round(first/tot*100)+'%':'n/a'} of ${tot}`,'',...mods.map(x=>`${!x.m.fin&&!CW.noMods?'Module '+x.m.n+' ':''}${x.m.t}: ${x.lab}${x.a?' ('+Math.round(x.p*100)+'%)':''}`),'','Most difficult:',...hard.map(k=>'- '+Q[k].q)].join('\n')}
 let W2REPORT=()=>'';
 {const sec=document.createElement('section');sec.id='gwt';sec.className='screen';
- sec.innerHTML=`<div class="wrap"><div class="top"><h2>Teacher dashboard · World 2</h2><button class="back" id="gwtBack">Back</button></div><div class="row" style="justify-content:flex-start;gap:8px;margin:6px 0 10px"><button class="sec" id="gwtPrint">Print report</button><button class="sec" id="gwtCopy">Copy report text</button></div><div id="gwtBody"></div></div>`;
+ sec.innerHTML=`<div class="wrap"><div class="top"><h2 id="gwtH">Teacher dashboard</h2><button class="back" id="gwtBack">Back</button></div><div class="row" style="justify-content:flex-start;gap:8px;margin:6px 0 10px"><button class="sec" id="gwtPrint">Print report</button><button class="sec" id="gwtCopy">Copy report text</button></div><div id="gwtBody"></div></div>`;
  $('#gw').after(sec);screens.push('gwt');
  const st=document.createElement('style');st.textContent=`.tdash h3{margin:18px 0 8px;font-family:Fredoka}.tsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tsum div{background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px}.tsum b{display:block;font:700 28px Fredoka;color:#ffd23f}.tsum span{font-size:14px;color:var(--dim)}
  .tmods{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.tm{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 10px}.tbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);margin:6px 0 4px;overflow:hidden}.tbar i{display:block;height:100%}
  .tt{width:100%;border-collapse:collapse;font-size:15px}.tt td,.tt th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}.tw li{margin:6px 0}
  #gwt .wrap{overflow:auto;max-height:100%}@media print{body *{visibility:hidden}#gwt,#gwt *{visibility:visible}#gwt{position:absolute;inset:0;background:#fff;color:#000}#gwt .row,#gwtBack{display:none}}`;document.head.appendChild(st);
  const btn=document.createElement('button');btn.className='sec';btn.id='gwTeach';btn.textContent='Teacher dashboard';btn.style.cssText='margin:8px 0 0 8px';$('#gwPlay').after(btn);
- btn.onclick=()=>{show('gwt');renderTeacher()};$('#gwtBack').onclick=()=>show('gw');$('#gwtPrint').onclick=()=>window.print();
+ btn.onclick=()=>{show('gwt');$('#gwtH').textContent='Teacher dashboard · '+CW.short;renderTeacher()};$('#gwtBack').onclick=()=>show('gw');$('#gwtPrint').onclick=()=>window.print();
  $('#gwtCopy').onclick=()=>{const t=W2REPORT();const fb=()=>{openModal(`<h2>Progress report</h2><textarea readonly style="width:100%;height:240px;font:14px Nunito;background:#0b1a2a;color:#fff;border-radius:10px;padding:8px">${t.replace(/</g,'&lt;')}</textarea><div class="row"><button class="pri" data-close>Close</button></div>`,null);bindClose()};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Report copied'),fb)}}
 
-window.__gw={GW,FAC,LABS,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
+/* ================================================================
+   WORLDS 3+: a generic hub builder. Each world gives a theme, a
+   centerpiece and decorations; the labs use the same buildLab().
+   ================================================================ */
+function buildHub(w){
+  if(GW.scene)return;const T=w.theme;
+  const sc=new THREE.Scene();GW.scene=sc;
+  sc.background=new THREE.Color(T.bg);sc.fog=new THREE.Fog(T.bg,90,260);sc.environment=scene.environment;
+  sc.add(new THREE.HemisphereLight(T.hemi||0xd8f4ff,0x2a1a40,1.0));const sl=new THREE.DirectionalLight(0xffffff,.8);sl.position.set(30,80,40);sc.add(sl);
+  {const sg=new THREE.SphereGeometry(240,32,16),pa=sg.attributes.position,c=new THREE.Color(),cols=[];
+   for(let i=0;i<pa.count;i++){const y=pa.getY(i)/240;c.setHSL(T.skyH-y*.08,T.skyS||.55,.1+.13*Math.max(0,1-y));cols.push(c.r,c.g,c.b)}
+   sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));sc.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false})));
+   if(T.stars!==false){const n=260,p=new Float32Array(n*3);for(let i=0;i<n;i++){const v=randUnit();v.y=Math.abs(v.y)*.9+.1;v.setLength(230);p.set([v.x,v.y,v.z],i*3)}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({size:2,map:GLOW,color:0xffe8f0,transparent:true,depthWrite:false,fog:false})))}}
+  {const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=T.floor;x.fillRect(0,0,512,512);T.pattern(x);
+   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(9,9);t.encoding=THREE.sRGBEncoding;
+   const fl=new THREE.Mesh(new THREE.CircleGeometry(124,72),new THREE.MeshStandardMaterial({map:t,roughness:.6,metalness:.1}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(124,1.2,8,96),mat(T.rim,{emissive:T.rim,emissiveIntensity:.8}));rim.rotation.x=Math.PI/2;sc.add(rim);
+   const out=new THREE.Mesh(new THREE.RingGeometry(124,240,72),mat(T.outer,{roughness:.9}));out.rotation.x=-Math.PI/2;out.position.y=-.05;sc.add(out);
+   LABS.forEach(l=>{const len=50,path=new THREE.Mesh(new THREE.PlaneGeometry(7,len),mat(T.path,{emissive:l.c,emissiveIntensity:.08,roughness:.5}));path.rotation.x=-Math.PI/2;path.rotation.z=-l.a*Math.PI/180;
+     const mid=l.p.clone();mid.setLength(12+len/2);path.position.set(mid.x,.03,mid.z);sc.add(path)});
+   const road=new THREE.Mesh(new THREE.PlaneGeometry(8,40),mat(T.path,{roughness:.5}));road.rotation.x=-Math.PI/2;road.position.set(0,.03,84);sc.add(road);
+   const pad=new THREE.Mesh(new THREE.CylinderGeometry(7,7.6,.5,40),gloss(0x8a7a30,{emissive:0x4a3a00,emissiveIntensity:.25,roughness:.5}));pad.position.set(0,.2,100);sc.add(pad);
+   fLabel(sc,'Arrival pad','#ffd23f',new V3(0,4,106),.7)}
+  w.center(sc);
+  LABS.forEach(l=>buildLab(sc,l));
+  w.decor&&w.decor(sc);
+  GW.beacon=new THREE.Mesh(new THREE.CylinderGeometry(3,3,70,24,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));GW.beacon.position.y=35;sc.add(GW.beacon);
+}
+/* make a world's labs: place them in a ring with their doors facing the middle */
+function worldLabs(list){list.forEach(l=>{l.rooms=l.rooms||[{fac:l.k,lv:l.lv,n:l.n}];const r=l.a*Math.PI/180;l.p=new V3(Math.sin(r)*70,0,Math.cos(r)*70);l.door=new V3(Math.sin(r)*57,0,Math.cos(r)*57)});return list}
+/* a world's final challenge: collect tokens, then answer questions at the centerpiece */
+function finalLevel(o){return{intro:{title:o.title,art:o.art,body:o.body,btn:'Start the challenge'},
+  spawn:()=>{for(let i=0;i<o.n+2;i++)gSpawn(o.tok)},
+  steps:[
+   {t:o.collectT,item:1,d:()=>`${o.collectD} (${Math.min(o.n,L.inv[o.tok]||0)}/${o.n}).`,ok:()=>(L.inv[o.tok]||0)>=o.n,target:()=>gNearestItem(o.tok)},
+   {t:'Drive to the '+o.place,d:()=>'It’s in the middle of the campus.',ok:()=>Math.hypot(car.pos.x,car.pos.z)<17,target:()=>new V3(0,0,0)},
+   {t:'Take the final challenge',d:()=>`Press <kbd>E</kbd> (or <b>Use</b>) at the ${o.place}. ${o.qs.length} questions from every lab.`,ok:()=>!!L.flags.final,target:()=>new V3(0,0,0)}],
+  assess:o.assess,badge:o.badge,teaser:'',
+  monument(){if(L.flags.final||L.step<2)return null;return{l:'Start the final challenge',f:()=>card({kick:o.title,title:`${o.qs.length} questions`,body:`<p>${o.qIntro}</p>`,btn:'Begin'},()=>{const f0=L.qFirst,t0=L.qTotal;chain(o.qs,()=>{if(L.qFirst-f0===L.qTotal-t0)L.flags.labAllFirst=true;L.flags.final=true;L.xp+=100;hudXP();toast('Final challenge complete! +100 XP',true);updMission()})})}}}}
+/* a menu button that opens a world's map screen */
+function worldButton(w,label,after){const b=document.createElement('button');b.className='mbtn';b.id='bW'+w.id;b.innerHTML=`${label} <small id="${w.sub}">NEW</small>`;$(after).after(b);b.onclick=()=>{useWorld(w);show('gw')};return b}
+/* a label that sits in the 3D scene and keeps its size on screen */
+const bTxt=(sc,t,c,p,s)=>fLabel(sc,t,c,p,s||.7);
+function tubeAlong(pts,r,col,o){const c=new THREE.CatmullRomCurve3(pts.map(p=>p instanceof V3?p:new V3(...p)));const m=new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(24,pts.length*10),r,8),gloss(col,Object.assign({emissive:col,emissiveIntensity:.25},o||{})));m.userData.curve=c;return m}
+
+/* ================================================================
+   WORLD 3: THE BODY SYSTEMS EXPEDITION (MS-LS1-3, grades 6-8)
+   How cells make tissues, tissues make organs and organs make
+   systems, and how the circulatory, respiratory, digestive, muscular
+   and nervous systems work together. Same engine as World 2.
+   ================================================================ */
+/* ---- shared 3D models ---- */
+function makeHeart(c){const g=new THREE.Group(),m=gloss(c||0xe8334f,{emissive:0x7a0a1e,emissiveIntensity:.35});
+  [-1,1].forEach(s=>{const b=new THREE.Mesh(HX.sph,m);b.scale.set(1.05,1.1,1);b.position.set(s*.72,.45,0);g.add(b)});
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(1.5,2.4,24),m);tip.rotation.z=Math.PI;tip.position.y=-.9;g.add(tip);
+  const ao=new THREE.Mesh(new THREE.TorusGeometry(.55,.24,8,16,Math.PI),gloss(0xff5d73,{emissive:0x9a1030,emissiveIntensity:.3}));ao.position.set(.25,1.55,0);g.add(ao);
+  const pv=new THREE.Mesh(HX.cyl,gloss(0x7b5bd6,{emissive:0x2a1a70,emissiveIntensity:.3}));pv.scale.set(.22,.9,.22);pv.position.set(-.5,1.75,.15);g.add(pv);
+  return g}
+function makeLungs(){const g=new THREE.Group(),m=gloss(0xff9fb3,{emissive:0x8a2a40,emissiveIntensity:.2,roughness:.4});
+  const lobes=[-1,1].map(s=>{const l=new THREE.Mesh(HX.sph,m);l.scale.set(.9,1.5,.7);l.position.set(s*1.05,0,0);g.add(l);return l});
+  const cm=mat(0xf2e6dc);const tr=new THREE.Mesh(HX.cyl,cm);tr.scale.set(.18,1.4,.18);tr.position.y=1.9;g.add(tr);
+  [-1,1].forEach(s=>{const b=new THREE.Mesh(HX.cyl,cm);b.scale.set(.13,.9,.13);b.position.set(s*.4,1.05,0);b.rotation.z=s*.8;g.add(b)});
+  g.userData.lobes=lobes;return g}
+function makeStomach(){const g=new THREE.Group(),c=new THREE.CatmullRomCurve3([new V3(-1.1,1.4,0),new V3(-.9,.2,0),new V3(-.2,-.9,0),new V3(.9,-.7,0),new V3(1.3,.1,0)]);
+  const t=new THREE.Mesh(new THREE.TubeGeometry(c,30,.75,12),gloss(0xff8a6a,{emissive:0x7a2a10,emissiveIntensity:.25,roughness:.45}));g.add(t);
+  const bl=new THREE.Mesh(HX.sph,t.material);bl.scale.set(1.1,1,.85);bl.position.set(-.5,-.4,0);g.add(bl);return g}
+function makeRBC(col){const m=new THREE.Mesh(new THREE.TorusGeometry(.32,.2,8,18),gloss(col||0xd0203a,{emissive:col||0xd0203a,emissiveIntensity:.25}));return m}
+function makeBodyModel(op){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x9fe8ff,transparent:true,opacity:op||.25,roughness:.2,depthWrite:false,emissive:0x1a6a8a,emissiveIntensity:.25});
+  const P=(geo,x,y,z,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rz)o.rotation.z=rz;g.add(o);return o};
+  P(new THREE.SphereGeometry(.95,20,14),0,7.4,0);P(new THREE.CylinderGeometry(.35,.4,.6,12),0,6.4,0);
+  P(new THREE.CapsuleGeometry(1.45,2.4,6,16),0,4.5,0);
+  const arm=s=>{const a=new THREE.Group();a.position.set(s*1.85,5.6,0);g.add(a);const o=new THREE.Mesh(new THREE.CapsuleGeometry(.38,2.4,4,10),m);o.position.y=-1.5;a.add(o);a.rotation.z=s*.12;return a};
+  const leg=s=>{const a=new THREE.Group();a.position.set(s*.72,2.6,0);g.add(a);const o=new THREE.Mesh(new THREE.CapsuleGeometry(.5,2.6,4,10),m);o.position.y=-1.4;a.add(o);return a};
+  g.userData={arms:[arm(-1),arm(1)],legs:[leg(-1),leg(1)],m};return g}
+function bPed(sc,x,y,z,c,r){const p=new THREE.Mesh(new THREE.CylinderGeometry(r||1.8,(r||1.8)*1.1,.6,32),gloss(0x2a3f60,{metalness:.4}));p.position.set(x,y,z);sc.add(p);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry((r||1.8)+.05,.09,6,40),mat(c,{emissive:c,emissiveIntensity:.9}));ring.rotation.x=Math.PI/2;ring.position.set(x,y+.3,z);sc.add(ring);return p}
+function cellBlob(c,r){const g=new THREE.Group(),s=new THREE.Mesh(HX.sph,gloss(c,{emissive:c,emissiveIntensity:.25,transparent:true,opacity:.85}));s.scale.setScalar(r);g.add(s);
+  const n=new THREE.Mesh(HX.sph,gloss(0x5b2bd6,{emissive:0x5b2bd6,emissiveIntensity:.3}));n.scale.setScalar(r*.38);n.position.set(r*.15,r*.1,r*.45);g.add(n);return g}
+const bFlash=(o,on)=>o.traverse(x=>{if(x.material&&x.material.emissive){if(x.userData.e0==null)x.userData.e0=x.material.emissiveIntensity;x.material.emissiveIntensity=on?1.1:x.userData.e0}});
+
+Object.assign(FICON,{
+ cellI:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffd23f"/><circle cx="14" cy="10" r="3.5" fill="#5b2bd6"/></svg>',
+ lvlI:'<svg viewBox="0 0 24 24"><rect x="3" y="15" width="18" height="5" rx="2" fill="#5df2a2"/><rect x="5" y="9" width="14" height="5" rx="2" fill="#38e1ff"/><rect x="8" y="3" width="8" height="5" rx="2" fill="#ffd23f"/></svg>',
+ rbcD:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#7a1030"/><circle cx="12" cy="12" r="4" fill="#4a0818"/></svg>',
+ rbcB:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ff2a4a"/><circle cx="12" cy="12" r="4" fill="#c0102a"/></svg>',
+ lapI:'<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5" stroke="#ff5d73" stroke-width="3" fill="none"/><path d="M2 5l3 5 4-3" fill="#ff5d73"/></svg>',
+ brI:'<svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6" stroke="#7fd8ff" stroke-width="3" fill="none"/></svg>',
+ nutI:'<svg viewBox="0 0 24 24"><polygon points="12,3 20,8 20,16 12,21 4,16 4,8" fill="#ffd23f"/></svg>',
+ fibI:'<svg viewBox="0 0 24 24"><path d="M4 18L20 6M6 20L20 10" stroke="#9a6a3a" stroke-width="3"/></svg>',
+ foodI:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="4" fill="#ff8a3d"/><rect x="3" y="11" width="18" height="2" fill="#5df2a2"/></svg>',
+ hrI:'<svg viewBox="0 0 24 24"><path d="M2 12h5l2-5 3 10 2-5h8" stroke="#ff5d73" stroke-width="2.5" fill="none"/></svg>'});
+
+/* ---- the world ---- */
+const W3GLV=[
+ {t:'From Cells to Systems',lab:'bbuild',g:['Collect cell samples around the campus','Build up from a cell to an organ system','Fit the system into a body model']},
+ {t:'The Heart Pump',lab:'heart',g:['Collect red blood cells','Guide blood through the heart and lungs','Pump the heart and name its vessels']},
+ {t:'Breathe In, Breathe Out',lab:'lungs',g:['Collect oxygen bubbles','Work the diaphragm to breathe','Swap gases in the air sacs']},
+ {t:'Digestion Station',lab:'digest',g:['Collect the parts of a meal','Break food down into nutrients','Send glucose to a muscle cell']},
+ {t:'Systems Working Together',lab:'team',g:['Predict what exercise does','Measure heart rate and breathing rate','Explain how the systems team up']},
+ {t:'The Body Systems Challenge',lab:'heart',g:['Collect a golden heart for every lab','Answer the final challenge at the giant heart']}];
+const W3MODS=[
+ {n:1,t:'Building a body',d:'Cells, tissues, organs and organ systems',lv:[1]},
+ {n:2,t:'The transport team',d:'The heart, blood and lungs',lv:[2,3],badge:'b_mod2'},
+ {n:3,t:'Fuel and teamwork',d:'Digestion, and systems working together',lv:[4,5],badge:'b_mod3'},
+ {n:4,t:'Final challenge',d:'Everything together',lv:[6],fin:1}];
+const W3LABS=worldLabs([
+ {k:'bbuild',n:'Body Building Center',a:-36,c:0xffd23f,lv:1,mk:top=>{const m=c=>gloss(c,{emissive:c,emissiveIntensity:.35});[[0,0,0x5df2a2,1.6],[0,1.5,0x38e1ff,1.2],[0,2.8,0xffd23f,.8]].forEach(([x,y,c,s])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(s*2.4,1.1,s*2.4),m(c));b.position.set(x,y+1.4,0);top.add(b)});top.userData.spin=top.children[2]}},
+ {k:'heart',n:'Heart Pump Lab',a:36,c:0xff5d73,lv:2,mk:top=>{const h=makeHeart();h.position.y=3;h.scale.setScalar(1.2);top.add(h);top.userData.beat=h}},
+ {k:'lungs',n:'Breathing Lab',a:108,c:0x7fd8ff,lv:3,mk:top=>{const l=makeLungs();l.position.y=3;l.scale.setScalar(1.3);top.add(l);top.userData.beat=l}},
+ {k:'digest',n:'Digestion Station',a:180,c:0xff8a3d,lv:4,mk:top=>{const s=makeStomach();s.position.y=3;s.scale.setScalar(1.3);top.add(s);top.userData.spin=s}},
+ {k:'team',n:'Body Teamwork Arena',a:252,c:0x5df2a2,lv:5,mk:top=>{const t=tubeAlong([[-3,2,0],[-1.2,2,0],[-.6,4.4,0],[.2,.6,0],[.9,3,0],[3,3,0]],.3,0x5df2a2);top.add(t);top.userData.spin=t}}]);
+const W3={id:3,sk:'w3',short:'World 3',sub:'w3Sub',GW:{scene:null,solids:[],items:[],labels:[],t:0},LABS:W3LABS,GDEF:{},GLV:W3GLV,GMODS:W3MODS,built:6,last:6,qlv:{bd:1,ht:2,lu:3,dg:4,tm:5,fin:6},
+  title:'World 3: The Body Systems Expedition',
+  blurb:'Become a young body scientist. Drive around a medical research campus and run its labs to discover how cells build tissues, organs and organ systems, and how those systems work together to keep you alive.',
+  std:'Built around the California NGSS middle-school life science standard MS-LS1-3 (the body is a system of interacting subsystems made of groups of cells). This standard is for grades 6 to 8. All 5 labs and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.',
+  stdShort:'MS-LS1-3',champ:'Body Systems Champion!',
+  done:'You explored every lab: cells, tissues, organs, the heart, the lungs, digestion and how the systems team up. You are a true young body scientist!',
+  theme:{bg:0x2a1024,skyH:.95,floor:'#4a2038',rim:0xff5d73,outer:0x3a1a2c,path:0x7a3a58,hemi:0xffe0ea,
+    pattern(x){x.strokeStyle='rgba(255,140,170,.22)';x.lineWidth=3;for(let i=0;i<14;i++){x.beginPath();x.arc(Math.random()*512,Math.random()*512,20+Math.random()*30,0,7);x.stroke()}
+      x.strokeStyle='rgba(255,210,63,.12)';for(let i=0;i<6;i++){x.beginPath();x.moveTo(0,i*90+20);for(let k=0;k<=512;k+=32)x.lineTo(k,i*90+20+Math.sin(k/40+i)*14);x.stroke()}}},
+  build(){buildHub(W3)},
+  center(sc){const h=makeHeart();h.scale.setScalar(6);h.position.y=19;sc.add(h);GW.heart=h;
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(9,10.5,3,40),gloss(0x3a2040,{metalness:.4}));base.position.y=1.5;sc.add(base);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(9.3,.35,8,60),mat(0xff5d73,{emissive:0xd02a50,emissiveIntensity:1}));ring.rotation.x=Math.PI/2;ring.position.y=3;sc.add(ring);
+    const gl=glowSprite(0xff5d73,40,.35);gl.position.y=19;sc.add(gl);GW.solids.push({p:new V3(0,0,0),r:10});
+    GW.labels.push(fLabel(sc,'The Giant Heart','#ff5d73',new V3(0,36,0),1))},
+  decor(sc){/* two great blood vessels arch over the plaza; blood cells drift along them */
+    GW.flows=[];[[0xff2a4a,0],[0x7a1030,Math.PI/2]].forEach(([c,a])=>{const pts=[];for(let i=0;i<=24;i++){const k=i/24,ang=a+k*Math.PI;pts.push(new V3(Math.cos(ang)*100,4+Math.sin(k*Math.PI)*40,Math.sin(ang)*100))}
+      const tb=tubeAlong(pts,1.6,c,{transparent:true,opacity:.45,depthWrite:false});sc.add(tb);
+      for(let i=0;i<14;i++){const r=makeRBC(c);r.scale.setScalar(4);sc.add(r);GW.flows.push({m:r,cu:tb.userData.curve,u:i/14})}});
+    for(let i=0;i<26;i++){const r=makeRBC(i%2?0xff2a4a:0xc0203a);r.scale.setScalar(2.2);const a=rnd(0,7),d=rnd(20,112);r.position.set(Math.cos(a)*d,rnd(8,30),Math.sin(a)*d);sc.add(r);GW.flows.push({m:r,float:1,ph:rnd(0,7),y:r.position.y})}
+    GW.labels.push(gSign(sc,'Models are not to scale: real cells are far too small to see','#ffd23f',new V3(0,6,30),.7))},
+  amb(dt,t){const k=1+Math.max(0,Math.sin(t*6.5))*.07;GW.heart.scale.setScalar(6*k);
+    GW.flows.forEach(f=>{if(f.float){f.m.position.y=f.y+Math.sin(t*.7+f.ph)*2;f.m.rotation.x+=dt*.6;return}f.u=(f.u+dt*.02)%1;f.m.position.copy(f.cu.getPoint(f.u));f.m.rotation.y+=dt})}};
+WORLDS[3]=W3;
+Object.assign(GTOK,{bcell:{c:0xffd23f,l:'C',msg:'Cell sample collected! Every part of your body is built from cells.'},
+ rbc:{c:0xff2a4a,l:'R',msg:'Red blood cell collected! It carries oxygen around the body.'},
+ o2b:{c:0x7fd8ff,l:'O',msg:'Oxygen bubble collected! Your cells need oxygen to release energy from food.'},
+ meal:{c:0xff8a3d,l:'F',msg:'Food collected! Food holds the nutrients your cells need.'},
+ gheart:{c:0xffd23f,l:'♥',msg:'Golden heart collected!'}});
+
+/* ---------------- LAB 1: BODY BUILDING CENTER ---------------- */
+const BPATH={
+ heart:{sys:'Circulatory system',cell:'Heart muscle cell',tissue:'Heart muscle tissue',organ:'Heart',c:0xff5d73,job:'moves blood, carrying oxygen and nutrients to every cell'},
+ lungs:{sys:'Respiratory system',cell:'Lung air-sac cell',tissue:'Lung tissue',organ:'Lungs',c:0x7fd8ff,job:'brings oxygen into the body and gets rid of carbon dioxide'},
+ stomach:{sys:'Digestive system',cell:'Stomach lining cell',tissue:'Stomach lining tissue',organ:'Stomach',c:0xff8a3d,job:'breaks food down into nutrients the body can absorb'}};
+const BSTAGE=['Cell','Tissue','Organ','Organ system','Organism'],BX=[-10,-5,0,5,10];
+FAC.bbuild={
+  g:true,noEnergy:true,kick:'Body Building Center',title:'From Cells to Systems',
+  analogy:'<b>Analogy:</b> a body is built <i>like</i> a book: letters (cells) make words (tissues), words make sentences (organs), sentences make chapters (organ systems), and the chapters make the whole book (the organism).',
+  eq:'Cells → Tissues → Organs → Organ systems → Organism',
+  overview:{p:[0,9.5,23],l:[0,3.5,-4]},
+  summary:'Your body is a system of systems. Groups of similar cells form tissues, different tissues form organs, organs work together in organ systems, and all the systems together make the organism.',
+  quiz:['b_bd_order','b_bd_tissue','b_bd_system'],
+  outputs:[{k:'lvl',label:'Levels built',icon:'lvlI'}],
+  inputs(){return[{k:'cell',label:'Cell samples',icon:'cellI',n:gInv('bcell')||5}]},
+  welcome(){return `<h3>Build a body, level by level</h3><p>Living things are organized in levels. You’ll start with one cell and build all the way up to a whole organism, choosing the right part at every level.</p><p class="small">Watch first in <b>Discovery</b>, or choose <b>Play</b> to build it yourself.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'pick',uiOnly:1,t:'Choose an organ system to build',cam:{p:[0,9.5,23],l:[0,3.5,-4]},d:'Each organ system has its own job. Pick one to build from the bottom up.'},
+   {id:'cell',t:'Level 1: the cell',cam:{p:[-7,6,8],l:[-8,2.5,-4]},d:'Every body part starts with cells, the smallest living units.',real:'Real cells are microscopic. Your body has about 30 trillion of them, of many different kinds.'},
+   {id:'tissue',t:'Level 2: tissue',cam:{p:[-5,6,9],l:[-6,2.5,-4]},d:'Groups of similar cells that work together to do one job form a tissue.'},
+   {id:'organ',t:'Level 3: the organ',cam:{p:[0,6,10],l:[0,3,-4]},d:'Different tissues working together form an organ, like the heart or stomach.'},
+   {id:'system',t:'Level 4: the organ system',cam:{p:[4,6.5,10],l:[5,3,-4]},d:'Organs that work together to do a big job form an organ system.'},
+   {id:'body',t:'Level 5: the organism',btn:'Place it in the body',cam:{p:[7,8,12],l:[9,4,-4]},d:'All the organ systems working together make a whole living organism: you!'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x24122a,0xffd23f);
+    BX.forEach((x,i)=>{bPed(sc,x,.3,-4,[0xffd23f,0x5df2a2,0x38e1ff,0x9d8cff,0xff6fa8][i]);const p=plate(BSTAGE[i],'#ffffff',.9);p.position.set(x,.95,-1.6);p.scale.set(2.6,1.3,1);sc.add(p)});
+    W.disp={};Object.keys(BPATH).forEach(k=>{const P=BPATH[k],d={};
+      d.cell=cellBlob(P.c,1);d.cell.position.set(BX[0],2,-4);
+      d.tissue=new THREE.Group();for(let i=0;i<9;i++){const c=cellBlob(P.c,.55);c.position.set((i%3-1)*1.05,Math.floor(i/3)*1.05,0);d.tissue.add(c)}d.tissue.position.set(BX[1],1.4,-4);
+      d.organ=k==='heart'?makeHeart():k==='lungs'?makeLungs():makeStomach();d.organ.scale.setScalar(k==='lungs'?1.1:1.2);d.organ.position.set(BX[2],3.2,-4);
+      d.system=new THREE.Group();d.system.position.set(BX[3],1,-4);
+      if(k==='heart'){const h=makeHeart();h.scale.setScalar(.8);h.position.y=3;d.system.add(h);d.system.add(tubeAlong([[.4,4.2,0],[1.8,5.5,0],[2.3,2,0],[1.4,.6,0],[-1.4,.6,0],[-2.3,2,0],[-1.8,5.2,0],[-.4,4,0]],.16,0xff2a4a))}
+      else if(k==='lungs'){const l=makeLungs();l.scale.setScalar(.85);l.position.y=3;d.system.add(l);d.system.add(tubeAlong([[0,4.8,0],[0,6,0],[.3,6.6,.3]],.15,0xf2e6dc));const dm=new THREE.Mesh(new THREE.SphereGeometry(1.9,20,8,0,Math.PI*2,0,Math.PI/2.6),gloss(0xd0607a));dm.scale.y=.4;dm.position.y=1.4;d.system.add(dm)}
+      else{const s=makeStomach();s.scale.setScalar(.75);s.position.set(.3,4,0);d.system.add(s);d.system.add(tubeAlong([[-.5,6.4,0],[-.8,5.6,0],[-.8,4.9,0]],.22,0xff9f8a));const pts=[];for(let i=0;i<9;i++)pts.push(new V3(-1.2+(i%2)*2.2,2.8-i*.28,0));d.system.add(tubeAlong(pts,.2,0xffb08a))}
+      Object.values(d).forEach(o=>{o.visible=false;sc.add(o)});W.disp[k]=d});
+    W.body=makeBodyModel(.22);W.body.position.set(BX[4],.6,-4);W.body.scale.setScalar(.62);W.body.visible=false;sc.add(W.body);
+    W.inBody={};Object.keys(BPATH).forEach(k=>{const o=k==='heart'?makeHeart():k==='lungs'?makeLungs():makeStomach();o.scale.setScalar(k==='heart'?.42:k==='lungs'?.5:.4);o.position.set(BX[4]+(k==='heart'?.25:k==='lungs'?0:.3),.6+(k==='heart'?4.6*.62+.15:k==='lungs'?4.9*.62:3.5*.62),-3.6);o.visible=false;sc.add(o);W.inBody[k]=o});
+    W.ring=gRing(sc);W.ringAt={body:[BX[4],.65,-4,2.2]};W.click={body:W.body};
+    W.click.body=new THREE.Mesh(new THREE.CylinderGeometry(2,2,6,12),new THREE.MeshBasicMaterial({visible:false}));W.click.body.position.set(BX[4],3,-4);sc.add(W.click.body);
+    return W},
+  reset(W){W.tw.length=0;W.path=null;Object.values(W.disp).forEach(d=>Object.values(d).forEach(o=>{o.visible=false;o.scale.setScalar(o.userData.s0||(o.userData.s0=o.scale.x))}));W.body.visible=false;Object.values(W.inBody).forEach(o=>o.visible=false);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    if(W.path){const d=W.disp[W.path];if(d.cell.visible)d.cell.rotation.y+=dt*.6;if(d.organ.visible)d.organ.rotation.y=Math.sin(t*.6)*.5;if(d.system.visible)d.system.rotation.y=Math.sin(t*.5)*.4}
+    const hb=W.inBody.heart;if(hb&&hb.visible)hb.scale.setScalar(.42*(1+Math.max(0,Math.sin(t*7))*.1))},
+  pop(W,o){o.visible=true;const s=o.userData.s0||o.scale.x;o.userData.s0=s;o.scale.setScalar(.01);let k=0;const iv=setInterval(()=>{k=Math.min(1,k+.08);o.scale.setScalar(s*ezIO(k));if(k>=1)clearInterval(iv)},30);SFX.collect()},
+  finish(W,b,m){facIO();const P=BPATH[W.path||'heart'];
+    const sum=`<p>You built the <b>${P.sys.toLowerCase()}</b>: ${P.cell.toLowerCase()}s → ${P.tissue.toLowerCase()} → ${P.organ.toLowerCase()} → ${P.sys.toLowerCase()} → organism. This system ${P.job}.</p>`;
+    if(m==='play'){gPlayed('bbuild');return `<div class="fb good">Body built, level by level! +40 XP</div>${sum}`}
+    gWatched('bbuild');return sum+'<p>Switch to <b>Play</b> to build a system yourself.</p>'}
+};
+{const S=FAC.bbuild.steps,by=id=>S.find(s=>s.id===id),E=FAC.bbuild;
+ by('pick').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${Object.keys(BPATH).map(k=>`<button class="sec" data-k="${k}" style="text-align:left;padding:8px 10px"><b>${BPATH[k].sys}</b><br><span class="small">It ${BPATH[k].job}.</span></button>`).join('')}</div>`);
+   $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>{W.path=bt.dataset.k;SFX.good();actUI(`<span class="small">Let’s build the <b>${BPATH[W.path].sys.toLowerCase()}</b>.</span>`);fWait(900,go)})};
+ by('pick').run=(W,b,done)=>{W.path='heart';fWait(1200,done)};
+ /* each level: choose the right part from three, then it appears */
+ const LVQ={cell:['Which is the smallest living unit to start with?',P=>[P.cell,P.organ,P.sys],'Start smaller! Organs and systems are made of many cells.'],
+   tissue:['Many similar cells working together on one job make a…',P=>[P.tissue,P.organ,'Organism'],'Think of the next level up from a cell: lots of the same kind of cell, side by side.'],
+   organ:['Different tissues working together form an…',P=>[P.organ,P.sys,P.cell],'One body part made of several kinds of tissue. That is an organ.'],
+   system:['Organs that work together on one big job form an…',P=>[P.sys,P.tissue,'Cell'],'Look for the name of a whole team of organs.']};
+ const show={cell:(W,done)=>{E.pop(W,W.disp[W.path].cell);facAdd('lvl',1);fWait(1400,done)},
+   tissue:(W,done)=>{const d=W.disp[W.path];d.tissue.visible=true;d.tissue.children.forEach((c,i)=>{const to=c.position.clone(),from=new V3(BX[0]-BX[1],.6,0);c.position.copy(from);gTween(W,c,from,to,.7,null,i*.08)});SFX.collect();facAdd('lvl',1);fWait(1800,done)},
+   organ:(W,done)=>{E.pop(W,W.disp[W.path].organ);facAdd('lvl',1);fWait(1600,done)},
+   system:(W,done)=>{E.pop(W,W.disp[W.path].system);facAdd('lvl',1);fWait(1600,done)}};
+ Object.keys(LVQ).forEach(id=>{const [q,opts,hint]=LVQ[id];
+   by(id).ui=(W,b,go)=>{const P=BPATH[W.path],o=opts(P),right=o[0],sh=shuffle(o);
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px">${q}</p><div style="display:grid;gap:6px">${sh.map((x,i)=>`<button class="sec" data-i="${i}" style="text-align:left;padding:8px 10px">${x}</button>`).join('')}</div><div class="small" id="bbFb" style="margin-top:4px"></div></div>`);
+     $$('#fAct [data-i]').forEach(bt=>bt.onclick=()=>{if(sh[+bt.dataset.i]!==right){SFX.try();bt.disabled=true;$('#bbFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${hint}`;return}SFX.good();actUI(`<span class="small">Yes: <b>${right}</b>.</span>`);go()})};
+   by(id).run=(W,b,done)=>{if(!W.path)W.path='heart';show[id](W,done)}});
+ by('body').run=(W,b,done)=>{if(!W.path)W.path='heart';E.pop(W,W.body);fWait(700,()=>{const o=W.inBody[W.path];E.pop(W,o);facAdd('lvl',1)});
+   fWait(2200,()=>{Object.keys(W.inBody).forEach(k=>{if(k!==W.path)E.pop(W,W.inBody[k])});
+     $('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">The other systems join in too. A body needs all of its systems, working together, to stay alive.</div>');fWait(3000,done)})};
+}
+
+/* ---------------- LAB 2: HEART PUMP LAB ---------------- */
+const HSTOPS=[
+ {k:'ra',n:'Right atrium',p:[-2.3,6.4,-4],hint:'Blood coming back from the body first enters an upper chamber (an atrium) on the heart’s right side. The heart’s right is on <i>your</i> left as you face it.',msg:'Blood from the body, low in oxygen, enters the right atrium.'},
+ {k:'rv',n:'Right ventricle',p:[-2,2.9,-4],hint:'From the right atrium, blood drops down into the chamber just below it.',msg:'A valve opens and blood drops into the right ventricle.'},
+ {k:'lungs',n:'Lungs',p:[0,11.6,-6],hint:'This blood is low in oxygen. Where can it pick up more?',msg:'In the lungs the blood drops off carbon dioxide and picks up oxygen. It turns bright red.'},
+ {k:'la',n:'Left atrium',p:[2.3,6.4,-4],hint:'Oxygen-rich blood from the lungs comes back to the heart’s upper chamber on the left side.',msg:'Oxygen-rich blood returns to the left atrium.'},
+ {k:'lv',n:'Left ventricle',p:[2,2.9,-4],hint:'From the left atrium, blood drops down into the strongest chamber, just below it.',msg:'Blood drops into the left ventricle, the heart’s strongest chamber.'},
+ {k:'body',n:'Body cells',p:[9,3,-3],hint:'The left ventricle pumps oxygen-rich blood out through the biggest artery. Where does it need to go?',msg:'The blood reaches body cells. They take the oxygen and give back carbon dioxide, so the blood turns darker again.'}];
+const HS={};HSTOPS.forEach(s=>HS[s.k]=s);
+const HDARK=0x7a1030,HBRIGHT=0xff2a4a;
+FAC.heart={
+  g:true,noEnergy:true,kick:'Heart Pump Lab',title:'The Heart Pump',
+  analogy:'<b>Analogy:</b> the heart is <i>like</i> two pumps side by side: the right side pumps blood to the lungs and the left side pumps it to the rest of the body.',
+  eq:'Body → right side of heart → lungs → left side of heart → body',
+  overview:{p:[1,9,25],l:[1,6.5,-4]},
+  summary:'The circulatory system (heart, blood vessels and blood) carries oxygen and nutrients to every cell and takes away wastes like carbon dioxide. It works hand in hand with the respiratory system in the lungs.',
+  quiz:['b_ht_job','b_ht_lungs','b_ht_art'],
+  key:[['rbcD','Darker red: blood low in oxygen'],['rbcB','Bright red: blood rich in oxygen']],
+  outputs:[{k:'lap',label:'Trips round the body',icon:'lapI'}],
+  inputs(){return[{k:'rbc',label:'Red blood cells',icon:'rbcB',n:gInv('rbc')||4}]},
+  welcome(){return `<h3>Inside the heart</h3><p>This model of a heart is opened up so you can see its four chambers. You’ll guide a red blood cell on a full trip: body, heart, lungs, heart, body.</p><p class="small">Real blood is always red. It is darker when it carries less oxygen. Many diagrams color it blue, but that is just a code.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'route',uiOnly:1,t:'Guide a blood cell through the heart',cam:{p:[1,9,25],l:[1,6.5,-4]},d:'A red blood cell has just delivered its oxygen to body cells. Pick each stop on its trip, in order.'},
+   {id:'pump',taps:6,btn:'Squeeze the heart',t:'Pump the heart',cam:{p:[0,8,20],l:[0,6,-4]},d:'Heart muscle squeezes to push blood out, then relaxes to fill up again. Each squeeze is one heartbeat.',real:'At rest, a teenager’s heart beats about 60 to 100 times a minute.'},
+   {id:'vessels',uiOnly:1,t:'Name the blood vessels',cam:{p:[3,7.5,20],l:[2.5,5,-4]},d:'Arteries and veins are the body’s two main kinds of blood vessel.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc,stops:{}};gRoom(sc,0x2a0e1c,0xff5d73);
+    const ch=(s,c)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.55,24,16),gloss(c,{emissive:c,emissiveIntensity:.25,transparent:true,opacity:.55,depthWrite:false}));m.position.fromArray(s.p);m.userData.stop=s.k;sc.add(m);return m};
+    W.heartG=new THREE.Group();sc.add(W.heartG);
+    ['ra','rv'].forEach(k=>{const m=ch(HS[k],0x8a3a6a);W.heartG.attach(m);W.stops[k]=m});['la','lv'].forEach(k=>{const m=ch(HS[k],0xff4a6a);W.heartG.attach(m);W.stops[k]=m});
+    W.stops.rv.scale.set(1,1.15,1);W.stops.lv.scale.set(1.15,1.25,1.1);
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(.25,7.5,2),gloss(0xb02a40));wall.position.set(0,4.6,-4);W.heartG.add(wall);
+    const shell=makeHeart(0xc0304a);shell.scale.setScalar(3.1);shell.position.set(0,5.2,-5.2);shell.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.18;o.material.depthWrite=false}});W.heartG.add(shell);
+    W.lungs=makeLungs();W.lungs.scale.setScalar(1.6);W.lungs.position.fromArray(HS.lungs.p);W.lungs.userData.stop='lungs';sc.add(W.lungs);W.stops.lungs=W.lungs;
+    W.bodyG=new THREE.Group();W.bodyG.position.fromArray(HS.body.p);W.bodyG.userData.stop='body';for(let i=0;i<7;i++){const c=cellBlob([0xffd23f,0x5df2a2,0x9d8cff][i%3],.7);const a=i/7*Math.PI*2;c.position.set(Math.cos(a)*1.3,Math.sin(a)*1.1,0);if(i===6)c.position.set(0,0,.4);W.bodyG.add(c)}sc.add(W.bodyG);W.stops.body=W.bodyG;
+    const lbl=(k,dx,dy)=>{const p=plate(HS[k].n,'#ffffff',.55);p.scale.set(2.6,1.3,1);const v=new V3().fromArray(HS[k].p);p.position.set(v.x+(dx||0),v.y+(dy||0),v.z+1.8);sc.add(p)};
+    lbl('ra',-2.2,.6);lbl('rv',-2.2,-.6);lbl('la',2.2,.6);lbl('lv',2.2,-.6);lbl('lungs',0,2.6);lbl('body',0,2.2);
+    /* vessels: the path INTO each stop */
+    const B=new V3().fromArray(HS.body.p),V=k=>new V3().fromArray(HS[k].p);
+    W.cu={};
+    const vc=tubeAlong([B.clone().add(new V3(-1.4,-1.2,0)),new V3(5,.8,-2),new V3(-3.5,.8,-2.4),new V3(-4.6,4,-3.6),V('ra').add(new V3(-1,.6,0))],.34,HDARK);sc.add(vc);W.vc=vc;
+    const pa=tubeAlong([V('rv').add(new V3(.6,1,.4)),new V3(-.8,8,-4),new V3(-2.6,9.4,-5.4),V('lungs').add(new V3(-1.6,-.4,0))],.32,HDARK);sc.add(pa);
+    const pv=tubeAlong([V('lungs').add(new V3(1.6,-.4,0)),new V3(3.4,9,-5),V('la').add(new V3(.6,1.2,0))],.32,HBRIGHT);sc.add(pv);
+    const ao=tubeAlong([V('lv').add(new V3(-.4,1.2,.5)),new V3(.8,9.2,-3),new V3(4.6,8.6,-3),new V3(7.6,5.6,-3),B.clone().add(new V3(-.6,1.4,0))],.38,HBRIGHT);sc.add(ao);W.ao=ao;
+    W.cu.ra=vc.userData.curve;W.cu.lungs=pa.userData.curve;W.cu.la=pv.userData.curve;W.cu.body=ao.userData.curve;
+    /* one loop for the flowing blood */
+    const seg=[[vc,0],[null,['ra','rv']],[pa,0],[pv,1],[null,['la','lv']],[ao,1]],pts=[],bright=[];
+    seg.forEach(([tb,x])=>{if(tb){for(let i=0;i<=12;i++){pts.push(tb.userData.curve.getPoint(i/12));bright.push(x)}}else{const a=V(x[0]),b2=V(x[1]);for(let i=0;i<=4;i++){pts.push(a.clone().lerp(b2,i/4));bright.push(x[0]==='la'?1:0)}}});
+    W.loop=new THREE.CatmullRomCurve3(pts,true);W.loopB=bright;
+    W.flow=[];for(let i=0;i<26;i++){const r=makeRBC(HDARK);r.scale.setScalar(.9);r.visible=false;sc.add(r);W.flow.push({m:r,u:i/26})}
+    W.cellT=makeRBC(HDARK);W.cellT.scale.setScalar(1.5);sc.add(W.cellT);W.cellT.add(glowSprite(0xffd23f,3,.5));
+    W.tag={};W.ring=gRing(sc);W.ringAt={pump:[0,.4,-4,5]};
+    W.click={pump:W.heartG};W.pick=[...['ra','rv','la','lv'].map(k=>W.stops[k]),W.lungs,W.bodyG];
+    return W},
+  setCol(o,c){o.material.color.setHex(c);o.material.emissive.setHex(c)},
+  reset(W){W.tw.length=0;W.cur='body';W.cellT.position.copy(new V3().fromArray(HS.body.p).add(new V3(0,0,1.6)));W.cellT.visible=true;this.setCol(W.cellT,HDARK);W.flowOn=false;W.speed=.05;W.pulse=0;W.flow.forEach(f=>f.m.visible=false);
+    Object.values(W.tag).forEach(p=>W.grp.remove(p));W.tag={};W.onPick=null;W.moving=false;W.hot=null;fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    W.pulse=Math.max(0,W.pulse-dt*2.5);const beat=1+(W.flowOn?Math.max(0,Math.sin(t*6))*.05:0)+W.pulse*.1;W.heartG.scale.setScalar(beat);
+    W.lungs.userData.lobes.forEach(l=>l.scale.set(.9,1.5,.7).multiplyScalar(1+Math.sin(t*1.6)*.04));
+    W.cellT.rotation.y+=dt*2;
+    if(W.flowOn){W.flow.forEach(f=>{f.u=(f.u+dt*W.speed)%1;f.m.visible=true;f.m.position.copy(W.loop.getPoint(f.u));const b=W.loopB[Math.min(W.loopB.length-1,Math.floor(f.u*W.loopB.length))];if(f.b!==b){f.b=b;this.setCol(f.m,b?HBRIGHT:HDARK)}f.m.rotation.x+=dt*2});W.speed=Math.max(.05,W.speed-dt*.03)}
+    if(W.hot){const k=.25+Math.abs(Math.sin(t*4))*.9;W.hot.material.emissiveIntensity=k}},
+  moveTo(W,k,done){const to=new V3().fromArray(HS[k].p).add(new V3(0,0,1.6)),from=W.cellT.position.clone(),cu=W.cu[k];
+    const path=cu?(u=>u<.15?from.clone().lerp(cu.getPoint(0),u/.15):u>.85?cu.getPoint(1).lerp(to,(u-.85)/.15):cu.getPoint((u-.15)/.7)):linePath(from,to,.6);
+    fMove(W.cellT,path,cu?2.2:1.1,()=>{W.cur=k;if(k==='lungs'){this.setCol(W.cellT,HBRIGHT);SFX.good()}if(k==='body'){this.setCol(W.cellT,HDARK);facAdd('lap',1)}done&&done()})},
+  finish(W,b,m){facIO();const sum='<p>Blood passes through the heart <b>twice</b> on every trip: once on its way to the lungs and once on its way to the body.</p>';
+    if(m==='play'){gPlayed('heart');return `<div class="fb good">You kept the blood flowing! +40 XP</div>${sum}`}
+    gWatched('heart');return sum+'<p>Switch to <b>Play</b> to guide the blood yourself.</p>'}
+};
+{const S=FAC.heart.steps,by=id=>S.find(s=>s.id===id),E=FAC.heart;
+ by('route').ui=(W,b,go)=>{let i=0;const order=shuffle(HSTOPS.map(s=>s.k)),done=new Set();
+   const draw=msg=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>Stop ${Math.min(i+1,6)} of 6:</b> where does the blood go next?</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${order.map(k=>`<button class="sec" data-s="${k}" style="padding:8px" ${done.has(k)?'disabled':''}>${HS[k].n}</button>`).join('')}</div><div class="small" id="hFb" style="margin-top:6px">${msg||'Tip: you can also click the part in the 3D model.'}</div></div>`);
+     $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>W.onPick&&W.onPick(bt.dataset.s))};
+   W.onPick=k=>{if(W.moving)return;const want=HSTOPS[i].k;
+     if(k!==want){SFX.try();draw(`<b style="color:#ffe9a6">Not yet.</b> ${HS[want].hint}`);return}
+     SFX.collect();W.moving=true;E.moveTo(W,k,()=>{W.moving=false;done.add(k);i++;
+       if(i>=HSTOPS.length){W.onPick=null;actUI(`<span class="small">${HS.body.msg} Full trip complete!</span>`);fWait(2200,go)}else draw(HS[k].msg)})};
+   draw()};
+ by('route').pick=(W,o)=>{while(o&&!o.userData.stop)o=o.parent;if(o&&W.onPick)W.onPick(o.userData.stop)};
+ by('route').run=(W,b,done)=>{let i=0;const nx=()=>{if(!fac)return;if(i>=HSTOPS.length){fWait(800,done);return}const s=HSTOPS[i++];E.moveTo(W,s.k,()=>{toast(s.msg);fWait(900,nx)})};nx()};
+ by('pump').tap=(W,n)=>{W.flowOn=true;W.pulse=1;W.speed=Math.min(.3,W.speed+.06);tone(90,.18,'sine',.25,.7);tone(70,.15,'sine',.2,.7,.18)};
+ by('pump').run=(W,b,done)=>{W.flowOn=true;W.cellT.visible=false;let n=0;const beat=()=>{if(!fac||n++>=6)return;W.pulse=1;W.speed=Math.min(.3,W.speed+.05);tone(90,.18,'sine',.25,.7);tone(70,.15,'sine',.2,.7,.18);fWait(650,beat)};beat();
+   fWait(4600,()=>{$('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">Squeeze, relax, squeeze, relax: the faster the heart beats, the faster blood flows around the loop.</div>');fWait(2400,done)})};
+ const VQ=[['ao','This vessel carries blood <b>from the left ventricle out to the body</b>. What kind of vessel is it?','art','Aorta: an artery'],['vc','This vessel carries blood <b>from the body back to the heart</b>. What kind of vessel is it?','vein','Vena cava: a vein']];
+ const tag=(W,j)=>{const [k,,,name]=VQ[j],tb=W[k],p=plate(name,j?'#ff9fb3':'#ffd23f',.6);p.scale.set(3.4,1.1,1);p.position.copy(tb.userData.curve.getPoint(j?.55:.6)).add(new V3(0,1.2,1));W.grp.add(p);W.tag[k]=p};
+ by('vessels').ui=(W,b,go)=>{W.flowOn=true;let j=0;const ask=()=>{const [k,q,right]=VQ[j];W.hot=W[k];
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px">${q} <span class="small">(It’s glowing.)</span></p><div style="display:grid;gap:6px"><button class="sec" data-v="art" style="text-align:left;padding:8px 10px"><b>Artery</b>: carries blood away from the heart</button><button class="sec" data-v="vein" style="text-align:left;padding:8px 10px"><b>Vein</b>: carries blood back to the heart</button></div><div class="small" id="vFb"></div></div>`);
+     $$('#fAct [data-v]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.v!==right){SFX.try();$('#vFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Check which way the blood flows: away from the heart, or back toward it?';return}
+       SFX.good();W.hot.material.emissiveIntensity=.25;W.hot=null;tag(W,j);j++;if(j<VQ.length)ask();else{actUI('<span class="small">Arteries carry blood away from the heart; veins bring it back. Tiny capillaries connect them inside every tissue.</span>');fWait(2400,go)}})};ask()};
+ by('vessels').run=(W,b,done)=>{W.flowOn=true;tag(W,0);fWait(1500,()=>{tag(W,1);fWait(2500,done)})};
+}
+
+/* ---------------- LAB 3: BREATHING LAB ---------------- */
+FAC.lungs={
+  g:true,noEnergy:true,kick:'Breathing Lab',title:'Breathe In, Breathe Out',
+  analogy:'<b>Analogy:</b> breathing works <i>like</i> a pump: make the space inside bigger and air is pulled in, make it smaller and air is pushed out.',
+  eq:'Oxygen: air → air sacs → blood · Carbon dioxide: blood → air sacs → air',
+  overview:{p:[0,9,24],l:[0,6.5,-4]},
+  summary:'The respiratory system brings oxygen into the body and removes carbon dioxide. In the tiny air sacs of the lungs, oxygen moves into the blood and carbon dioxide moves out, so the respiratory and circulatory systems work as a team.',
+  quiz:['b_lu_dia','b_lu_gas','b_lu_alv'],
+  key:[['oxyI','Oxygen'],['co2i','Carbon dioxide']],
+  outputs:[{k:'br',label:'Breaths',icon:'brI'},{k:'o2',label:'Oxygen into blood',icon:'oxyI'},{k:'co2',label:'CO₂ out',icon:'co2i'}],
+  inputs(){return[{k:'o2b',label:'Oxygen bubbles',icon:'oxyI',n:gInv('o2b')||4}]},
+  welcome(){return `<h3>How do you breathe?</h3><p>On the left is a model of the lungs with the <b>diaphragm</b>, a sheet of muscle underneath them. On the right is a close-up of a few of the lungs’ tiny <b>air sacs</b>, wrapped in blood vessels.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'breathe',uiOnly:1,t:'Work the diaphragm',cam:{p:[-5,8,17],l:[-5,6.5,-4]},d:'The diaphragm controls breathing. Take 3 full breaths: contract it, then relax it.',real:'You breathe about 12 to 20 times a minute at rest, without thinking about it.'},
+   {id:'swap',uiOnly:1,t:'Swap gases in the air sacs',cam:{p:[5.5,7,14],l:[5.5,5.5,-4]},d:'Each air sac is wrapped in tiny blood vessels called capillaries. Their walls are only one cell thick, so gases can pass through.'},
+   {id:'area',uiOnly:1,t:'Why so many tiny air sacs?',cam:{p:[2,10,10],l:[2,9.5,-14]},d:'Your lungs hold hundreds of millions of tiny air sacs. Test why that design works so well.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x0f1e30,0x7fd8ff);
+    W.lungs=makeLungs();W.lungs.scale.setScalar(1.65);W.lungs.position.set(-5.5,6.4,-4);sc.add(W.lungs);
+    W.dia=new THREE.Mesh(new THREE.SphereGeometry(3.7,28,10,0,Math.PI*2,0,Math.PI/2.4),gloss(0xd0607a,{emissive:0x6a1a30,emissiveIntensity:.3,side:THREE.DoubleSide}));W.dia.position.set(-5.5,3.2,-4);W.dia.scale.y=.42;sc.add(W.dia);
+    const dl=plate('Diaphragm','#ff9fb3',.55);dl.scale.set(2.8,1.4,1);dl.position.set(-9.4,2.6,-2);sc.add(dl);const ll=plate('Lungs','#ffffff',.55);ll.scale.set(2.2,1.1,1);ll.position.set(-9.4,8.6,-2);sc.add(ll);
+    W.air=[];for(let i=0;i<14;i++){const s=new THREE.Mesh(HX.sph,mat(0xeafcff,{emissive:0x9fe8ff,emissiveIntensity:.8}));s.scale.setScalar(.18);s.visible=false;sc.add(s);W.air.push(s)}
+    W.alvC=new V3(5.5,5.6,-4);W.sacs=[];const sm=gloss(0xffc0cc,{emissive:0x7a3040,emissiveIntensity:.2,transparent:true,opacity:.45,depthWrite:false});
+    [[0,0,0],[1.6,.6,0],[-1.6,.6,0],[.8,-1.3,0],[-.8,-1.3,0],[.8,1.7,0],[-.8,1.7,0]].forEach(p=>{const s=new THREE.Mesh(HX.sph,sm);s.scale.setScalar(1.05);s.position.copy(W.alvC).add(new V3(...p));sc.add(s);W.sacs.push(s)});
+    const br=tubeAlong([W.alvC.clone().add(new V3(0,1.8,0)),W.alvC.clone().add(new V3(0,3.6,0)),W.alvC.clone().add(new V3(-.6,5.2,0))],.3,0xf2e6dc);sc.add(br);
+    const cp=[];for(let i=0;i<=40;i++){const a=i/40*Math.PI*5,y=-2.2+i/40*4.6;cp.push(W.alvC.clone().add(new V3(Math.cos(a)*2.5,y,Math.sin(a)*1.6+.4)))}
+    W.cap=tubeAlong(cp,.2,HDARK);sc.add(W.cap);
+    const al=plate('Air sacs','#ffffff',.55);al.scale.set(2.4,1.2,1);al.position.copy(W.alvC).add(new V3(3.8,2.6,1));sc.add(al);const cl=plate('Capillary','#ff9fb3',.55);cl.scale.set(2.6,1.3,1);cl.position.copy(W.alvC).add(new V3(3.8,-2.4,1));sc.add(cl);
+    W.o2=[];W.co2=[];for(let i=0;i<4;i++){const o=o2Mesh();o.scale.setScalar(.8);sc.add(o);W.o2.push(o);const c=co2Mesh();c.scale.setScalar(.75);sc.add(c);W.co2.push(c)}
+    W.scr=gScreen(sc,12,5.4,new V3(2,13,-15.5),0);
+    W.ring=gRing(sc);W.ringAt={};return W},
+  reset(W){W.tw.length=0;W.bk=0;W.bt=0;W.inhaled=false;W.anim=false;W.air.forEach(a=>a.visible=false);W.airDir=0;
+    W.o2.forEach((o,i)=>{o.visible=true;o.position.copy(W.sacs[i+1].position)});W.co2.forEach((c,i)=>{c.visible=true;c.position.copy(W.cap.userData.curve.getPoint(.15+i*.22)).add(new V3(0,0,.6))});
+    FAC.heart.setCol(W.cap,HDARK);W.tests={};this.chart(W);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 22px Fredoka, sans-serif';x.textAlign='left';x.fillText('Oxygen crossing into the blood each second',16,32);
+    const T=[['one','One big air sac',1],['many','8 small air sacs (same total size)',2]];
+    T.forEach(([k,n,v],i)=>{const y=62+i*80;x.font='700 17px Nunito, sans-serif';x.fillStyle='#cfe8ff';x.fillText(n,16,y);x.fillStyle='rgba(255,255,255,.1)';x.fillRect(16,y+10,w-40,32);
+      if(W.tests[k]!=null){const bw=(w-40)*W.tests[k]/2.2;x.fillStyle=i?'#5df2a2':'#7fd8ff';x.fillRect(16,y+10,bw,32);x.fillStyle='#0b1a2a';x.font='800 18px Nunito';x.fillText((v===1?'×1':'×2')+'  ('+(v===1?'less':'more')+' surface)',24,y+32)}})})},
+  update(W,dt,t){gTweens(W,dt);
+    W.bk+=(W.bt-W.bk)*Math.min(1,dt*3);const k=W.bk;
+    W.lungs.userData.lobes.forEach(l=>l.scale.set(.9*(1+.16*k),1.5*(1+.12*k),.7*(1+.16*k)));
+    W.dia.position.y=3.2-1.1*k;W.dia.scale.y=.42-.22*k;
+    if(W.airDir){W.air.forEach((a,i)=>{const u=((t*.9+i/W.air.length)%1);a.visible=true;const top=new V3(-5.5,11.8,-4),bot=new V3(-5.5+((i%2)?2:-2)*(.6+.4*((i*7)%3)/2),6.6-((i*5)%4)*.8,-3.4);
+      a.position.copy(W.airDir>0?top.clone().lerp(bot,u):bot.clone().lerp(top,u))})}
+    else W.air.forEach(a=>a.visible=false);
+    W.sacs.forEach((s,i)=>s.scale.setScalar(1.05*(1+Math.sin(t*1.6+i)*.03)))},
+  breath(W,inhale,done){W.anim=true;W.inhaled=inhale;W.bt=inhale?1:0;W.airDir=inhale?1:-1;whoosh();
+    fWait(1700,()=>{W.airDir=0;W.anim=false;done&&done()})},
+  moveGas(W,o2,done){const list=o2?W.o2:W.co2,cu=W.cap.userData.curve;
+    list.forEach((m,i)=>{const from=m.position.clone(),to=o2?cu.getPoint(.12+i*.24).add(new V3(0,0,.6)):W.sacs[i+3>6?i:i+3].position.clone().add(new V3(0,0,.5));fMove(m,linePath(from,to,1),1.4,null,{delay:i*.3})});
+    fWait(2600,()=>{if(o2){FAC.heart.setCol(W.cap,HBRIGHT);facAdd('o2',4)}else facAdd('co2',4);SFX.good();done&&done()})},
+  finish(W,b,m){facIO();const sum='<p>Oxygen moved from the air sacs into the blood, and carbon dioxide moved from the blood into the air sacs, to be breathed out. Gases spread from where there is more of them to where there is less.</p>';
+    if(m==='play'){gPlayed('lungs');return `<div class="fb good">Your lungs are working perfectly! +40 XP</div>${sum}`}
+    gWatched('lungs');return sum+'<p>Switch to <b>Play</b> to do the breathing yourself.</p>'}
+};
+{const S=FAC.lungs.steps,by=id=>S.find(s=>s.id===id),E=FAC.lungs;
+ by('breathe').ui=(W,b,go)=>{let n=0;const draw=m=>{actUI(`<div style="width:100%"><div style="display:grid;gap:6px"><button class="sec" data-d="c" style="text-align:left;padding:8px 10px"><b>Contract</b> the diaphragm (it pulls down)</button><button class="sec" data-d="r" style="text-align:left;padding:8px 10px"><b>Relax</b> the diaphragm (it moves back up)</button></div><div class="small" id="bFb" style="margin-top:6px">${m||'Breaths: '+n+' of 3'}</div></div>`);
+   $$('#fAct [data-d]').forEach(bt=>bt.onclick=()=>{if(W.anim)return;const c=bt.dataset.d==='c';
+     if(c===W.inhaled){SFX.try();draw(c?'<b style="color:#ffe9a6">The diaphragm is already pulled down</b> and the lungs are full. Relax it to breathe out.':'<b style="color:#ffe9a6">The diaphragm is already relaxed.</b> Contract it to make more room in your chest.');return}
+     SFX.collect();E.breath(W,c,()=>{if(!c){n++;facAdd('br',1)}if(n>=3){actUI('<span class="small">Three steady breaths!</span>');fWait(1000,go)}else draw(c?'<b>Breathing in:</b> the chest got bigger, so air rushed in. Now relax.':`<b>Breathing out:</b> the chest got smaller and pushed the air out. Breaths: ${n} of 3`)})})};draw()};
+ by('breathe').run=(W,b,done)=>{E.breath(W,true,()=>{toast('Diaphragm contracts: the chest gets bigger and air rushes in');E.breath(W,false,()=>{facAdd('br',1);toast('Diaphragm relaxes: the chest gets smaller and air is pushed out');fWait(600,done)})})};
+ by('swap').ui=(W,b,go)=>{const ask=gas=>{const o=gas==='o2';
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px">${o?'There is <b>more oxygen</b> in the air sac than in the blood. Which way will oxygen move?':'There is <b>more carbon dioxide</b> in the blood than in the air sac. Which way will it move?'}</p><div style="display:grid;gap:6px"><button class="sec" data-w="in" style="text-align:left;padding:8px 10px">From the air sac into the blood</button><button class="sec" data-w="out" style="text-align:left;padding:8px 10px">From the blood into the air sac</button></div><div class="small" id="sFb"></div></div>`);
+     $$('#fAct [data-w]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.w!==(o?'in':'out')){SFX.try();$('#sFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Gases spread out from where there is more of them to where there is less.';return}
+       SFX.collect();actUI('<span class="small">Watch it cross the thin walls…</span>');E.moveGas(W,o,()=>{if(o)ask('co2');else fWait(900,go)})})};ask('o2')};
+ by('swap').run=(W,b,done)=>{E.moveGas(W,true,()=>{toast('Oxygen moves into the blood');E.moveGas(W,false,()=>{toast('Carbon dioxide moves into the air sac');fWait(900,done)})})};
+ const EXPL=[['More surface area, so more gas can cross at the same time',1],['Small sacs hold more air',0],['Small sacs make the blood move faster',0]];
+ by('area').ui=(W,b,go)=>{const draw=()=>{const both=W.tests.one!=null&&W.tests.many!=null;
+     actUI(both?`<div style="width:100%"><p style="margin:0 0 6px">Same total size, but 8 small sacs let twice as much oxygen through. <b>Why?</b></p><div style="display:grid;gap:6px">${EXPL.map((e,i)=>`<button class="sec" data-e="${i}" style="text-align:left;padding:8px 10px">${e[0]}</button>`).join('')}</div><div class="small" id="aFb"></div></div>`
+      :`<div style="width:100%"><p style="margin:0 0 6px">Run both tests and compare.</p><div style="display:grid;gap:6px"><button class="sec" data-t="one" ${W.tests.one!=null?'disabled':''}>Test: one big air sac</button><button class="sec" data-t="many" ${W.tests.many!=null?'disabled':''}>Test: 8 small air sacs</button></div></div>`);
+     $$('#fAct [data-t]').forEach(bt=>bt.onclick=()=>{const k=bt.dataset.t;W.tests[k]=k==='one'?1:2;SFX.collect();E.chart(W);facAdd('o2',W.tests[k]);draw()});
+     $$('#fAct [data-e]').forEach(bt=>bt.onclick=()=>{if(!EXPL[+bt.dataset.e][1]){SFX.try();bt.disabled=true;$('#aFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Both setups hold the same amount of air. Gas can only cross where air touches the sac wall.';return}
+       SFX.good();actUI('<span class="small">Right! Splitting the lungs into hundreds of millions of tiny sacs gives a huge surface, about as big as a classroom floor.</span>');fWait(2600,go)})};draw()};
+ by('area').run=(W,b,done)=>{W.tests.one=1;E.chart(W);fWait(1200,()=>{W.tests.many=2;E.chart(W);toast('Many small sacs: more surface, more oxygen crosses');fWait(2200,done)})};
+}
+
+/* ---------------- LAB 4: DIGESTION STATION ---------------- */
+const NUTS=[{k:'glu',n:'Glucose',f:'from carbohydrates like bread and rice',c:0xffd23f,to:'in'},{k:'ami',n:'Amino acids',f:'from proteins like beans and eggs',c:0x9d8cff,to:'in'},{k:'fat',n:'Fatty acids',f:'from fats and oils',c:0xff8a3d,to:'in'},{k:'fib',n:'Fiber',f:'from plant foods; your body can’t digest it',c:0x9a6a3a,to:'on'}];
+FAC.digest={
+  g:true,noEnergy:true,kick:'Digestion Station',title:'Digestion Station',
+  analogy:'<b>Analogy:</b> the digestive system is <i>like</i> a recycling plant that takes big things apart into small pieces that can be used again.',
+  eq:'Food → smaller pieces → nutrients → absorbed → carried to cells',
+  overview:{p:[1,8.5,23],l:[1.5,6.5,-4]},
+  summary:'The digestive system breaks food into nutrients small enough to pass into the body. The circulatory system carries them to every cell, and cells use glucose with oxygen from the respiratory system to release energy.',
+  quiz:['b_dg_job','b_dg_where','b_dg_link'],
+  key:[['nutI','Glucose'],['fibI','Fiber']],
+  outputs:[{k:'nut',label:'Nutrients absorbed',icon:'nutI'},{k:'atp',label:'Energy (ATP) in a muscle cell',icon:'atpi'}],
+  inputs(){return[{k:'meal',label:'Food',icon:'foodI',n:gInv('meal')||4}]},
+  welcome(){return `<h3>Follow your lunch</h3><p>This model shows the main organs that food passes through: the <b>mouth</b>, <b>esophagus</b>, <b>stomach</b>, <b>small intestine</b> and <b>large intestine</b>. On the right, a blood vessel leads to a muscle cell.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'chew',taps:5,btn:'Chew',t:'Chew the food',cam:{p:[-3,10.5,13],l:[-3,9.5,-4]},d:'Teeth cut and grind food into smaller pieces. Saliva starts breaking down starch.'},
+   {id:'stomach',btn:'Swallow and mix',t:'Swallow and mix in the stomach',cam:{p:[-1,9,16],l:[-1,7.5,-4]},d:'Muscles push food down the esophagus. The stomach churns it with acid and enzymes, chemicals that break food into nutrients.'},
+   {id:'absorb',uiOnly:1,t:'Absorb nutrients in the small intestine',cam:{p:[1,6,17],l:[0,4.5,-4]},d:'The small intestine is about 6 meters long and lined with tiny finger-like folds. Decide what passes through its wall and what moves on.'},
+   {id:'deliver',btn:'Send glucose to a muscle cell',t:'Deliver energy to a cell',cam:{p:[5,7,16],l:[6,5,-4]},d:'Blood carries glucose to a leg muscle cell. Oxygen arrives from the lungs too.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x2a160e,0xff8a3d);
+    const lb=(t,x,y,c)=>{const p=plate(t,c||'#ffffff',.5);p.scale.set(t.length>9?3:2.2,1.1,1);p.position.set(x,y,-2);sc.add(p)};
+    W.mouth=new THREE.Mesh(new THREE.TorusGeometry(1,.38,10,24),gloss(0xff6f8a,{emissive:0x7a1030,emissiveIntensity:.3}));W.mouth.position.set(-3,11.5,-4);sc.add(W.mouth);lb('Mouth',-6.4,11.8);
+    W.eso=tubeAlong([[-3,11,-4],[-3,9.6,-4],[-2.2,8.9,-4],[-1.8,8.6,-4]],.32,0xff9f8a);sc.add(W.eso);lb('Esophagus',-6.6,9.6);
+    W.stom=makeStomach();W.stom.scale.setScalar(1.15);W.stom.position.set(-.3,7.4,-4);sc.add(W.stom);lb('Stomach',3.4,8.4);
+    const si=[];for(let r=0;r<4;r++)for(let i=0;i<=6;i++){const x=(r%2?3-i:-3+i)*.9-.4,y=5.2-r*.75+Math.sin(i*1.4)*.12;si.push(new V3(x,y,-4))}
+    W.si=tubeAlong([new V3(1.2,6.6,-4),...si],.3,0xffb08a);sc.add(W.si);lb('Small intestine',-7.2,4.4);
+    W.li=tubeAlong([[-3.6,2.3,-4.4],[-4.6,2.8,-4.4],[-4.8,6.2,-4.4],[-1,6.6,-4.6],[3.6,6.2,-4.4],[3.9,2.5,-4.4],[2.4,.9,-4.4]],.62,0xc88a6a);sc.add(W.li);lb('Large intestine',7.4,3.2);
+    W.ves=tubeAlong([[2.2,3.4,-3.4],[4,3,-3.2],[5.4,4,-3.2],[7,4.8,-3.4]],.32,HBRIGHT);sc.add(W.ves);
+    W.muscle=new THREE.Mesh(new THREE.CapsuleGeometry(1.1,3,6,14),gloss(0xd84a5a,{emissive:0x6a0a1a,emissiveIntensity:.3,transparent:true,opacity:.75}));W.muscle.rotation.z=Math.PI/2;W.muscle.position.set(9,5,-4);sc.add(W.muscle);
+    W.mito=new THREE.Mesh(new THREE.CapsuleGeometry(.35,1,4,10),gloss(0xff8a3d,{emissive:0xff6a00,emissiveIntensity:.3}));W.mito.rotation.z=Math.PI/2;W.mito.position.set(9.4,5,-3.4);sc.add(W.mito);lb('Muscle cell',9,7.4,'#ff9fb3');
+    W.o2=o2Mesh();W.o2.scale.setScalar(.8);sc.add(W.o2);W.atp=atpMesh();W.atp.position.set(9.4,6.4,-3);sc.add(W.atp);
+    W.food=new THREE.Group();[[0xd9a066,0],[0x5df2a2,.35],[0xff6f6f,.6],[0xd9a066,.9]].forEach(([c,y])=>{const s=new THREE.Mesh(new THREE.BoxGeometry(1.5,.32,1.3),mat(c));s.position.y=y;W.food.add(s)});sc.add(W.food);
+    W.bits=[];for(let i=0;i<8;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.45,.45,.45),mat([0xd9a066,0x5df2a2,0xff6f6f][i%3]));b.visible=false;sc.add(b);W.bits.push(b)}
+    W.nut=NUTS.map(n=>{const g=new THREE.Group(),m=n.k==='fib'?new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.2,6),mat(n.c)):new THREE.Mesh(n.k==='glu'?new THREE.IcosahedronGeometry(.4,0):HX.sph,gloss(n.c,{emissive:n.c,emissiveIntensity:.4}));if(n.k!=='glu'&&n.k!=='fib')m.scale.setScalar(.36);if(n.k==='fib')m.rotation.z=.8;g.add(m);g.visible=false;sc.add(g);return g});
+    W.ring=gRing(sc);W.ringAt={chew:[-3,10.2,-4,2],stomach:[-.3,6,-4,3],deliver:[9,3.2,-4,3]};
+    W.click={chew:W.mouth,stomach:W.stom,deliver:W.muscle};return W},
+  reset(W){W.tw.length=0;W.food.visible=true;W.food.position.set(-3,12.6,-3.6);W.food.scale.setScalar(1);W.bits.forEach(b=>b.visible=false);W.nut.forEach(n=>n.visible=false);W.o2.visible=false;W.atp.visible=false;W.churn=0;W.mito.material.emissiveIntensity=.3;fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    if(W.churn>0){W.churn-=dt;W.stom.scale.set(1.15*(1+Math.sin(t*9)*.06),1.15*(1-Math.sin(t*9)*.05),1.15)}else W.stom.scale.setScalar(1.15);
+    W.bits.forEach((b,i)=>{if(b.visible)b.rotation.y+=dt*(1+i*.1)});W.nut.forEach(n=>{if(n.visible)n.rotation.y+=dt*1.5});if(W.atp.visible)W.atp.rotation.y+=dt*3},
+  chewTo(W,n){const k=[0,2,3,5,6,8][Math.min(5,n)];W.food.visible=k===0;W.bits.forEach((b,i)=>{b.visible=i<k;if(i<k&&!b.userData.p){b.userData.p=1}b.position.set(-3+((i%4)-1.5)*.55,12.4+Math.floor(i/4)*.5,-3.4)});tone(300+n*40,.08,'square',.06)},
+  finish(W,b,m){facIO();const sum='<p>Food was broken into nutrients, absorbed in the small intestine, carried by the blood and used by a muscle cell, with oxygen from the lungs, to release energy.</p>';
+    if(m==='play'){gPlayed('digest');return `<div class="fb good">Meal digested and delivered! +40 XP</div>${sum}`}
+    gWatched('digest');return sum+'<p>Switch to <b>Play</b> to digest a meal yourself.</p>'}
+};
+{const S=FAC.digest.steps,by=id=>S.find(s=>s.id===id),E=FAC.digest;
+ by('chew').tap=(W,n)=>{E.chewTo(W,n)};
+ by('chew').run=(W,b,done)=>{let n=0;const c=()=>{if(!fac)return;E.chewTo(W,++n);if(n<5)fWait(450,c);else{toast('Smaller pieces give digestive juices more surface to work on');fWait(1400,done)}};c()};
+ by('stomach').run=(W,b,done)=>{W.food.visible=false;const eso=W.eso.userData.curve,sp=new V3(-.6,7,-3.4);
+   W.bits.forEach((bt,i)=>{const from=bt.position.clone();fMove(bt,u=>u<.2?from.clone().lerp(eso.getPoint(0),u/.2):u<.75?eso.getPoint((u-.2)/.55):eso.getPoint(1).lerp(sp.clone().add(new V3((i%3-1)*.5,(i%2)*.4,0)),(u-.75)/.25),1.8,null,{delay:i*.12})});
+   fWait(2800,()=>{W.churn=2.4;SFX.scan();tone(120,1.6,'sawtooth',.04,1.5)});
+   fWait(5400,()=>{W.bits.forEach(bt=>bt.visible=false);W.nut.forEach((n,i)=>{n.visible=true;n.position.set(-.8+i*.5,7,-3.2)});SFX.good();
+     $('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">The food is now tiny nutrients: glucose, amino acids and fatty acids, plus fiber that can’t be digested.</div>');
+     const s0=W.si.userData.curve;W.nut.forEach((n,i)=>{const from=n.position.clone(),to=s0.getPoint(.08+i*.06).add(new V3(0,0,.6));fMove(n,linePath(from,to,.8),1.2,null,{delay:.6+i*.2})});fWait(3200,done)})};
+ const send=(W,i,done)=>{const n=W.nut[i],N=NUTS[i],from=n.position.clone();
+   if(N.to==='in'){const v=W.ves.userData.curve;fMove(n,u=>u<.4?from.clone().lerp(v.getPoint(0),u/.4):v.getPoint((u-.4)/.6*.45),1.8,()=>{facAdd('nut',1);done&&done()})}
+   else{const lc=W.li.userData.curve;fMove(n,u=>u<.3?from.clone().lerp(lc.getPoint(.5),u/.3):lc.getPoint(.5+(u-.3)/.7*.5),2.2,()=>{n.visible=false;done&&done()})}};
+ by('absorb').ui=(W,b,go)=>{const left=new Set(NUTS.map((n,i)=>i)),draw=msg=>{actUI(`<div style="width:100%">${NUTS.map((n,i)=>left.has(i)?`<div style="margin:4px 0;padding:6px 8px;background:rgba(255,255,255,.06);border-radius:10px"><b>${n.n}</b> <span class="small">${n.f}</span><div style="display:flex;gap:6px;margin-top:4px"><button class="sec" data-i="${i}" data-w="in" style="flex:1;min-height:34px;padding:2px 6px">Absorb through the wall</button><button class="sec" data-i="${i}" data-w="on" style="flex:1;min-height:34px;padding:2px 6px">Move on to the large intestine</button></div></div>`:'').join('')}<div class="small" id="dFb">${msg||''}</div></div>`);
+     $$('#fAct [data-i]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.i,N=NUTS[i];
+       if(bt.dataset.w!==N.to){SFX.try();draw(N.to==='on'?'<b style="color:#ffe9a6">Not quite.</b> Fiber can’t be broken down into nutrients, so it can’t pass through the wall. It moves on.':`<b style="color:#ffe9a6">Not quite.</b> ${N.n} ${N.k==='glu'?'is':'are'} small enough to pass through the intestine wall, and the body needs ${N.k==='glu'?'it':'them'}.`);return}
+       SFX.collect();left.delete(i);send(W,i);if(!left.size){actUI('<span class="small">Nutrients absorbed! The large intestine takes in water, and fiber leaves the body as waste.</span>');fWait(2600,go)}else draw(N.to==='in'?`${N.n} passed into the body.`:'Fiber moves on to the large intestine.')})};draw()};
+ by('absorb').run=(W,b,done)=>{NUTS.forEach((n,i)=>fWait(i*800,()=>{send(W,i);toast(n.to==='in'?n.n+' absorbed':'Fiber moves on')}));fWait(4600,done)};
+ by('deliver').run=(W,b,done)=>{const g=W.nut[0],v=W.ves.userData.curve,from=g.position.clone();g.visible=true;
+   fMove(g,u=>u<.15?from.clone().lerp(v.getPoint(.45),u/.15):v.getPoint(.45+(u-.15)/.85*.55),2,()=>fMove(g,linePath(g.position.clone(),W.mito.position.clone().add(new V3(-.6,0,.4)),.5),.8));
+   W.o2.visible=true;fMove(W.o2,linePath(new V3(9,12,-3.5),W.mito.position.clone().add(new V3(.6,.3,.4)),0),2.6);
+   fWait(3400,()=>{W.mito.material.emissiveIntensity=1.2;SFX.atp();fWait(1400,()=>{g.visible=false;W.o2.visible=false;W.atp.visible=true;burst(W.atp.position.clone(),0xffd23f);facAdd('atp',1);
+     $('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">Inside the muscle cell, mitochondria use glucose and oxygen to release energy (ATP). Three systems made that happen: digestive, respiratory and circulatory.</div>');fWait(3600,done)})})};
+}
+
+/* ---------------- LAB 5: BODY TEAMWORK ARENA ---------------- */
+const ACT={rest:{n:'Resting',hr:72,br:15,sp:0},walk:{n:'Walking',hr:105,br:22,sp:1},run:{n:'Running',hr:150,br:38,sp:2.6}};
+const CHAIN=[{t:'Leg muscle cells work harder and use more energy',o:'legs'},{t:'The cells need more oxygen and glucose, and make more carbon dioxide',o:'cells'},{t:'The brain senses the change and sends signals through nerves',o:'brain'},{t:'The heart beats faster and breathing speeds up, delivering more oxygen',o:'pump'}];
+FAC.team={
+  g:true,noEnergy:true,kick:'Body Teamwork Arena',title:'Systems Working Together',
+  analogy:'<b>Analogy:</b> body systems work <i>like</i> a sports team: when one player needs the ball, the others move to help.',
+  eq:'Muscles work → need more oxygen → nervous system signals → heart and lungs speed up',
+  overview:{p:[0,8,17],l:[0,5.5,-6]},
+  summary:'Your body is a system of interacting subsystems. During exercise the muscular, nervous, circulatory and respiratory systems all change together so that working cells get the oxygen and glucose they need.',
+  quiz:['b_tm_why','b_tm_nerv','b_tm_cells'],
+  outputs:[{k:'data',label:'Measurements',icon:'hrI'}],
+  inputs(){return[{k:'none',label:'Body model',icon:'lvlI',n:1}]},
+  welcome(){return `<h3>Put the body to the test</h3><p>This body model has its heart, lungs and brain showing. You’ll make it rest, walk and run on the treadmill and measure its <b>heart rate</b> (beats per minute) and <b>breathing rate</b> (breaths per minute).</p><p class="small">The numbers are typical for a teenager. Everyone’s are a little different.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'predict',uiOnly:1,t:'Make a prediction',cam:{p:[0,8,17],l:[0,5.5,-6]},d:'Before testing, predict what happens when the body goes from resting to running.'},
+   {id:'test',uiOnly:1,t:'Run the test',cam:{p:[0,8,17],l:[0,5.5,-6]},d:'Measure heart rate and breathing rate while resting, walking and running.'},
+   {id:'chain',uiOnly:1,t:'Explain the evidence',cam:{p:[2,7,12],l:[0,5,-4]},d:'Put the chain of events in order to explain your results.'},
+   {id:'rest',btn:'Stop and rest',t:'Cool down',cam:{p:[0,8,17],l:[0,5.5,-6]},d:'What happens when the exercise stops?',real:'Bringing the body back to normal levels is called homeostasis: keeping conditions inside the body steady.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x0e2420,0x5df2a2);
+    const tex=beltTex();tex.repeat.set(1,4);W.beltT=tex;W.tread=new THREE.Mesh(new THREE.BoxGeometry(4,.5,8),[mat(0x2b3440),mat(0x2b3440),new THREE.MeshStandardMaterial({map:tex,roughness:.6}),mat(0x2b3440),mat(0x2b3440),mat(0x2b3440)]);W.tread.position.set(0,.4,-4);sc.add(W.tread);
+    [-1.9,1.9].forEach(x=>{const r=new THREE.Mesh(HX.cyl,gloss(0x9aa6b4,{metalness:.6}));r.scale.set(.12,4.5,.12);r.position.set(x,2.6,-7.4);sc.add(r)});
+    W.body=makeBodyModel(.24);W.body.position.set(0,.65,-4);sc.add(W.body);
+    W.heart=makeHeart();W.heart.scale.setScalar(.45);W.heart.position.set(.35,5.6,-3.6);sc.add(W.heart);
+    W.lungs=makeLungs();W.lungs.scale.setScalar(.55);W.lungs.position.set(0,5.9,-4);sc.add(W.lungs);
+    W.brain=new THREE.Mesh(HX.sph,gloss(0xff9fe0,{emissive:0xb0408a,emissiveIntensity:.3}));W.brain.scale.set(.62,.5,.7);W.brain.position.set(0,8.2,-4);sc.add(W.brain);
+    W.nerve=tubeAlong([[0,7.6,-4.2],[0,5,-4.4],[.3,3.2,-4.3],[.7,1.4,-4.2]],.06,0xffd23f);W.nerve.material.transparent=true;W.nerve.material.opacity=.5;sc.add(W.nerve);
+    W.legM=W.body.userData.legs.map(l=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.6,4,10),gloss(0xd84a5a,{emissive:0x8a1a2a,emissiveIntensity:.2,transparent:true,opacity:.7}));m.position.y=-1.2;l.add(m);return m});
+    W.spark=[];for(let i=0;i<10;i++){const s=glowSprite(0x7fd8ff,.8,.8);s.visible=false;sc.add(s);W.spark.push(s)}
+    W.scr=gScreen(sc,15,6.4,new V3(0,9.6,-14.5),0);
+    W.ring=gRing(sc);W.ringAt={rest:[0,.7,-4,4.4]};W.click={rest:W.tread};return W},
+  reset(W){W.tw.length=0;W.act='rest';W.hr=72;W.br=15;W.data={};W.pred=null;W.glow={};W.busy=false;W.ph=0;W.bp=0;this.chart(W);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 22px Fredoka, sans-serif';x.textAlign='left';
+    x.fillText(`Now: ${ACT[W.act].n}   ♥ ${Math.round(W.hr)} beats/min   ≈ ${Math.round(W.br)} breaths/min`,14,30);
+    const ks=Object.keys(ACT),bw=(w-80)/3;ks.forEach((k,i)=>{const d=W.data[k],x0=40+i*bw;x.fillStyle='#cfe8ff';x.font='700 17px Nunito, sans-serif';x.textAlign='center';x.fillText(ACT[k].n,x0+bw/2,h-10);
+      if(!d){x.fillStyle='rgba(255,255,255,.25)';x.fillText('not tested',x0+bw/2,h-60);return}
+      const H=h-90,a=d.hr/170*H,c=d.br/170*H;x.fillStyle='#ff5d73';x.fillRect(x0+bw*.18,h-30-a,bw*.28,a);x.fillStyle='#7fd8ff';x.fillRect(x0+bw*.54,h-30-c,bw*.28,c);
+      x.fillStyle='#fff';x.font='800 16px Nunito';x.fillText(d.hr,x0+bw*.32,h-36-a);x.fillText(d.br,x0+bw*.68,h-36-c)});
+    x.textAlign='left';x.font='700 15px Nunito';x.fillStyle='#ff5d73';x.fillText('■ heart rate',w-250,56);x.fillStyle='#7fd8ff';x.fillText('■ breathing rate',w-140,56)})},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    const A=ACT[W.act];W.hr+=(A.hr-W.hr)*Math.min(1,dt*.9);W.br+=(A.br-W.br)*Math.min(1,dt*.9);
+    W.ph+=dt*W.hr/60*Math.PI*2;W.bp+=dt*W.br/60*Math.PI*2;W.heart.scale.setScalar(.45*(1+Math.max(0,Math.sin(W.ph))*.14));
+    W.lungs.userData.lobes.forEach(l=>l.scale.set(.9,1.5,.7).multiplyScalar(1+Math.sin(W.bp)*.1));
+    W.beltT.offset.y-=dt*A.sp*1.2;const sw=Math.sin(t*(3+A.sp*3))*.5*Math.min(1,A.sp);
+    W.body.userData.legs[0].rotation.x=sw;W.body.userData.legs[1].rotation.x=-sw;W.body.userData.arms[0].rotation.x=-sw*.8;W.body.userData.arms[1].rotation.x=sw*.8;W.body.position.y=.65+Math.abs(sw)*.15*Math.min(1,A.sp);
+    W.legM.forEach(m=>m.material.emissiveIntensity=W.glow.legs?.6+Math.sin(t*8)*.4:.2+A.sp*.1);
+    W.brain.material.emissiveIntensity=W.glow.brain?.7+Math.sin(t*8)*.4:.3;W.nerve.material.opacity=W.glow.brain?.6+Math.sin(t*10)*.35:.3;
+    W.spark.forEach((s,i)=>{s.visible=!!W.glow.cells;if(s.visible){const u=(t*.6+i/10)%1;s.position.set(Math.sin(i*2.1)*.9,5.6-u*4.2,-3.4)}});
+    if((W.mt=(W.mt||0)-dt)<0){W.mt=.25;this.chart(W)}},
+  setAct(W,k,done){W.act=k;SFX.collect();fWait(2600,()=>{W.data[k]={hr:ACT[k].hr,br:ACT[k].br};facAdd('data',1);this.chart(W);done&&done()})},
+  finish(W,b,m){facIO();const sum=`<p>Your data: heart rate rose from ${ACT.rest.hr} to ${ACT.run.hr} beats per minute and breathing rate from ${ACT.rest.br} to ${ACT.run.br} breaths per minute. That is evidence that the body’s systems work together.</p>`;
+    if(m==='play'){gPlayed('team');return `<div class="fb good">You showed how body systems team up! +40 XP</div>${sum}`}
+    gWatched('team');return sum+'<p>Switch to <b>Play</b> to run the test yourself.</p>'}
+};
+{const S=FAC.team.steps,by=id=>S.find(s=>s.id===id),E=FAC.team;
+ const PRED=[['Heart rate and breathing rate both go up','up'],['Both go down','down'],['Heart rate goes up, breathing rate stays the same','hr'],['Nothing changes','none']];
+ by('predict').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${PRED.map((p,i)=>`<button class="sec" data-p="${i}" style="text-align:left;padding:8px 10px">${p[0]}</button>`).join('')}</div>`);
+   $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{W.pred=PRED[+bt.dataset.p][1];SFX.collect();actUI(`<span class="small">Prediction saved: <b>${PRED[+bt.dataset.p][0]}</b>. Now let’s test it.</span>`);fWait(1300,go)})};
+ by('predict').run=(W,b,done)=>{W.pred='up';toast('Prediction: heart rate and breathing rate both go up');fWait(1600,done)};
+ by('test').ui=(W,b,go)=>{const draw=msg=>{actUI(`<div style="width:100%"><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${Object.keys(ACT).map(k=>`<button class="sec" data-a="${k}" style="padding:8px">${W.data[k]?'✓ ':''}${ACT[k].n}</button>`).join('')}</div><div class="small" id="tFb" style="margin-top:6px">${msg||'Choose an activity. The data is recorded after a few seconds.'}</div></div>`);
+     $$('#fAct [data-a]').forEach(bt=>bt.onclick=()=>{if(W.busy)return;W.busy=true;const k=bt.dataset.a;$('#tFb').innerHTML=`Measuring while ${ACT[k].n.toLowerCase()}…`;
+       E.setAct(W,k,()=>{W.busy=false;if(Object.keys(W.data).length<3){draw(`${ACT[k].n}: ♥ ${ACT[k].hr} beats/min, ${ACT[k].br} breaths/min recorded.`);return}
+         actUI(`<span class="small">All three measured! ${W.pred==='up'?'Your prediction was right: both rates went up.':'The data shows both rates went up, which is different from your prediction. Scientists change their ideas when evidence surprises them!'}</span>`);fWait(3000,go)})})};draw()};
+ by('test').run=(W,b,done)=>{E.setAct(W,'rest',()=>E.setAct(W,'walk',()=>E.setAct(W,'run',()=>fWait(800,done))))};
+ const glowFor=(W,o)=>{if(o==='pump'){W.glow={};bFlash(W.heart,true);bFlash(W.lungs,true);fWait(2500,()=>{bFlash(W.heart,false);bFlash(W.lungs,false)})}else W.glow={[o]:1}};
+ by('chain').ui=(W,b,go)=>{W.act='run';let i=0;const sh=shuffle(CHAIN.map((c,j)=>j)),draw=msg=>{
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px">Tap the events in order. <b>${i} of 4</b></p>${CHAIN.slice(0,i).map((c,j)=>`<div class="small" style="color:#5df2a2">${j+1}. ${c.t}</div>`).join('')}<div style="display:grid;gap:6px;margin-top:4px">${sh.filter(j=>j>=i).map(j=>`<button class="sec" data-c="${j}" style="text-align:left;padding:8px 10px">${CHAIN[j].t}</button>`).join('')}</div><div class="small" id="cFb">${msg||''}</div></div>`);
+     $$('#fAct [data-c]').forEach(bt=>bt.onclick=()=>{const j=+bt.dataset.c;if(j!==i){SFX.try();draw(`<b style="color:#ffe9a6">Not yet.</b> ${['Start where the extra work happens: in the muscles.','What do working cells need more of?','How does the heart “know” to speed up?','What finally delivers the extra oxygen?'][i]}`);return}
+       SFX.good();glowFor(W,CHAIN[j].o);i++;if(i>=4){actUI('<span class="small">That’s the whole chain! Muscular, nervous, circulatory and respiratory systems all worked together.</span>');fWait(3000,()=>{W.glow={};go()})}else draw()})};draw()};
+ by('chain').run=(W,b,done)=>{W.act='run';CHAIN.forEach((c,j)=>fWait(j*2200,()=>{glowFor(W,c.o);toast((j+1)+'. '+c.t)}));fWait(4*2200+600,()=>{W.glow={};done()})};
+ by('rest').run=(W,b,done)=>{W.act='rest';fWait(4200,()=>{$('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">Heart rate and breathing slow back down as the muscles need less oxygen. The body keeps adjusting to stay in balance.</div>');fWait(2600,done)})};
+}
+
+/* ---- intro pictures ---- */
+Object.assign(GART,{
+ bbody:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#24122a"/>${['#ffd23f','#5df2a2','#38e1ff','#9d8cff','#ff6fa8'].map((c,i)=>`<g class="gw-blink" style="animation-delay:${i*.35}s"><circle cx="${26+i*47}" cy="60" r="${8+i*4}" fill="${c}"/></g>${i<4?`<text x="${44+i*47+i*2}" y="66" fill="#fff" font-size="16">→</text>`:''}`).join('')}</svg>`,
+ bheart:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#2a0e1c"/><g class="a-breathe"><path d="M120 100 L82 62 A20 20 0 0 1 120 38 A20 20 0 0 1 158 62 Z" fill="#e8334f"/></g><path d="M20 60h40l8-18 10 36 8-18h20" stroke="#ff9fb3" stroke-width="3" fill="none"/><path d="M160 60h20l8-18 10 36 8-18h14" stroke="#ff9fb3" stroke-width="3" fill="none"/></svg>`,
+ blungs:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0f1e30"/><rect x="116" y="10" width="8" height="34" fill="#f2e6dc"/><g class="a-breathe"><ellipse cx="96" cy="66" rx="22" ry="36" fill="#ff9fb3"/><ellipse cx="144" cy="66" rx="22" ry="36" fill="#ff9fb3"/></g><path d="M64 108 Q120 88 176 108" stroke="#d0607a" stroke-width="6" fill="none"/></svg>`,
+ bdigest:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#2a160e"/><path d="M60 12 V40 Q60 54 80 56 Q120 58 118 80 Q116 100 140 100 Q170 100 170 76 Q170 60 150 60" stroke="#ffb08a" stroke-width="10" fill="none" stroke-linecap="round"/>${[0,1,2].map(i=>`<circle class="gw-blink" style="animation-delay:${i*.4}s" cx="${60+i*40}" cy="${20+i*30}" r="7" fill="#ffd23f"/>`).join('')}</svg>`,
+ bteam:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0e2420"/><rect x="40" y="80" width="40" height="30" fill="#ff5d73" class="gw-blink"/><rect x="90" y="60" width="40" height="50" fill="#ff5d73" class="gw-blink" style="animation-delay:.3s"/><rect x="140" y="30" width="40" height="80" fill="#ff5d73" class="gw-blink" style="animation-delay:.6s"/><path d="M20 24h40l6-12 8 24 6-12h20" stroke="#5df2a2" stroke-width="3" fill="none"/></svg>`,
+ bfinal:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#2a1024"/><g class="a-breathe"><path d="M120 104 L72 58 A25 25 0 0 1 120 30 A25 25 0 0 1 168 58 Z" fill="#ffd23f"/></g>${[0,1,2,3,4].map(i=>`<circle class="gw-blink" style="animation-delay:${i*.3}s" cx="${30+i*45}" cy="14" r="5" fill="#ff5d73"/>`).join('')}</svg>`});
+
+/* ---- levels ---- */
+useWorld(W3);
+GDEF[1]=labLevel({lab:'bbuild',fac:'bbuild',title:'Welcome to the Body Science Campus',art:'bbody',
+  body:'<p>Your body is made of trillions of cells. But cells don’t work alone: they team up in levels, from cells to <b>tissues</b>, <b>organs</b>, <b>organ systems</b> and the whole <b>organism</b>.</p><p>Collect 5 <b>cell samples</b> around the campus, then build a body system level by level at the <b>Body Building Center</b>.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag to look around · <kbd>E</kbd> use · <kbd>Esc</kbd> pause. On a tablet, use the joystick.</p>',
+  collect:{type:'bcell',n:5,spawn:7,t:'Collect 5 cell samples',d:k=>`Drive into the yellow cell samples (${k}/5).`},
+  assess:['b_bd_pred','b_bd_expl'],badge:'b_build',teaser:'Next: a trip through the heart!'});
+GDEF[2]=labLevel({lab:'heart',fac:'heart',title:'A trip through the heart',art:'bheart',
+  body:'<p>Your heart beats about 100,000 times a day, pumping blood through a loop of blood vessels that reaches every cell in your body.</p><p>Collect 4 <b>red blood cells</b>, then follow one through the heart and lungs at the <b>Heart Pump Lab</b>.</p>',
+  collect:{type:'rbc',n:4,spawn:6,t:'Collect 4 red blood cells',d:k=>`Grab the red blood cells (${k}/4).`},
+  assess:['b_ht_pred','b_ht_expl'],badge:'b_heart',teaser:'Next: where does the oxygen come from? To the lungs!'});
+GDEF[3]=labLevel({lab:'lungs',fac:'lungs',title:'Breathe in, breathe out',art:'blungs',
+  body:'<p>Every cell in your body needs oxygen, and every cell makes carbon dioxide as waste. Your lungs swap one for the other, about 20,000 times a day.</p><p>Collect 4 <b>oxygen bubbles</b>, then find out how breathing works at the <b>Breathing Lab</b>.</p>',
+  collect:{type:'o2b',n:4,spawn:6,t:'Collect 4 oxygen bubbles',d:k=>`Grab the blue oxygen bubbles (${k}/4).`},
+  assess:['b_lu_pred','b_lu_expl'],badge:'b_lungs',teaser:'Next: cells need fuel as well as oxygen. Off to the Digestion Station!'});
+GDEF[4]=labLevel({lab:'digest',fac:'digest',title:'Fuel for your cells',art:'bdigest',
+  body:'<p>Oxygen is only half of what your cells need. They also need <b>glucose</b> and other nutrients, and those come from food.</p><p>Collect 4 <b>food items</b>, then follow a meal through the <b>Digestion Station</b> all the way to a muscle cell.</p>',
+  collect:{type:'meal',n:4,spawn:6,t:'Collect 4 food items',d:k=>`Grab the orange food items (${k}/4).`},
+  assess:['b_dg_pred','b_dg_expl'],badge:'b_digest',teaser:'Next: what happens to all these systems when you exercise?'});
+GDEF[5]=labLevel({lab:'team',fac:'team',title:'The body on the move',art:'bteam',
+  body:'<p>You’ve seen the heart, lungs and digestive system one at a time. But in a real body they all work at once, and they change together.</p><p>Drive to the <b>Body Teamwork Arena</b> and run an exercise experiment. Collect evidence that body systems work together.</p>',
+  assess:['b_tm_pred','b_tm_expl'],badge:'b_team',teaser:'Next: the Body Systems Challenge at the giant heart!'});
+GDEF[6]=finalLevel({title:'The Body Systems Challenge',art:'bfinal',tok:'gheart',n:5,collectT:'Collect 5 golden hearts',collectD:'One for each lab',place:'giant heart',
+  body:'<p>You’ve explored every lab on the campus. Now prove you’re a true body scientist!</p><p>Collect <b>5 golden hearts</b>, one for each lab, then drive to the <b>giant heart</b> in the middle of the campus and take the final challenge.</p>',
+  qIntro:'Questions from every lab: levels of organization, the heart, the lungs, digestion and teamwork. Take your time!',
+  qs:['b_fin_1','b_fin_2','b_fin_3','b_fin_4','b_fin_5','b_fin_6','b_fin_7','b_fin_8'],assess:['b_fin_pred','b_fin_expl'],badge:'b_champ'});
+useWorld(WORLDS[2]);
+
+Object.assign(Q,{
+b_bd_order:{g:3,q:'Which list goes from smallest to largest?',o:['Cell → tissue → organ → organ system → organism','Organ → cell → tissue → organism → organ system','Tissue → cell → organ system → organ → organism','Organism → organ system → organ → tissue → cell'],a:0,e:['Correct! Each level is built from the one before it.','A cell is the smallest level, so it comes first.','Cells make tissues, so cells come first.','That list goes from largest to smallest.']},
+b_bd_tissue:{g:3,q:'What is a tissue?',o:['A single cell','A group of similar cells that work together to do one job','A whole organism','A kind of organ system'],a:1,e:['A tissue is made of many cells.','Yes! For example, heart muscle tissue is made of many heart muscle cells.','An organism is the whole living thing.','Organ systems are made of organs, which are made of tissues.']},
+b_bd_system:{g:3,q:'The heart, blood vessels and blood work together to move materials around the body. Together they form…',o:['a tissue','a single cell','an organ system','an organelle'],a:2,e:['A tissue is a group of similar cells, not several organs.','They are made of many cells.','Correct! They form the circulatory system.','Organelles are tiny parts inside a cell.']},
+b_bd_pred:{g:3,k:'Prediction question',q:'Many cells in a tissue stop working. Predict what happens to the organ made from that tissue.',o:['The organ may not be able to do its job well','Nothing: organs don’t need cells','The organ turns into a different organ','Only the skin is affected'],a:0,e:['Correct! Organs depend on their tissues, and tissues depend on their cells.','Organs are made of cells, so they need them.','Organs don’t change into other organs.','The organ made from that tissue would be affected.']},
+b_bd_expl:{g:3,k:'Explanation question',q:'A classmate says, “Your stomach digests food all by itself.” Which explanation is best?',o:['Right: each organ works completely alone','The stomach is one organ in the digestive system. It works with other organs, and it is made of tissues and cells','The stomach is a single cell','Digestion only happens in the mouth'],a:1,e:['Organs work together in systems.','Yes! The stomach is one part of a team.','The stomach is an organ made of many tissues.','Digestion continues in the stomach and small intestine.']},
+b_ht_job:{g:3,q:'What is the heart’s main job?',o:['To make oxygen','To pump blood around the body','To digest food','To store glucose'],a:1,e:['Oxygen comes in through the lungs.','Correct! The heart is a muscular pump.','Digestion is the digestive system’s job.','The heart pumps blood; it doesn’t store food.']},
+b_ht_lungs:{g:3,q:'Why does blood travel from the heart to the lungs?',o:['To drop off carbon dioxide and pick up oxygen','To get digested','To be stored','To pick up food'],a:0,e:['Yes! That is where blood is refilled with oxygen.','Blood isn’t digested.','The lungs don’t store blood.','Nutrients are picked up near the small intestine.']},
+b_ht_art:{g:3,q:'Arteries carry blood…',o:['back to the heart','away from the heart','only inside the lungs','only to the brain'],a:1,e:['That’s what veins do.','Correct! Like the aorta, which leaves the left ventricle.','Arteries reach the whole body.','Arteries reach every part of the body.']},
+b_ht_pred:{g:3,k:'Prediction question',q:'The wall of the left ventricle is much thicker than the wall of the right ventricle. Predict why.',o:['It pumps blood all the way around the body, which takes more force','It stores food','It holds the most oxygen','It only pumps blood to the lungs next door'],a:0,e:['Correct! More muscle means a stronger push.','The heart doesn’t store food.','Thickness is about pumping, not storing oxygen.','That is the right ventricle’s job.']},
+b_ht_expl:{g:3,k:'Explanation question',q:'Many diagrams color some blood vessels blue. Which explanation is best?',o:['Some of our blood really is blue','Blue shows blood that is low in oxygen. Real blood is always red, just darker when it carries less oxygen','Blue blood comes from the lungs','Veins carry water instead of blood'],a:1,e:['Human blood is always red.','Yes! Blue is just a code used in diagrams.','Blood leaving the lungs is rich in oxygen and bright red.','Veins carry blood.']},
+b_lu_dia:{g:3,q:'What happens when your diaphragm contracts and pulls down?',o:['Your chest gets bigger and air rushes into your lungs','Air is pushed out of your lungs','Your heart stops beating','Food moves into your stomach'],a:0,e:['Correct! That’s breathing in.','Air is pushed out when the diaphragm relaxes.','Breathing doesn’t stop the heart.','The diaphragm is about breathing.']},
+b_lu_gas:{g:3,q:'In the tiny air sacs of the lungs, which gas moves into the blood?',o:['Carbon dioxide','Oxygen','No gas moves','Only water vapor'],a:1,e:['Carbon dioxide moves the other way, out of the blood.','Correct!','Gases move in both directions there.','Oxygen is the gas the blood picks up.']},
+b_lu_alv:{g:3,q:'Why do lungs have hundreds of millions of tiny air sacs instead of one big bag?',o:['To store food','They give a huge surface for gases to cross','To make the lungs heavier','To keep blood out of the lungs'],a:1,e:['The lungs don’t store food.','Correct! Your test showed more surface lets more oxygen through.','Weight isn’t the reason.','Blood vessels wrap every air sac.']},
+b_lu_pred:{g:3,k:'Prediction question',q:'A disease damages many air sac walls, so there is less surface. Predict what happens.',o:['More oxygen gets into the blood','Less oxygen gets into the blood, so the person runs out of breath easily','Nothing changes','The heart stops pumping'],a:1,e:['Less surface means less gas can cross.','Correct!','Surface area matters, as your test showed.','The heart keeps pumping, but the blood carries less oxygen.']},
+b_lu_expl:{g:3,k:'Explanation question',q:'You breathe out more carbon dioxide than you breathe in. Which explanation is best?',o:['The lungs make carbon dioxide out of nothing','Your cells make carbon dioxide as waste when they release energy, and the blood carries it to the lungs','The air sacs turn oxygen into carbon dioxide','The diaphragm makes it'],a:1,e:['Matter isn’t made from nothing.','Yes! It comes from every cell in your body.','The air sacs just let gases pass through.','The diaphragm is a muscle for breathing.']},
+b_dg_job:{g:3,q:'What is the main job of the digestive system?',o:['To pump blood','To break food into nutrients the body can absorb','To swap gases','To send nerve signals'],a:1,e:['That’s the circulatory system.','Correct!','That’s the respiratory system.','That’s the nervous system.']},
+b_dg_where:{g:3,q:'Where are most nutrients absorbed into the body?',o:['The mouth','The esophagus','The small intestine','The large intestine'],a:2,e:['The mouth starts digestion.','The esophagus just moves food to the stomach.','Correct! Its long, folded wall has a huge surface.','The large intestine mostly absorbs water.']},
+b_dg_link:{g:3,q:'How does glucose from your lunch reach your leg muscle cells?',o:['It travels through the lungs','It is absorbed in the small intestine and carried by the blood','Muscles digest food themselves','It travels along the nerves'],a:1,e:['The lungs handle gases.','Correct! Digestive and circulatory systems team up.','Muscle cells get nutrients from the blood.','Nerves carry signals, not food.']},
+b_dg_pred:{g:3,k:'Prediction question',q:'Chewing breaks food into smaller pieces. Predict what that does to digestion.',o:['It slows digestion down','It gives digestive juices more surface to work on, so digestion is faster','It turns food straight into blood','Nothing'],a:1,e:['Smaller pieces digest faster.','Correct! It’s the same surface-area idea as the air sacs.','Food has to be digested and absorbed first.','Chewing really helps.']},
+b_dg_expl:{g:3,k:'Explanation question',q:'Someone’s small intestine can’t absorb nutrients well, and they feel tired all the time. Which explanation is best?',o:['Their cells don’t get enough glucose to release energy, even with plenty of oxygen','Their lungs have stopped working','Their heart has no blood','Tiredness is only caused by lack of sleep'],a:0,e:['Yes! Cells need both glucose and oxygen.','The problem is in the digestive system.','The heart still pumps blood.','Lack of nutrients can cause tiredness too.']},
+b_tm_why:{g:3,q:'Why does your heart beat faster when you run?',o:['To deliver more oxygen and glucose to working muscle cells','Because the heart gets scared','To digest food faster','To cool down the lungs'],a:0,e:['Correct!','It’s responding to the muscles’ needs.','Running doesn’t speed up digestion.','It’s about delivering oxygen.']},
+b_tm_nerv:{g:3,q:'Which system signals the heart and lungs to speed up during exercise?',o:['The digestive system','The nervous system (brain and nerves)','The skeletal system','None: they just guess'],a:1,e:['The digestive system handles food.','Correct! The brain senses changes and sends signals.','Bones support and protect.','The brain controls the changes.']},
+b_tm_cells:{g:3,q:'During exercise, muscle cells make more of which gas, which the lungs then breathe out?',o:['Oxygen','Carbon dioxide','Nitrogen','Helium'],a:1,e:['Cells use up oxygen.','Correct! That’s one reason you breathe faster.','Nitrogen isn’t made by cells.','Cells don’t make helium.']},
+b_tm_pred:{g:3,k:'Prediction question',q:'A student runs up three flights of stairs. Predict what happens to their heart rate and breathing rate.',o:['Both go up','Both go down','Heart rate goes up, breathing stays the same','No change'],a:0,e:['Correct! Just like on the treadmill.','Exercise makes them go up.','Both change together.','Your data showed a clear change.']},
+b_tm_expl:{g:3,k:'Explanation question',q:'Which evidence best supports the claim that body systems work together?',o:['When muscles work harder, heart rate and breathing rate both rise to supply them','The heart is in the chest','Bones are hard','Each system has a different name'],a:0,e:['Yes! A change in one system causes changes in others.','Where the heart is doesn’t show teamwork.','That’s true but doesn’t show teamwork.','Names don’t show how systems interact.']},
+b_fin_1:{g:3,q:'Cells to systems: which is made of different tissues working together?',o:['A cell','An organ','An organelle','A molecule'],a:1,e:['Cells make up tissues.','Correct!','Organelles are inside cells.','Molecules are much smaller.']},
+b_fin_2:{g:3,q:'Heart: which chamber pumps oxygen-rich blood out to the body?',o:['Right atrium','Right ventricle','Left atrium','Left ventricle'],a:3,e:['The right atrium receives blood from the body.','The right ventricle pumps to the lungs.','The left atrium receives blood from the lungs.','Correct!']},
+b_fin_3:{g:3,q:'Blood vessels: veins carry blood…',o:['back to the heart','away from the heart','only to the lungs','only to the legs'],a:0,e:['Correct!','That’s arteries.','Veins come from every part of the body.','Veins come from every part of the body.']},
+b_fin_4:{g:3,q:'Lungs: where does gas exchange happen?',o:['In the windpipe','In the tiny air sacs','In the diaphragm','In the stomach'],a:1,e:['The windpipe carries air.','Correct!','The diaphragm is a breathing muscle.','The stomach digests food.']},
+b_fin_5:{g:3,q:'Digestion: where are most nutrients absorbed?',o:['Stomach','Small intestine','Large intestine','Mouth'],a:1,e:['The stomach mixes and breaks down food.','Correct!','It mostly absorbs water.','Digestion starts there.']},
+b_fin_6:{g:3,q:'Cells: what do cells use glucose and oxygen for?',o:['To release energy','To make bones','To build lungs','To send signals'],a:0,e:['Correct! Mitochondria do this.','Not directly.','Not directly.','Not directly.']},
+b_fin_7:{g:3,q:'Teamwork: which two systems work together to get oxygen to a muscle cell?',o:['Respiratory and circulatory','Digestive and skeletal','Nervous and digestive','Skeletal and respiratory'],a:0,e:['Correct! Lungs bring it in; blood delivers it.','Neither carries oxygen.','Neither carries oxygen.','Bones don’t carry oxygen.']},
+b_fin_8:{g:3,q:'Teamwork: what does the nervous system do during exercise?',o:['It senses changes and signals the heart and lungs','It digests food','It carries oxygen','Nothing'],a:0,e:['Correct!','That’s the digestive system.','That’s the blood.','It plays a key role.']},
+b_fin_pred:{g:3,k:'Prediction question',q:'A swimmer starts a race. Predict which body systems will change their activity.',o:['Muscular, nervous, circulatory and respiratory','Only the muscular system','Only the digestive system','None'],a:0,e:['Correct! They all respond together.','The other systems help the muscles.','Digestion isn’t the main change during a race.','Exercise changes many systems.']},
+b_fin_expl:{g:3,k:'Explanation question',q:'A cut on your fingertip bleeds, even though your finger is far from your heart. Which explanation is best?',o:['Blood vessels carry blood to every part of the body, even the fingertips','Fingers make their own blood','Blood only flows near the heart','The skin stores blood'],a:0,e:['Yes! Tiny capillaries reach every tissue.','Blood is pumped by the heart.','It flows everywhere.','Skin has blood vessels running through it.']}
+});
+BADGES.push({id:'b_build',n:'Body Builder',d:'World 3: complete Level 1',ic:'🧱'},{id:'b_heart',n:'Heart Hero',d:'World 3: complete Level 2',ic:'❤️'},{id:'b_lungs',n:'Breath Expert',d:'World 3: complete Level 3',ic:'🫁'},{id:'b_mod2',n:'Transport Team Pro',d:'World 3: finish the transport team module',ic:'T'},
+ {id:'b_digest',n:'Digestion Detective',d:'World 3: complete Level 4',ic:'🍎'},{id:'b_team',n:'Teamwork Scientist',d:'World 3: complete Level 5',ic:'🏃'},{id:'b_mod3',n:'Fuel and Teamwork Pro',d:'World 3: finish the fuel and teamwork module',ic:'F'},{id:'b_champ',n:'Body Systems Champion',d:'World 3: complete the Body Systems Challenge',ic:'🏆'});
+worldButton(W3,'World 3: Body Systems','#bGW');
+
+if($('#menu').classList.contains('on'))renderMenu();
+window.__gw={Q,get GW(){return GW},FAC,get LABS(){return LABS},get CW(){return CW},WORLDS,useWorld,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
 
 }
 </script>
