@@ -23,16 +23,20 @@ New framework features (small and backwards compatible):
 | Phase | Content | Levels | Status |
 | --- | --- | --- | --- |
 | 1 | Campus, DNA lab, Chromosome Discovery Center, gene scanner | 1–3 | ✅ Done |
-| 2 | Family Genetics Laboratory: alleles from two parents, offspring, 3-generation family tree | 4 | Next |
-| 3 | Punnett Square Experiment Room: drag-and-drop alleles, ratios, chance | 5 | |
-| 4 | Mutation Research Center: change a gene, protein machine, neutral, beneficial and harmful outcomes | 6 | |
-| 5 | Animal Life Cycle Park: four life cycles, nesting mission | 7 | |
+| 2 | Family Genetics Laboratory: alleles from two parents, offspring, 3-generation family tree | 4 | ✅ Done |
+| 3 | Punnett Square Experiment Room: drag-and-drop alleles, ratios, chance | 5 | ✅ Done |
+| 4 | Mutation Research Center: change a gene, protein machine, neutral, beneficial and harmful outcomes | 6 | ✅ Done |
+| 5 | Animal Life Cycle Park: four life cycles, nesting mission | 7 | Next |
 | 6 | Plant Reproduction Garden: flower parts, fly a bee, seeds, dispersal, grow a plant | 8 | |
 | 7 | Genetic Variation Research Center: sexual vs asexual simulator | 9 | |
 | 8 | Variation ecosystem and Growth Experiment Laboratory | 10–11 | |
 | 9 | Ultimate challenge, teacher dashboard (levels, scores, mastery, wrong answers, progress report) | 12 | |
 
 Each phase: build one complete lab, play it start to finish in a browser on desktop and phone sizes, check the science, then raise `G_BUILT` so the next level opens.
+
+## Testing done for Phases 2–4
+
+- Played Levels 4, 5 and 6 start to finish in headless Chromium in Play mode (every interactive step, lab questions, prediction and explanation questions, stars, module badges, unlocks). No console errors.
 
 ## Testing done for Phase 1
 
