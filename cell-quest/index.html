@@ -3804,7 +3804,7 @@ function buildHub(w){
   sc.background=new THREE.Color(T.bg);sc.fog=new THREE.Fog(T.bg,90,260);sc.environment=scene.environment;
   sc.add(new THREE.HemisphereLight(T.hemi||0xd8f4ff,0x2a1a40,1.0));const sl=new THREE.DirectionalLight(0xffffff,.8);sl.position.set(30,80,40);sc.add(sl);
   {const sg=new THREE.SphereGeometry(240,32,16),pa=sg.attributes.position,c=new THREE.Color(),cols=[];
-   for(let i=0;i<pa.count;i++){const y=pa.getY(i)/240;c.setHSL(T.skyH-y*.08,T.skyS||.55,.1+.13*Math.max(0,1-y));cols.push(c.r,c.g,c.b)}
+   for(let i=0;i<pa.count;i++){const y=pa.getY(i)/240;c.setHSL(T.skyH-y*.08,T.skyS||.55,(T.skyL||.1)+.13*Math.max(0,1-y));cols.push(c.r,c.g,c.b)}
    sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));sc.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false})));
    if(T.stars!==false){const n=260,p=new Float32Array(n*3);for(let i=0;i<n;i++){const v=randUnit();v.y=Math.abs(v.y)*.9+.1;v.setLength(230);p.set([v.x,v.y,v.z],i*3)}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));sc.add(new THREE.Points(g,new THREE.PointsMaterial({size:2,map:GLOW,color:0xffe8f0,transparent:true,depthWrite:false,fog:false})))}}
@@ -3824,7 +3824,7 @@ function buildHub(w){
   GW.beacon=new THREE.Mesh(new THREE.CylinderGeometry(3,3,70,24,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.18,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));GW.beacon.position.y=35;sc.add(GW.beacon);
 }
 /* make a world's labs: place them in a ring with their doors facing the middle */
-function worldLabs(list){list.forEach(l=>{l.rooms=l.rooms||[{fac:l.k,lv:l.lv,n:l.n}];const r=l.a*Math.PI/180;l.p=new V3(Math.sin(r)*70,0,Math.cos(r)*70);l.door=new V3(Math.sin(r)*57,0,Math.cos(r)*57)});return list}
+function worldLabs(list){list.forEach(l=>{l.rooms=l.rooms||[{fac:l.fac||l.k,lv:l.lv,n:l.n}];const r=l.a*Math.PI/180;l.p=new V3(Math.sin(r)*70,0,Math.cos(r)*70);l.door=new V3(Math.sin(r)*57,0,Math.cos(r)*57)});return list}
 /* a world's final challenge: collect tokens, then answer questions at the centerpiece */
 function finalLevel(o){return{intro:{title:o.title,art:o.art,body:o.body,btn:'Start the challenge'},
   spawn:()=>{for(let i=0;i<o.n+2;i++)gSpawn(o.tok)},
@@ -4406,6 +4406,497 @@ b_fin_expl:{g:3,k:'Explanation question',q:'A cut on your fingertip bleeds, even
 BADGES.push({id:'b_build',n:'Body Builder',d:'World 3: complete Level 1',ic:'🧱'},{id:'b_heart',n:'Heart Hero',d:'World 3: complete Level 2',ic:'❤️'},{id:'b_lungs',n:'Breath Expert',d:'World 3: complete Level 3',ic:'🫁'},{id:'b_mod2',n:'Transport Team Pro',d:'World 3: finish the transport team module',ic:'T'},
  {id:'b_digest',n:'Digestion Detective',d:'World 3: complete Level 4',ic:'🍎'},{id:'b_team',n:'Teamwork Scientist',d:'World 3: complete Level 5',ic:'🏃'},{id:'b_mod3',n:'Fuel and Teamwork Pro',d:'World 3: finish the fuel and teamwork module',ic:'F'},{id:'b_champ',n:'Body Systems Champion',d:'World 3: complete the Body Systems Challenge',ic:'🏆'});
 worldButton(W3,'World 3: Body Systems','#bGW');
+
+/* ================================================================
+   WORLD 4: THE SUNLIGHT & FOOD WEB WORLD (MS-LS1-6, MS-LS2-1 to 2-4)
+   Photosynthesis, energy flow, food webs, cycling of matter and how
+   resources shape populations. Same engine as Worlds 2 and 3.
+   ================================================================ */
+function makeRabbit(c){const g=new THREE.Group(),m=gloss(c||0xeae0d4,{roughness:.55});
+  S3(g,m,.8,.7,1,0,.75,0);S3(g,m,.5,.5,.55,0,1.4,.75);
+  [-1,1].forEach(s=>{const e=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.7,4,8),m);e.position.set(s*.18,2.1,.65);e.rotation.z=s*.15;g.add(e)});
+  S3(g,mat(0xffffff),.25,.25,.25,0,.9,-.95);S3(g,mat(0x1b2228),.07,.07,.07,.2,1.5,1.25);S3(g,mat(0x1b2228),.07,.07,.07,-.2,1.5,1.25);return g}
+function makeTree(s,c){const g=new THREE.Group(),tr=new THREE.Mesh(HX.cyl,mat(0x7a5236,{roughness:.8}));tr.scale.set(.5*s,4*s,.5*s);tr.position.y=2*s;g.add(tr);
+  [[0,4.6,0,2.2],[1.3,3.9,.4,1.5],[-1.3,4,-.3,1.5],[.2,5.6,-.4,1.4]].forEach(([x,y,z,r])=>{const b=new THREE.Mesh(HX.sph,gloss(c||0x3fa34d,{roughness:.5,emissive:0x0a3a10,emissiveIntensity:.2}));b.position.set(x*s,y*s,z*s);b.scale.setScalar(r*s);g.add(b)});return g}
+function makeGrass(n,c){const g=new THREE.Group();for(let i=0;i<(n||7);i++){const b=new THREE.Mesh(new THREE.ConeGeometry(.12,1.2,5),mat(c||0x5fc24f));b.position.set(rnd(-.5,.5),.6,rnd(-.5,.5));b.rotation.set(rnd(-.3,.3),0,rnd(-.3,.3));g.add(b)}return g}
+function makeMushroom(){const g=new THREE.Group();const st=new THREE.Mesh(HX.cyl,mat(0xf2e6dc));st.scale.set(.25,1,.25);st.position.y=.5;g.add(st);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.8,16,8,0,Math.PI*2,0,Math.PI/2),gloss(0xd0503a));cap.position.y=1;g.add(cap);
+  for(let i=0;i<5;i++){const d=S3(g,mat(0xffffff),.12,.06,.12,0,0,0);const a=i*1.3;d.position.set(Math.cos(a)*.45,1.45-((i%2)*.15),Math.sin(a)*.45)}return g}
+function makeLeaf(c){const g=new THREE.Group(),l=new THREE.Mesh(HX.sph,gloss(c||0x4fc24f,{emissive:0x0a5a10,emissiveIntensity:.25}));l.scale.set(1,.12,1.8);g.add(l);
+  const v=new THREE.Mesh(HX.cyl,mat(0x9fe07f));v.scale.set(.05,3.4,.05);v.rotation.x=Math.PI/2;v.position.y=.1;g.add(v);return g}
+function makeChloro(){const g=new THREE.Group(),m=gloss(0x3fb04d,{emissive:0x0a6a20,emissiveIntensity:.3,transparent:true,opacity:.6,depthWrite:false});
+  const b=new THREE.Mesh(new THREE.CapsuleGeometry(1,2.2,8,20),m);b.rotation.z=Math.PI/2;g.add(b);
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const d=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.1,14),gloss(0x1f8a2f,{emissive:0x0a5a10,emissiveIntensity:.4}));d.position.set(-1.2+i*.8,-.25+j*.14,0);g.add(d)}return g}
+const pickUp=(o,s)=>{while(o&&!o.userData[s])o=o.parent;return o};
+Object.assign(FICON,{
+ sunI:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#ffd23f"/><g stroke="#ffd23f" stroke-width="2">'+[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return `<line x1="${12+Math.cos(a)*7.5}" y1="${12+Math.sin(a)*7.5}" x2="${12+Math.cos(a)*10.5}" y2="${12+Math.sin(a)*10.5}"/>`}).join('')+'</g></svg>',
+ leafI:'<svg viewBox="0 0 24 24"><path d="M4 20C4 9 11 4 20 4c0 9-5 16-16 16z" fill="#4fc24f"/><path d="M4 20L16 8" stroke="#9fe07f" stroke-width="1.5"/></svg>',
+ webI:'<svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="3" fill="#5df2a2"/><circle cx="19" cy="6" r="3" fill="#ffd23f"/><circle cx="12" cy="19" r="3" fill="#ff8a3d"/><path d="M5 6L19 6M5 6L12 19M19 6L12 19" stroke="#fff" stroke-width="1.5"/></svg>',
+ carbI:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#4a4f57"/><text x="12" y="16" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif">C</text></svg>',
+ popI2:'<svg viewBox="0 0 24 24"><path d="M3 18l5-6 4 3 4-8 5 5" stroke="#5df2a2" stroke-width="2.5" fill="none"/></svg>'});
+
+const W4GLV=[
+ {t:'The Chloroplast Factory',lab:'leaf',g:['Collect sunlight crystals','Load the chloroplast and make sugar','Test how light changes photosynthesis']},
+ {t:'Energy Flow Tower',lab:'energy',g:['Collect grass bundles','Build a food chain from the sun up','Follow energy up the pyramid']},
+ {t:'The Food Web Lab',lab:'web',g:['Collect animal clues','Link who eats whom','Predict what happens when a species disappears']},
+ {t:'Matter Recycling Center',lab:'cycle',g:['Collect carbon atoms','Guide a carbon atom around the cycle','Let decomposers recycle a log']},
+ {t:'The Population Lab',lab:'pop',g:['Run a meadow for 8 seasons','Change the resources','Explain how populations respond']},
+ {t:'The Ecosystem Challenge',lab:'leaf',g:['Collect a golden leaf for every lab','Answer the final challenge at the Great Tree']}];
+const W4MODS=[
+ {n:1,t:'Energy from the sun',d:'Photosynthesis and energy flow',lv:[1,2],badge:'p_mod1'},
+ {n:2,t:'Living together',d:'Food webs and the cycling of matter',lv:[3,4],badge:'p_mod2'},
+ {n:3,t:'Changing ecosystems',d:'Resources and populations',lv:[5]},
+ {n:4,t:'Final challenge',d:'Everything together',lv:[6],fin:1}];
+const W4LABS=worldLabs([
+ {k:'leaf',fac:'ps',n:'Chloroplast Factory',a:-36,c:0x5df2a2,lv:1,mk:top=>{const l=makeLeaf();l.scale.setScalar(1.4);l.position.y=3;l.rotation.x=-.5;top.add(l);top.userData.spin=l}},
+ {k:'energy',fac:'ef',n:'Energy Flow Tower',a:36,c:0xffd23f,lv:2,mk:top=>{[[3,0x5df2a2],[2,0xffd23f],[1,0xff8a3d]].forEach(([w,c],i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w*1.5,1,w*1.5),gloss(c,{emissive:c,emissiveIntensity:.35}));b.position.y=1.5+i*1.1;top.add(b)});top.userData.spin=top}},
+ {k:'web',fac:'fw',n:'Food Web Lab',a:108,c:0xff8a3d,lv:3,mk:top=>{const g=new THREE.Group();g.position.y=3;top.add(g);const P=[[0,2],[1.9,.6],[1.2,-1.6],[-1.2,-1.6],[-1.9,.6]].map(([x,y])=>new V3(x,y,0));P.forEach((p,i)=>{const s=new THREE.Mesh(HX.sph,gloss([0x5df2a2,0xffd23f,0xff8a3d,0x9d8cff,0x38e1ff][i]));s.scale.setScalar(.55);s.position.copy(p);g.add(s);g.add(tubeAlong([p,P[(i+2)%5]],.07,0xffffff))});top.userData.spin=g}},
+ {k:'cycle',fac:'mc',n:'Matter Recycling Center',a:180,c:0x9d8cff,lv:4,mk:top=>{const t=new THREE.Mesh(new THREE.TorusGeometry(1.8,.35,8,30,Math.PI*1.6),gloss(0x9d8cff,{emissive:0x5b2bd6,emissiveIntensity:.35}));t.position.y=3;top.add(t);top.userData.spin=t}},
+ {k:'pop',fac:'po',n:'Population Lab',a:252,c:0x38e1ff,lv:5,mk:top=>{const r=makeRabbit();r.scale.setScalar(1.5);r.position.y=1.5;top.add(r);top.userData.spin=r}}]);
+const W4={id:4,sk:'w4',short:'World 4',sub:'w4Sub',GW:{scene:null,solids:[],items:[],labels:[],t:0},LABS:W4LABS,GDEF:{},GLV:W4GLV,GMODS:W4MODS,built:6,last:6,qlv:{ps:1,ef:2,fw:3,mc:4,po:5,fin:6},
+  title:'World 4: The Sunlight &amp; Food Web World',
+  blurb:'Become a young ecologist. Drive around a sunny nature campus and run its labs to discover how plants capture the sun’s energy, how that energy flows through food chains and webs, how matter is recycled, and how populations change when resources change.',
+  std:'Built around the California NGSS middle-school life science standards MS-LS1-6, MS-LS2-1, MS-LS2-2, MS-LS2-3 and MS-LS2-4. These standards are for grades 6 to 8. All 5 labs and the final challenge are ready to play. Teachers can open the dashboard below to see scores, mastery and wrong answers.',
+  stdShort:'MS-LS1-6, MS-LS2-1, MS-LS2-2, MS-LS2-3, MS-LS2-4',champ:'Ecosystem Champion!',
+  done:'You explored every lab: photosynthesis, energy flow, food webs, the cycling of matter and populations. You are a true young ecologist!',
+  theme:{bg:0x8fd0f0,skyH:.56,skyL:.5,skyS:.6,stars:false,floor:'#3f8a3a',rim:0xffd23f,outer:0x2f6a2a,path:0x9a7a4a,hemi:0xfff6d8,
+    pattern(x){for(let i=0;i<260;i++){x.strokeStyle=`rgba(${120+Math.random()*60|0},${200+Math.random()*40|0},90,.35)`;x.lineWidth=2;const px=Math.random()*512,py=Math.random()*512;x.beginPath();x.moveTo(px,py);x.lineTo(px+rnd(-4,4),py-8-Math.random()*8);x.stroke()}
+      for(let i=0;i<18;i++){x.fillStyle=['#ffd23f','#ff9fe0','#ffffff'][i%3];x.beginPath();x.arc(Math.random()*512,Math.random()*512,4,0,7);x.fill()}}},
+  build(){buildHub(W4)},
+  center(sc){const t=makeTree(4.2,0x3fb04d);sc.add(t);GW.tree=t;
+    const sun=new THREE.Mesh(new THREE.SphereGeometry(6,24,16),new THREE.MeshBasicMaterial({color:0xfff08a,fog:false}));sun.position.set(60,120,-160);sc.add(sun);const sg=glowSprite(0xffd23f,60,.6);sg.position.copy(sun.position);sg.material.fog=false;sc.add(sg);
+    GW.solids.push({p:new V3(0,0,0),r:6});GW.labels.push(fLabel(sc,'The Great Tree','#5df2a2',new V3(0,32,0),1))},
+  decor(sc){GW.crit=[];for(let i=0;i<8;i++){const r=makeRabbit([0xeae0d4,0xa07a5a,0x8a8a8a][i%3]);r.scale.setScalar(1.3);const a=i/8*Math.PI*2+.3,d=rnd(26,46);r.position.set(Math.cos(a)*d,0,Math.sin(a)*d);sc.add(r);GW.crit.push({m:r,h:rnd(0,7),sp:rnd(2.5,4),turn:0,ph:rnd(0,7)})}
+    for(let i=0;i<30;i++){const a=i/30*Math.PI*2+rnd(-.05,.05),r=rnd(112,122);if(Math.abs(Math.sin(a))<.08&&Math.cos(a)>0)continue;const t=makeTree(rnd(1.2,1.8),[0x3fa34d,0x5fc24f,0x2f8a3f][i%3]);t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc.add(t)}
+    for(let i=0;i<40;i++){const g=makeGrass(6);g.scale.setScalar(1.6);const a=rnd(0,7),d=rnd(16,110);g.position.set(Math.cos(a)*d,0,Math.sin(a)*d);if(GW.solids.every(s=>s.p.distanceTo(g.position)>s.r+3))sc.add(g)}
+    GW.leaves=[];for(let i=0;i<24;i++){const l=makeLeaf([0x5fc24f,0xffd23f,0xff8a3d][i%3]);l.scale.setScalar(.8);const a=rnd(0,7),d=rnd(10,100);l.position.set(Math.cos(a)*d,rnd(8,26),Math.sin(a)*d);sc.add(l);GW.leaves.push({m:l,ph:rnd(0,7),y:l.position.y})}
+    GW.labels.push(gSign(sc,'Every food chain on this campus starts with the sun','#ffd23f',new V3(0,6,30),.7))},
+  amb(dt,t){GW.tree.rotation.y=Math.sin(t*.2)*.05;GW.leaves.forEach(l=>{l.m.position.y=l.y+Math.sin(t*.6+l.ph)*2;l.m.rotation.y+=dt*.4;l.m.rotation.z=Math.sin(t+l.ph)*.4});
+    GW.crit.forEach(f=>{f.turn-=dt;if(f.turn<=0){f.turn=rnd(1.5,4);f.dh=rnd(-1.2,1.2)}f.h+=(f.dh||0)*dt;const p=f.m.position;p.x+=Math.sin(f.h)*f.sp*dt;p.z+=Math.cos(f.h)*f.sp*dt;const r=Math.hypot(p.x,p.z);if(r>50||r<12)f.h=Math.atan2(-p.x,-p.z)+(r<12?Math.PI:0);
+      for(const l of LABS){if(Math.hypot(p.x-l.p.x,p.z-l.p.z)<16)f.h=Math.atan2(p.x-l.p.x,p.z-l.p.z)}if(G&&mode==='play'&&Math.hypot(p.x-car.pos.x,p.z-car.pos.z)<7)f.h=Math.atan2(p.x-car.pos.x,p.z-car.pos.z);
+      f.m.rotation.y=f.h;p.y=Math.abs(Math.sin(t*7+f.ph))*.6})}};
+WORLDS[4]=W4;
+Object.assign(GTOK,{sunx:{c:0xffd23f,l:'S',msg:'Sunlight crystal collected! Light is the energy source for almost every food chain.'},
+ grassb:{c:0x5fc24f,l:'G',msg:'Grass bundle collected! Grass is a producer: it makes its own food.'},
+ clue:{c:0xff8a3d,l:'?',msg:'Animal clue collected! Tracks and droppings show who eats whom.'},
+ carb:{c:0x8a8f99,l:'C',msg:'Carbon atom collected! The same atoms are used again and again by living things.'},
+ gleaf:{c:0xffd23f,l:'★',msg:'Golden leaf collected!'}});
+
+/* ---------------- LAB 1: CHLOROPLAST FACTORY ---------------- */
+const PSIN=[['sun','Sunlight',1],['h2o','Water',1],['co2','Carbon dioxide',1],['o2','Oxygen',0],['glu','Glucose (sugar)',0],['soil','Soil',0]];
+const LIGHT={dim:{n:'Dim light',b:4},mid:{n:'Medium light',b:12},bright:{n:'Bright light',b:24},dark:{n:'Darkness',b:0}};
+FAC.ps={
+  g:true,noEnergy:true,kick:'Chloroplast Factory',title:'The Chloroplast Factory',
+  analogy:'<b>Analogy:</b> a chloroplast is <i>like</i> a solar-powered kitchen: it uses light energy to cook simple ingredients into sugar.',
+  eq:'Carbon dioxide + water + light energy → glucose (sugar) + oxygen',
+  overview:{p:[-1,9,24],l:[-1,6,-4]},
+  summary:'Plants, algae and some bacteria use light energy to make sugar from carbon dioxide and water, giving off oxygen. That sugar is food for the plant and, through food chains, for almost every other living thing. Most of a plant’s mass comes from carbon dioxide in the air.',
+  quiz:['p_ps_in','p_ps_out','p_ps_where'],
+  key:[['sunI','Light energy'],['h2oi','Water'],['co2i','Carbon dioxide'],['gluI','Glucose'],['oxyI','Oxygen']],
+  outputs:[{k:'glu',label:'Glucose',icon:'gluI'},{k:'o2',label:'Oxygen',icon:'oxyI'}],
+  inputs(){return[{k:'sun',label:'Sunlight crystals',icon:'sunI',n:gInv('sunx')||5}]},
+  welcome(){return `<h3>Inside a leaf</h3><p>Leaf cells are packed with green <b>chloroplasts</b>. Here one is blown up big enough to see its stacks of green discs, where light is captured.</p><p>On the right is a pondweed experiment: you’ll measure how fast it makes oxygen bubbles in different light.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'inputs',uiOnly:1,t:'Load the ingredients',cam:{p:[-1,8,18],l:[-1,5.5,-4]},d:'Photosynthesis needs exactly three things. Choose them.'},
+   {id:'make',taps:4,btn:'Make sugar',t:'Run photosynthesis',cam:{p:[-1,8,18],l:[-1,5.5,-4]},d:'Light energy is used to join carbon dioxide and water into glucose. Oxygen is given off.',real:'Plants use some glucose for energy right away and build the rest into new leaves, stems and roots.'},
+   {id:'light',uiOnly:1,t:'Test: does light matter?',cam:{p:[5,7.5,15],l:[5.5,5.5,-4]},d:'Count the oxygen bubbles a pondweed gives off in different light. More bubbles means faster photosynthesis.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x10281a,0x5df2a2);
+    W.leaf=makeLeaf();W.leaf.scale.set(3.6,3.6,3.2);W.leaf.position.set(-9,6,-6);W.leaf.rotation.set(-.3,.6,.4);sc.add(W.leaf);
+    W.ch=makeChloro();W.ch.scale.setScalar(1.7);W.ch.position.set(-1,5.6,-4);sc.add(W.ch);
+    const lb=(t,p,c)=>{const s=plate(t,c||'#ffffff',.5);s.scale.set(t.length>10?3.2:2.4,1.2,1);s.position.copy(p);sc.add(s);return s};
+    lb('Leaf',new V3(-9,10.4,-4));lb('Chloroplast',new V3(-1,9.6,-3),'#5df2a2');
+    W.sun=new THREE.Mesh(HX.sph,new THREE.MeshBasicMaterial({color:0xfff08a}));W.sun.scale.setScalar(1.2);W.sun.position.set(-4,14,-6);sc.add(W.sun);W.sun.add(glowSprite(0xffd23f,6,.8));
+    W.beam=new THREE.Mesh(new THREE.CylinderGeometry(.25,.9,1,12,1,true),new THREE.MeshBasicMaterial({color:0xfff08a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));sc.add(W.beam);
+    {const a=W.sun.position,b=W.ch.position,d=b.clone().sub(a);W.beam.position.copy(a).addScaledVector(d,.5);W.beam.scale.set(1,d.length(),1);W.beam.quaternion.setFromUnitVectors(new V3(0,1,0),d.clone().normalize().negate())}
+    W.mol={h2o:[0,1].map(()=>waterMesh()),co2:[0,1].map(()=>co2Mesh()),glu:[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.4,0),gloss(0xffd23f,{emissive:0xffb000,emissiveIntensity:.5}));return m}),o2:[0,1,2,3].map(()=>o2Mesh())};
+    Object.values(W.mol).flat().forEach(m=>{m.visible=false;sc.add(m)});
+    /* pondweed in a beaker */
+    W.bk=new V3(6,0,-4);const glass=new THREE.Mesh(new THREE.CylinderGeometry(2,2,6,24,1,true),new THREE.MeshStandardMaterial({color:0xcff4ff,transparent:true,opacity:.18,side:THREE.DoubleSide,depthWrite:false,roughness:.1}));glass.position.copy(W.bk).add(new V3(0,3.2,0));sc.add(glass);
+    const water=new THREE.Mesh(new THREE.CylinderGeometry(1.92,1.92,5,24),new THREE.MeshStandardMaterial({color:0x5ab4f0,transparent:true,opacity:.3,depthWrite:false}));water.position.copy(W.bk).add(new V3(0,2.8,0));sc.add(water);
+    W.weed=new THREE.Group();W.weed.position.copy(W.bk).add(new V3(0,.4,0));for(let i=0;i<5;i++){const st=tubeAlong([[0,0,0],[rnd(-.4,.4),1.5,rnd(-.3,.3)],[rnd(-.6,.6),3.4,rnd(-.4,.4)]],.08,0x2f9a3f);st.position.x=(i-2)*.3;W.weed.add(st)}sc.add(W.weed);
+    W.lamp=new THREE.Mesh(HX.sph,new THREE.MeshBasicMaterial({color:0x666666}));W.lamp.scale.setScalar(.8);W.lamp.position.copy(W.bk).add(new V3(3.6,6,1));sc.add(W.lamp);W.lampG=glowSprite(0xfff08a,6,0);W.lamp.add(W.lampG);
+    W.bub=[];for(let i=0;i<14;i++){const b=new THREE.Mesh(HX.sph,new THREE.MeshStandardMaterial({color:0xeafcff,transparent:true,opacity:.7,roughness:.1}));b.scale.setScalar(.16);b.visible=false;sc.add(b);W.bub.push({m:b,u:i/14})}
+    W.scr=gScreen(sc,7,3.6,new V3(5.5,11.4,-7),0);lb('Pondweed',new V3(6,-.2,-1.6));
+    W.ring=gRing(sc);W.ringAt={make:[-1,.4,-4,4.4]};W.click={make:W.ch};return W},
+  reset(W){W.tw.length=0;W.sel=new Set();W.loaded=false;W.beam.material.opacity=0;Object.values(W.mol).flat().forEach(m=>m.visible=false);W.rate=0;W.light=null;W.data={};W.lamp.material.color.setHex(0x666666);W.lampG.material.opacity=0;this.chart(W);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 24px Fredoka, sans-serif';x.textAlign='left';x.fillText('Oxygen bubbles per minute',14,32);
+    const ks=Object.keys(LIGHT),bw=(w-40)/4;ks.forEach((k,i)=>{const v=W.data[k],x0=20+i*bw;x.fillStyle='#cfe8ff';x.font='700 17px Nunito, sans-serif';x.textAlign='center';x.fillText(LIGHT[k].n,x0+bw/2,h-10);
+      if(v==null)return;const bh=v/26*(h-90);x.fillStyle='#7fd8ff';x.fillRect(x0+bw*.2,h-34-bh,bw*.6,bh);x.fillStyle='#fff';x.font='800 20px Nunito';x.fillText(v,x0+bw/2,h-40-bh)})})},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;W.ch.rotation.y=Math.sin(t*.4)*.25;
+    if(W.loaded)W.beam.material.opacity=.25+Math.sin(t*4)*.08;
+    W.bub.forEach((b,i)=>{if(!W.rate){b.m.visible=false;return}const on=i<Math.ceil(W.rate/2);b.m.visible=on;if(!on)return;b.u=(b.u+dt*.35)%1;b.m.position.set(W.bk.x+Math.sin(i*2.3)*.6,1.6+b.u*3.6,W.bk.z+Math.cos(i*1.7)*.5)});
+    Object.values(W.mol).flat().forEach(m=>{if(m.visible)m.rotation.y+=dt*1.5})},
+  loadAnim(W,done){W.loaded=true;SFX.collect();const c=W.ch.position;
+    W.mol.h2o.forEach((m,i)=>{m.visible=true;fMove(m,linePath(new V3(-1+i,-.5,-2),c.clone().add(new V3(-1+i*2,-.4,.6)),1),1.4,null,{delay:i*.2})});
+    W.mol.co2.forEach((m,i)=>{m.visible=true;fMove(m,linePath(new V3(-7,8+i,-1),c.clone().add(new V3(-1.5+i*3,.6,.6)),1),1.6,null,{delay:.3+i*.2})});
+    fWait(2200,()=>{done&&done()})},
+  make(W,n){const c=W.ch.position,g=W.mol.glu[n%4],o=W.mol.o2[n%4];W.mol.h2o.forEach(m=>m.visible=n<3);W.mol.co2.forEach(m=>m.visible=n<3);
+    g.visible=true;fMove(g,linePath(c.clone(),c.clone().add(new V3(-3+n*1.6,-3.2,1.5)),1),1.1);o.visible=true;fMove(o,linePath(c.clone(),c.clone().add(new V3(-2+n*1.4,4.6,1)),1),1.3);
+    facAdd('glu',1);facAdd('o2',1);tone(500+n*80,.15,'triangle',.1)},
+  finish(W,b,m){facIO();const sum='<p>The chloroplast turned carbon dioxide and water into glucose using light energy, and gave off oxygen. Your pondweed test showed that more light means faster photosynthesis, and in darkness it stops.</p>';
+    if(m==='play'){gPlayed('ps');return `<div class="fb good">Photosynthesis powered up! +40 XP</div>${sum}`}
+    gWatched('ps');return sum+'<p>Switch to <b>Play</b> to run it yourself.</p>'}
+};
+{const S=FAC.ps.steps,by=id=>S.find(s=>s.id===id),E=FAC.ps;
+ by('inputs').ui=(W,b,go)=>{const draw=msg=>{actUI(`<div style="width:100%"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${PSIN.map(([k,n])=>`<button class="sec" data-k="${k}" style="padding:8px;${W.sel.has(k)?'outline:3px solid #5df2a2':''}">${W.sel.has(k)?'✓ ':''}${n}</button>`).join('')}</div><button class="pri" id="psGo" style="width:100%;margin-top:6px">Load the chloroplast</button><div class="small" id="psFb" style="margin-top:4px">${msg||'Choose 3 ingredients ('+W.sel.size+' chosen).'}</div></div>`);
+     $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>{const k=bt.dataset.k;W.sel.has(k)?W.sel.delete(k):W.sel.add(k);tone(500,.05,'triangle',.06);draw()});
+     $('#psGo').onclick=()=>{const wrong=[...W.sel].filter(k=>!PSIN.find(p=>p[0]===k)[2]);
+       if(W.sel.size!==3||wrong.length){SFX.try();draw(wrong.length?`<b style="color:#ffe9a6">${PSIN.find(p=>p[0]===wrong[0])[1]} isn’t an ingredient.</b> ${wrong[0]==='o2'?'Oxygen is given <i>off</i> by photosynthesis.':wrong[0]==='glu'?'Glucose is what photosynthesis <i>makes</i>.':'Plants take water and minerals from soil, but soil itself isn’t used to make sugar.'}`:'<b style="color:#ffe9a6">Choose exactly 3.</b>');return}
+       SFX.good();actUI('<span class="small">Light, water from the roots, and carbon dioxide from the air through tiny holes in the leaf.</span>');E.loadAnim(W,go)}};draw()};
+ by('inputs').run=(W,b,done)=>{['sun','h2o','co2'].forEach(k=>W.sel.add(k));E.loadAnim(W,done)};
+ by('make').tap=(W,n)=>E.make(W,n-1);
+ by('make').run=(W,b,done)=>{if(!W.loaded)W.loaded=true;let n=0;const f=()=>{if(!fac)return;E.make(W,n++);if(n<4)fWait(700,f);else fWait(1600,done)};f()};
+ const setL=(W,k)=>{W.light=k;W.rate=LIGHT[k].b;const on=k!=='dark',br={dim:.25,mid:.55,bright:1,dark:0}[k];W.lamp.material.color.setHex(on?0xfff08a:0x666666);W.lampG.material.opacity=br*.9;W.data[k]=LIGHT[k].b;E.chart(W)};
+ const CON=[['The more light, the faster photosynthesis, and with no light it stops',1],['Light doesn’t affect photosynthesis',0],['Plants make the most oxygen in the dark',0]];
+ by('light').ui=(W,b,go)=>{const draw=msg=>{const all=Object.keys(LIGHT).every(k=>W.data[k]!=null);
+   actUI(all?`<div style="width:100%"><p style="margin:0 0 6px">What does your data show?</p><div style="display:grid;gap:6px">${CON.map((c,i)=>`<button class="sec" data-c="${i}" style="text-align:left;padding:8px 10px">${c[0]}</button>`).join('')}</div><div class="small" id="lFb"></div></div>`
+     :`<div style="width:100%"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Object.keys(LIGHT).map(k=>`<button class="sec" data-l="${k}" style="padding:8px">${W.data[k]!=null?'✓ ':''}${LIGHT[k].n}</button>`).join('')}</div><div class="small" style="margin-top:6px">${msg||'Test all four and compare.'}</div></div>`);
+   $$('#fAct [data-l]').forEach(bt=>bt.onclick=()=>{if(W.busy)return;W.busy=true;const k=bt.dataset.l;W.light=k;W.rate=LIGHT[k].b;SFX.collect();fWait(1800,()=>{W.busy=false;setL(W,k);draw(`${LIGHT[k].n}: <b>${LIGHT[k].b}</b> bubbles a minute.`)})});
+   $$('#fAct [data-c]').forEach(bt=>bt.onclick=()=>{if(!CON[+bt.dataset.c][1]){SFX.try();bt.disabled=true;$('#lFb').innerHTML='<b style="color:#ffe9a6">Check the bars again.</b>';return}SFX.good();actUI('<span class="small">Right! Light is the energy source, so more light gives faster photosynthesis (up to a limit).</span>');fWait(2400,go)})};draw()};
+ by('light').run=(W,b,done)=>{['dark','dim','mid','bright'].forEach((k,i)=>fWait(i*1500,()=>{setL(W,k);toast(LIGHT[k].n+': '+LIGHT[k].b+' bubbles a minute')}));fWait(6800,done)};
+}
+
+/* ---------------- LAB 2: ENERGY FLOW TOWER ---------------- */
+const CHAINO=[{k:'sun',n:'Sun'},{k:'grass',n:'Grass',role:'Producer'},{k:'rabbit',n:'Rabbit',role:'Primary consumer (herbivore)'},{k:'fox',n:'Fox',role:'Secondary consumer (carnivore)'}];
+const ROLES=['Producer','Primary consumer (herbivore)','Secondary consumer (carnivore)'];
+FAC.ef={
+  g:true,noEnergy:true,kick:'Energy Flow Tower',title:'Energy Flow Tower',
+  analogy:'<b>Analogy:</b> energy in a food chain is <i>like</i> money passed down a line where each person spends most of it before passing on the rest.',
+  eq:'Sun → producers → primary consumers → secondary consumers (about 10% passed up each level)',
+  overview:{p:[0,7,15],l:[-1,4,-4]},
+  summary:'Energy enters most ecosystems as sunlight captured by producers. At each step up a food chain, most energy is used for living (moving, growing, keeping warm) and lost as heat, so only about a tenth is passed on. That’s why there are far fewer foxes than rabbits, and far fewer rabbits than plants.',
+  quiz:['p_ef_prod','p_ef_arrow','p_ef_less'],
+  outputs:[{k:'en',label:'Energy reaching the fox',icon:'nrgI'}],
+  inputs(){return[{k:'grassb',label:'Grass bundles',icon:'leafI',n:gInv('grassb')||4}]},
+  welcome(){return `<h3>Follow the energy</h3><p>This tower is an <b>energy pyramid</b>. Each level holds the living things at one step of a food chain. You’ll build the chain, then send energy up it and see how much arrives at the top.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'order',uiOnly:1,t:'Build the food chain',cam:{p:[0,7,15],l:[-1,4,-4]},d:'Food chain arrows show the direction energy flows: from the thing eaten to the thing that eats it. Start where the energy comes from.'},
+   {id:'roles',uiOnly:1,t:'Name each role',cam:{p:[0,7,15],l:[-1,4,-4]},d:'Producers make their own food. Consumers get energy by eating other living things.'},
+   {id:'flow',btn:'Send 10,000 units of energy',t:'Send energy up the pyramid',cam:{p:[0,7,15],l:[-1,4,-4]},d:'Watch how much energy reaches each level.',real:'Scientists measure this energy in kilojoules. The “10% rule” is an average; real numbers vary.'},
+   {id:'predict',uiOnly:1,t:'Predict the next level',cam:{p:[0,8,17],l:[-1,5,-4]},d:'Some hawks eat foxes. How much energy would reach a hawk?'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x1e2410,0xffd23f);
+    W.tiers=[[9,0x5df2a2],[6.4,0xffd23f],[3.8,0xff8a3d],[1.8,0xff5d73]].map(([w,c],i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,1.3,w*.7),gloss(c,{emissive:c,emissiveIntensity:.25,transparent:i===3,opacity:i===3?.3:1}));b.position.set(0,.65+i*1.4,-4);sc.add(b);return b});W.tiers[3].visible=false;
+    W.sun=new THREE.Mesh(HX.sph,new THREE.MeshBasicMaterial({color:0xfff08a}));W.sun.scale.setScalar(1.4);W.sun.position.set(-9,11,-5);W.sun.add(glowSprite(0xffd23f,7,.8));sc.add(W.sun);W.sun.userData.k='sun';
+    W.org={grass:new THREE.Group(),rabbit:makeRabbit(),fox:makeFox({fur:0xe8702a})};for(let i=0;i<6;i++){const g=makeGrass(6);g.position.set(-3.2+i*1.3,1.3,-3.6+(i%2)*.6);W.org.grass.add(g)}
+    W.org.rabbit.scale.setScalar(.9);W.org.fox.scale.setScalar(.7);
+    const spot={grass:new V3(0,0,0),rabbit:new V3(0,2.75,-3.6),fox:new V3(0,4.15,-3.8)};Object.keys(W.org).forEach(k=>{const o=W.org[k];o.position.add(spot[k]);o.visible=false;o.userData.k=k;sc.add(o)});
+    W.hawk=new THREE.Group();S3(W.hawk,M3(0x6b4a3a),.5,.4,1.2);[-1,1].forEach(s=>{const w=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.8),M3(0x8a6a50));w.position.x=s*1.4;W.hawk.add(w)});W.hawk.position.set(0,6.4,-4);W.hawk.visible=false;sc.add(W.hawk);
+    W.cnt=[0,1,2,3].map(i=>{const p=plate('','#ffffff',.6);p.scale.set(3,1.2,1);p.position.set(6.4-i*.9,.9+i*1.4,-1.4);p.visible=false;sc.add(p);return p});
+    W.role=[0,1,2].map(i=>{const p=plate('','#5df2a2',.5);p.scale.set(4.2,1,1);p.position.set(-6.6+i*.9,.9+i*1.4,-1.4);p.visible=false;sc.add(p);return p});
+    W.orbs=[];for(let i=0;i<20;i++){const o=glowSprite(0xffd23f,1.2,.95);o.visible=false;sc.add(o);W.orbs.push(o)}
+    W.heat=[];for(let i=0;i<12;i++){const o=glowSprite(0xff5d2a,1.4,.8);o.visible=false;sc.add(o);W.heat.push({o,t:-1,x:0,y:0})}
+    W.arrows=[];W.ring=gRing(sc);W.ringAt={flow:[0,.2,-4,6]};W.click={flow:W.tiers[0]};W.pick=[W.sun,...Object.values(W.org)];
+    return W},
+  reset(W){W.tw.length=0;Object.values(W.org).forEach(o=>o.visible=false);W.cnt.forEach(p=>p.visible=false);W.role.forEach(p=>p.visible=false);W.arrows.forEach(a=>W.grp.remove(a));W.arrows=[];W.tiers[3].visible=false;W.hawk.visible=false;W.orbs.forEach(o=>o.visible=false);W.heat.forEach(h=>{h.t=-1;h.o.visible=false});W.onPick=null;fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;
+    if(W.org.rabbit.visible)W.org.rabbit.position.y=2.75+Math.abs(Math.sin(t*3))*.2;if(W.hawk.visible){W.hawk.position.set(Math.cos(t)*2.5,7+Math.sin(t*2)*.3,-4+Math.sin(t)*1.5);W.hawk.rotation.y=-t}
+    W.heat.forEach(h=>{if(h.t<0)return;h.t+=dt;h.o.visible=true;h.o.position.set(h.x+Math.sin(h.t*3)*.3,h.y+h.t*2.2,-2.6);h.o.material.opacity=Math.max(0,.8-h.t*.4);if(h.t>2){h.t=-1;h.o.visible=false}})},
+  arrow(W,a,b){const t=tubeAlong([a,a.clone().lerp(b,.5).add(new V3(0,1,1.2)),b],.09,0xffd23f);W.grp.add(t);W.arrows.push(t)},
+  place(W,k){const o=W.org[k];o.visible=true;const s=o.scale.x;o.scale.setScalar(.01);rampV(W,o.scale,'x',s,400);rampV(W,o.scale,'y',s,400);rampV(W,o.scale,'z',s,400);SFX.collect();
+    const prev={grass:W.sun.position,rabbit:new V3(0,1.8,-3.2),fox:new V3(0,3.3,-3.4)}[k],me={grass:new V3(-1,1.8,-3.2),rabbit:new V3(0,3.1,-3.4),fox:new V3(0,4.5,-3.6)}[k];this.arrow(W,prev.clone(),me)},
+  pulse(W,from,to,n,done){for(let i=0;i<n;i++){const o=W.orbs[i];o.visible=true;fMove(o,linePath(from.clone().add(new V3(rnd(-1,1),0,rnd(-.5,.5))),to.clone().add(new V3(rnd(-.5,.5),0,0)),1.2),1.2,()=>{o.visible=false},{delay:i*.06})}fWait(1500+n*60,done)},
+  steam(W,lv,n){for(let i=0;i<n;i++){const h=W.heat.find(x=>x.t<0);if(!h)return;h.t=-i*.15;h.x=rnd(-2.5,2.5)*(1-lv*.3);h.y=1.4+lv*1.4}},
+  setCnt(W,i,v){const p=W.cnt[i];p.visible=true;p.userData.set(v.toLocaleString('en-US'),['#5df2a2','#ffd23f','#ff8a3d','#ff5d73'][i])},
+  finish(W,b,m){facIO();const sum='<p>Of 10,000 units of energy captured by the grass, only about 1,000 reached the rabbits and about 100 reached the foxes. The rest was used for living and lost as heat along the way.</p>';
+    if(m==='play'){gPlayed('ef');return `<div class="fb good">You traced energy through a food chain! +40 XP</div>${sum}`}
+    gWatched('ef');return sum+'<p>Switch to <b>Play</b> to build the chain yourself.</p>'}
+};
+{const S=FAC.ef.steps,by=id=>S.find(s=>s.id===id),E=FAC.ef;
+ by('order').ui=(W,b,go)=>{let i=0;const sh=shuffle(CHAINO.map(c=>c.k)),draw=msg=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>${i?CHAINO.slice(0,i).map(c=>c.n).join(' → ')+' → ?':'Where does the energy start?'}</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${sh.map(k=>`<button class="sec" data-k="${k}" style="padding:8px" ${CHAINO.findIndex(c=>c.k===k)<i?'disabled':''}>${CHAINO.find(c=>c.k===k).n}</button>`).join('')}</div><div class="small" id="oFb" style="margin-top:4px">${msg||'You can also click things in the 3D model.'}</div></div>`);
+     $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>W.onPick&&W.onPick(bt.dataset.k))};
+   W.onPick=k=>{if(!W.org[k]&&k!=='sun')return;if(k!==CHAINO[i].k){SFX.try();draw(`<b style="color:#ffe9a6">Not yet.</b> ${['Every food chain gets its energy from one place in the sky.','Which living thing captures the sun’s energy directly?','What eats grass?','What eats rabbits?'][i]}`);return}
+     if(k==='sun'){SFX.collect();bFlash(W.sun,true)}else E.place(W,k);i++;if(i>=CHAINO.length){W.onPick=null;actUI('<span class="small">Sun → grass → rabbit → fox. The arrows point the way energy flows.</span>');fWait(2000,go)}else draw()};draw()};
+ by('order').pick=(W,o)=>{o=pickUp(o,'k');if(o&&W.onPick)W.onPick(o.userData.k)};
+ by('order').run=(W,b,done)=>{['grass','rabbit','fox'].forEach((k,i)=>fWait(i*1200,()=>E.place(W,k)));fWait(4200,done)};
+ by('roles').ui=(W,b,go)=>{let i=1;const ask=msg=>{const c=CHAINO[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px">What is the <b>${c.n.toLowerCase()}</b>?</p><div style="display:grid;gap:6px">${ROLES.map((r,j)=>`<button class="sec" data-r="${j}" style="text-align:left;padding:8px 10px">${r}</button>`).join('')}</div><div class="small" id="rFb">${msg||''}</div></div>`);
+     $$('#fAct [data-r]').forEach(bt=>bt.onclick=()=>{if(ROLES[+bt.dataset.r]!==c.role){SFX.try();bt.disabled=true;$('#rFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> '+(i===1?'Grass makes its own food from sunlight.':i===2?'Rabbits eat plants, so they are the first consumer in the chain.':'Foxes eat animals that eat plants.');return}
+       SFX.good();const p=W.role[i-1];p.visible=true;p.userData.set(c.role.split(' (')[0]);i++;if(i>=CHAINO.length){actUI('<span class="small">Producer, primary consumer, secondary consumer.</span>');fWait(1600,go)}else ask()})};ask()};
+ by('roles').run=(W,b,done)=>{[1,2,3].forEach((i,j)=>fWait(j*900,()=>{const p=W.role[i-1];p.visible=true;p.userData.set(CHAINO[i].role.split(' (')[0])}));fWait(3200,done)};
+ by('flow').run=(W,b,done)=>{const L0=new V3(0,1.4,-3),L1=new V3(0,2.8,-3.4),L2=new V3(0,4.2,-3.6);
+   E.pulse(W,W.sun.position,L0,20,()=>{E.setCnt(W,0,10000);E.steam(W,0,8);
+     E.pulse(W,L0,L1,6,()=>{E.setCnt(W,1,1000);E.steam(W,1,6);
+       E.pulse(W,L1,L2,2,()=>{E.setCnt(W,2,100);E.steam(W,2,4);facAdd('en',100);
+         $('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">Only about 1 unit in every 100 from the grass reached the fox. The orange glows are energy used for living and lost as heat.</div>');fWait(3000,done)})})})};
+ const PR=[['About 10 units','10'],['About 100 units','100'],['About 1,000 units','1000'],['None at all','0']];
+ by('predict').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${PR.map((p,i)=>`<button class="sec" data-p="${i}" style="text-align:left;padding:8px 10px">${p[0]}</button>`).join('')}<div class="small" id="pFb"></div></div>`);
+   $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{if(PR[+bt.dataset.p][1]!=='10'){SFX.try();bt.disabled=true;$('#pFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> The foxes have about 100 units. Roughly a tenth is passed up each level.';return}
+     SFX.good();W.tiers[3].visible=true;W.hawk.visible=true;E.setCnt(W,3,10);actUI('<span class="small">About 10 units! With so little energy at the top, there can only be a few top predators.</span>');fWait(2400,go)})};
+ by('predict').run=(W,b,done)=>{W.tiers[3].visible=true;W.hawk.visible=true;E.setCnt(W,3,10);toast('A hawk would get only about 10 units');fWait(2600,done)};
+}
+
+/* ---------------- LAB 3: FOOD WEB LAB ---------------- */
+const FW={grass:{n:'Grass',c:0x5fc24f,p:[-7,-3]},oak:{n:'Oak tree',c:0x3fa34d,p:[7,-3]},grasshopper:{n:'Grasshopper',c:0xa8e05f,p:[-8,1.5]},mouse:{n:'Mouse',c:0x9a8a7a,p:[0,-.5]},rabbit:{n:'Rabbit',c:0xeae0d4,p:[-3.5,1.5]},
+  frog:{n:'Frog',c:0x2fb04d,p:[-6,5.5]},snake:{n:'Snake',c:0xc0a040,p:[-2,7.5]},fox:{n:'Fox',c:0xe8702a,p:[3.5,5]},hawk:{n:'Hawk',c:0x8a6a50,p:[1,10.5]},owl:{n:'Owl',c:0xb09070,p:[7,8]},fungi:{n:'Mushrooms (decomposers)',c:0xd0503a,p:[9,1]}};
+const FWQ=[['grasshopper',['grass'],['grass','frog','fox']],['rabbit',['grass'],['grass','snake','hawk']],['mouse',['grass','oak'],['oak','owl','fox']],['frog',['grasshopper'],['grasshopper','hawk','oak']],['snake',['frog','mouse'],['frog','fox','grass']],['fox',['rabbit','mouse'],['rabbit','oak','hawk']],['owl',['mouse'],['mouse','oak','fox']],['hawk',['snake','rabbit','mouse'],['snake','grass','oak']]];
+const FWI=[['A hawk catches and eats a snake.','Predation'],['Foxes and owls both hunt the same mice.','Competition'],['A bee drinks nectar from a flower and carries its pollen to another flower.','Mutualism']];
+FAC.fw={
+  g:true,noEnergy:true,kick:'Food Web Lab',title:'The Food Web Lab',
+  analogy:'<b>Analogy:</b> a food web is <i>like</i> a spider’s web: pull on one strand and the whole web moves.',
+  eq:'Many food chains linked together = a food web',
+  overview:{p:[0,9.5,25],l:[0,7.2,-4]},
+  summary:'In a food web, most living things eat, or are eaten by, more than one kind of organism. Organisms interact by predation, competition and mutualism. Removing one species changes the populations of others, sometimes far away in the web.',
+  quiz:['p_fw_web','p_fw_comp','p_fw_dec'],
+  outputs:[{k:'link',label:'Links found',icon:'webI'}],
+  inputs(){return[{k:'clue',label:'Animal clues',icon:'webI',n:gInv('clue')||4}]},
+  welcome(){return `<h3>Who eats whom?</h3><p>This meadow board shows plants, animals and decomposers. You’ll use your animal clues to link them into a <b>food web</b>, sort out how they interact, then find out what happens if one species disappears.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'link',uiOnly:1,t:'Link who eats whom',cam:{p:[0,9.5,25],l:[0,7.2,-4]},d:'Arrows point from the food to the eater, the way energy flows.'},
+   {id:'kinds',uiOnly:1,t:'Name the interaction',cam:{p:[0,9.5,25],l:[0,7.2,-4]},d:'Living things interact in a few main ways.'},
+   {id:'remove',uiOnly:1,t:'What if the frogs disappear?',cam:{p:[-3,9,19],l:[-4,6.5,-4]},d:'A disease wipes out the frogs in this meadow. Make a prediction.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc,node:{}};gRoom(sc,0x10201a,0xff8a3d);
+    const board=new THREE.Mesh(new THREE.BoxGeometry(22,16,.4),gloss(0x1a3a2a,{roughness:.6}));board.position.set(0,7.6,-6.4);sc.add(board);
+    Object.keys(FW).forEach(k=>{const f=FW[k],g=new THREE.Group();g.position.set(f.p[0],f.p[1]+4.6,-5.6);g.userData.fw=k;
+      const d=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,.3,24),gloss(f.c,{emissive:f.c,emissiveIntensity:.3}));d.rotation.x=Math.PI/2;g.add(d);
+      const p=plate(f.n.split(' (')[0],'#ffffff',.42);p.scale.set(f.n.length>9?2.9:2.2,.95,1);p.position.set(0,-1.45,.4);g.add(p);sc.add(g);W.node[k]=g});
+    W.scr=gScreen(sc,5.6,3.4,new V3(-8,13.6,-5.9),0);W.arr=[];W.ring=gRing(sc);W.ringAt={};return W},
+  link(W,a,b,col){const A=W.node[a].position,B=W.node[b].position,d=B.clone().sub(A).normalize(),s=A.clone().addScaledVector(d,1.15),e=B.clone().addScaledVector(d,-1.15);s.z=e.z=-5.2;
+    const t=tubeAlong([s,s.clone().lerp(e,.5).add(new V3(0,0,.5)),e],.08,col||0xffd23f);const cone=new THREE.Mesh(new THREE.ConeGeometry(.25,.6,8),t.material);cone.position.copy(e);cone.quaternion.setFromUnitVectors(new V3(0,1,0),d);t.add(cone.clone());
+    const head=new THREE.Mesh(new THREE.ConeGeometry(.25,.6,8),t.material);head.position.copy(e);head.quaternion.setFromUnitVectors(new V3(0,1,0),d);W.grp.add(head);W.arr.push(head);W.grp.add(t);W.arr.push(t);facAdd('link',1)},
+  reset(W){W.tw.length=0;W.arr.forEach(a=>W.grp.remove(a));W.arr=[];Object.keys(W.node).forEach(k=>{W.node[k].visible=true;W.node[k].scale.setScalar(1);W.node[k].children[0].material.opacity=1});W.pop={grasshopper:1,frog:1,snake:1};this.chart(W,false);W.fung=false;fac&&(fac.io={})},
+  chart(W,after){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 26px Fredoka, sans-serif';x.textAlign='left';x.fillText(after?'A year without frogs':'Populations now',16,36);
+    [['grasshopper','Grasshoppers','#a8e05f'],['frog','Frogs','#2fb04d'],['snake','Snakes','#c0a040'],['grass','Grass','#5fc24f']].forEach(([k,n,c],i)=>{const v=after?{grasshopper:1.8,frog:0,snake:.55,grass:.6}[k]:1,y=64+i*52;
+      x.fillStyle='#cfe8ff';x.font='700 20px Nunito';x.fillText(n,16,y+22);x.fillStyle=c;x.fillRect(170,y,v*150,30);x.fillStyle='#fff';x.font='800 18px Nunito';x.fillText(v===0?'gone':v>1?'↑ up':v<1?'↓ down':'normal',180+v*150,y+22)})})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){Object.values(W.node).forEach((n,i)=>n.rotation.z=Math.sin(t*.8+i)*.04)},
+  finish(W,b,m){facIO();const sum='<p>Losing the frogs let grasshoppers boom, which meant less grass. Snakes, which eat frogs, went down. One change spread across the whole web.</p>';
+    if(m==='play'){gPlayed('fw');return `<div class="fb good">Food web complete! +40 XP</div>${sum}`}
+    gWatched('fw');return sum+'<p>Switch to <b>Play</b> to build the web yourself.</p>'}
+};
+{const S=FAC.fw.steps,by=id=>S.find(s=>s.id===id),E=FAC.fw;
+ const linkAll=(W,eater)=>{const q=FWQ.find(x=>x[0]===eater);q[1].forEach((f,i)=>fWait(i*300,()=>E.link(W,f,eater)))};
+ by('link').ui=(W,b,go)=>{let i=0;const ask=msg=>{const [k,right,opts]=FWQ[i],sh=shuffle(opts);
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>${i+1} of ${FWQ.length}:</b> What does the <b>${FW[k].n.toLowerCase()}</b> eat?</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${sh.map(o=>`<button class="sec" data-o="${o}" style="padding:8px">${FW[o].n}</button>`).join('')}</div><div class="small" id="wFb" style="margin-top:4px">${msg||''}</div></div>`);
+     $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{const o=bt.dataset.o;if(!right.includes(o)){SFX.try();bt.disabled=true;$('#wFb').innerHTML=`<b style="color:#ffe9a6">Not quite.</b> ${FW[o].n}${o==='oak'||o==='grass'?' is a plant, and this animal is a meat eater.':' doesn’t get eaten by this animal here.'}`;return}
+       SFX.good();linkAll(W,k);i++;if(i>=FWQ.length){actUI(`<span class="small">That’s the web! ${right.length>1?'':' '}Notice that the mouse is food for the snake, the fox, the owl and the hawk.</span>`);fWait(2400,go)}
+       else ask(right.length>1?`Good! The ${FW[k].n.toLowerCase()} also eats ${right.filter(x=>x!==o).map(x=>FW[x].n.toLowerCase()).join(' and ')}.`:'')})};ask()};
+ by('link').run=(W,b,done)=>{FWQ.forEach((q,i)=>fWait(i*600,()=>linkAll(W,q[0])));fWait(FWQ.length*600+1200,()=>{W.fung=true;['oak','fox','hawk'].forEach((k,i)=>fWait(i*250,()=>E.link(W,k,'fungi',0x9d8cff)));toast('Decomposers break down dead plants and animals from every level');fWait(1800,done)})};
+ const KINDS=['Predation','Competition','Mutualism'];
+ by('kinds').ui=(W,b,go)=>{let i=0;const ask=()=>{const [q,r]=FWI[i];actUI(`<div style="width:100%"><p style="margin:0 0 6px">${q}</p><div style="display:grid;gap:6px">${KINDS.map(k=>`<button class="sec" data-k="${k}" style="text-align:left;padding:8px 10px"><b>${k}</b>: ${{Predation:'one living thing eats another',Competition:'two living things need the same limited resource',Mutualism:'both living things benefit'}[k]}</button>`).join('')}</div><div class="small" id="kFb"></div></div>`);
+     $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>{if(bt.dataset.k!==r){SFX.try();bt.disabled=true;$('#kFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Ask yourself: who gains, and who loses?';return}SFX.good();i++;if(i>=FWI.length){
+       if(!W.fung){W.fung=true;['oak','fox','hawk'].forEach((k,j)=>fWait(j*250,()=>E.link(W,k,'fungi',0x9d8cff)))}
+       actUI('<span class="small">Predation, competition and mutualism happen in every ecosystem. And the purple arrows show decomposers, which break down dead things from every level.</span>');fWait(3000,go)}else ask()})};ask()};
+ by('kinds').run=(W,b,done)=>{FWI.forEach((q,i)=>fWait(i*1500,()=>toast(q[1]+': '+q[0])));fWait(4800,done)};
+ const doRemove=(W,done)=>{const f=W.node.frog;let k=1;const iv=setInterval(()=>{k-=.05;f.scale.setScalar(Math.max(.01,k));if(k<=0){clearInterval(iv);f.visible=false}},40);
+   fWait(1200,()=>{rampV(W,W.node.grasshopper.scale,'x',1.5,800);rampV(W,W.node.grasshopper.scale,'y',1.5,800);rampV(W,W.node.snake.scale,'x',.7,800);rampV(W,W.node.snake.scale,'y',.7,800);rampV(W,W.node.grass.scale,'x',.75,800);rampV(W,W.node.grass.scale,'y',.75,800);E.chart(W,true);SFX.scan();fWait(1400,done)})};
+ const RP=[['Grasshoppers increase','up'],['Grasshoppers decrease','down'],['Grasshoppers stay the same','same']];
+ by('remove').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Frogs eat grasshoppers. <b>Predict:</b> what happens to the grasshoppers?</p><div style="display:grid;gap:6px">${RP.map((p,i)=>`<button class="sec" data-p="${i}" style="text-align:left;padding:8px 10px">${p[0]}</button>`).join('')}</div></div>`);
+   $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{const p=RP[+bt.dataset.p][1];SFX.collect();actUI('<span class="small">Watching a year go by…</span>');doRemove(W,()=>{
+     actUI(`<span class="small">${p==='up'?'Your prediction was right!':'The grasshoppers actually increased.'} With no frogs eating them, grasshoppers boomed and ate more grass. Snakes lost a food source, so they decreased too.</span>`);fWait(3600,go)})})};
+ by('remove').run=(W,b,done)=>doRemove(W,()=>{toast('No frogs: grasshoppers up, grass and snakes down');fWait(2000,done)});
+}
+
+/* ---------------- LAB 4: MATTER RECYCLING CENTER ---------------- */
+const CST={air:{n:'The air (as carbon dioxide)',p:[0,10,-6]},plant:{n:'A plant',p:[-7,2,-4]},animal:{n:'A rabbit',p:[7,2,-4]},decomp:{n:'Decomposers in the soil',p:[0,1.2,-1]}};
+const CMOVE={air:{plant:'Photosynthesis: the plant takes in carbon dioxide and builds it into sugar'},plant:{animal:'Eating: the rabbit eats the plant',decomp:'A leaf falls and decomposers break it down',air:'Respiration: the plant uses some sugar for energy and gives off carbon dioxide'},animal:{air:'Respiration: the rabbit breathes out carbon dioxide',decomp:'The rabbit dies and decomposers break it down'},decomp:{air:'Decomposers use the material for energy and give off carbon dioxide'}};
+const CBAD={'air>animal':'Animals can’t take carbon straight from the air. They get it by eating.','air>decomp':'Decomposers get carbon by breaking down dead things, not from the air.','animal>plant':'Plants don’t eat animals. They get carbon from the air.','decomp>plant':'Plants take in their carbon as carbon dioxide from the air (they take minerals, not carbon, from the soil).','decomp>animal':'Rabbits don’t eat decomposers.'};
+FAC.mc={
+  g:true,noEnergy:true,kick:'Matter Recycling Center',title:'The Carbon Cycle',
+  analogy:'<b>Analogy:</b> atoms in an ecosystem are <i>like</i> LEGO bricks: taken apart and rebuilt into new things again and again, never used up.',
+  eq:'Energy flows through an ecosystem · Matter cycles around it',
+  overview:{p:[0,9,22],l:[0,5,-4]},
+  summary:'Matter is recycled. The same carbon atoms move from the air into plants by photosynthesis, into animals by eating, and back to the air by respiration and decomposition. Energy is different: it flows through the ecosystem and leaves as heat, so it must keep coming in from the sun.',
+  quiz:['p_mc_cyc','p_mc_dec','p_mc_energy'],
+  outputs:[{k:'mv',label:'Carbon moves',icon:'carbI'},{k:'nut',label:'Nutrients returned to soil',icon:'leafI'}],
+  inputs(){return[{k:'carb',label:'Carbon atoms',icon:'carbI',n:gInv('carb')||4}]},
+  welcome(){return `<h3>Follow one atom</h3><p>A carbon atom (the grey ball) starts in the air, as part of a carbon dioxide molecule. Your job: guide it through every part of the ecosystem and back to the air.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'route',uiOnly:1,t:'Guide the carbon atom',cam:{p:[0,9,22],l:[0,5,-4]},d:'Visit the plant, the rabbit and the decomposers, and end back in the air.'},
+   {id:'rot',taps:5,btn:'Let the decomposers work',t:'Recycle a fallen log',cam:{p:[0,6,12],l:[0,1.5,-1]},d:'Fungi and bacteria break down a dead log, returning nutrients to the soil.',real:'Without decomposers, dead plants and animals would pile up and their nutrients would be locked away.'},
+   {id:'which',uiOnly:1,t:'Matter or energy?',cam:{p:[0,9,22],l:[0,5,-4]},d:'Matter and energy behave differently in an ecosystem.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc,st:{}};gRoom(sc,0x18122a,0x9d8cff);
+    const lb=(k,dy)=>{const p=plate(CST[k].n.split(' (')[0],'#ffffff',.5);p.scale.set(CST[k].n.length>10?3.6:2.4,1.2,1);p.position.fromArray(CST[k].p).add(new V3(0,dy,1.5));sc.add(p)};
+    const cloud=new THREE.Group();[[0,0,2],[1.8,.3,1.5],[-1.8,.2,1.5],[.9,1,1.3],[-.9,1,1.2]].forEach(([x,y,r])=>{const s=new THREE.Mesh(HX.sph,mat(0xd8e4f0,{transparent:true,opacity:.75}));s.position.set(x,y,0);s.scale.setScalar(r);cloud.add(s)});cloud.position.fromArray(CST.air.p);sc.add(cloud);W.st.air=cloud;lb('air',2.6);
+    const t=makeTree(.9);t.position.fromArray(CST.plant.p).add(new V3(0,-2,0));sc.add(t);W.st.plant=t;lb('plant',4.2);
+    const r=makeRabbit();r.scale.setScalar(1.4);r.position.fromArray(CST.animal.p).add(new V3(0,-2,0));sc.add(r);W.st.animal=r;lb('animal',1.6);
+    const soil=new THREE.Mesh(new THREE.CylinderGeometry(4,4.4,.6,30),mat(0x5a3a22,{roughness:.9}));soil.position.fromArray(CST.decomp.p).add(new V3(0,-.9,0));sc.add(soil);
+    W.mush=[];for(let i=0;i<4;i++){const m=makeMushroom();m.scale.setScalar(.7);m.position.fromArray(CST.decomp.p).add(new V3(-2.6+i*1.6,-.6,i%2?.8:-.8));sc.add(m);W.mush.push(m)}W.st.decomp=soil;lb('decomp',-2.2);
+    W.log=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,4,14),mat(0x7a5236,{roughness:.9}));W.log.rotation.z=Math.PI/2;W.log.position.fromArray(CST.decomp.p).add(new V3(0,.05,0));sc.add(W.log);
+    W.sprout=makeGrass(5,0x7fe07f);W.sprout.position.fromArray(CST.decomp.p).add(new V3(1.6,-.6,1.2));sc.add(W.sprout);
+    W.nb=[];for(let i=0;i<10;i++){const s=new THREE.Mesh(HX.sph,gloss(0xa8e05f,{emissive:0x4a8a10,emissiveIntensity:.5}));s.scale.setScalar(.14);s.visible=false;sc.add(s);W.nb.push(s)}
+    W.c=new THREE.Mesh(HX.sph,gloss(0x4a4f57,{metalness:.3}));W.c.scale.setScalar(.55);W.c.add(glowSprite(0xffffff,2.6,.5));sc.add(W.c);
+    W.cl=plate('C','#ffffff',.4);W.cl.scale.set(.9,.45,1);W.cl.position.y=1.6;W.c.add(W.cl);
+    W.trail=[];W.ring=gRing(sc);W.ringAt={rot:[0,.6,-1,3]};W.click={rot:W.log};
+    Object.keys(W.st).forEach(k=>W.st[k].userData.cst=k);W.pick=Object.values(W.st);return W},
+  reset(W){W.tw.length=0;W.at='air';W.c.position.fromArray(CST.air.p).add(new V3(0,0,1.6));W.trail.forEach(t=>W.grp.remove(t));W.trail=[];W.visited=new Set(['air']);W.moves=0;W.onPick=null;W.moving=false;
+    W.log.visible=true;W.log.scale.set(1,1,1);W.sprout.scale.setScalar(.01);W.nb.forEach(n=>n.visible=false);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;W.st.air.position.x=CST.air.p[0]+Math.sin(t*.4)*.6;W.mush.forEach((m,i)=>m.rotation.y=Math.sin(t+i)*.2)},
+  move(W,to,done){const a=W.c.position.clone(),b=new V3().fromArray(CST[to].p).add(new V3(0,to==='decomp'?.9:0,1.6));W.trail.push(tubeAlong([a,a.clone().lerp(b,.5).add(new V3(0,2,1)),b],.05,0xffffff,{transparent:true,opacity:.35}));W.grp.add(W.trail[W.trail.length-1]);
+    fMove(W.c,linePath(a,b,2),1.4,()=>{W.at=to;W.visited.add(to);W.moves++;facAdd('mv',1);SFX.collect();done&&done()})},
+  finish(W,b,m){facIO();const sum='<p>The carbon atom was never used up: it moved from air to plant to animal to decomposers and back to the air. That’s why matter <b>cycles</b>, while energy <b>flows</b> through and leaves as heat.</p>';
+    if(m==='play'){gPlayed('mc');return `<div class="fb good">You kept the matter moving! +40 XP</div>${sum}`}
+    gWatched('mc');return sum+'<p>Switch to <b>Play</b> to guide the atom yourself.</p>'}
+};
+{const S=FAC.mc.steps,by=id=>S.find(s=>s.id===id),E=FAC.mc;
+ const doneRoute=W=>W.visited.size>=4&&W.at==='air'&&W.moves>=4;
+ by('route').ui=(W,b,go)=>{const draw=msg=>{const opts=Object.keys(CST).filter(k=>k!==W.at);
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px">The atom is in <b>${CST[W.at].n.toLowerCase()}</b>. Where can it go next?</p><div style="display:grid;gap:6px">${opts.map(k=>`<button class="sec" data-k="${k}" style="text-align:left;padding:8px 10px">${CST[k].n}</button>`).join('')}</div><div class="small" id="cFb" style="margin-top:4px">${msg||''}</div><div class="small">Visited: ${[...W.visited].map(k=>CST[k].n.split(' (')[0]).join(', ')}</div></div>`);
+     $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>W.onPick&&W.onPick(bt.dataset.k))};
+   W.onPick=k=>{if(W.moving||k===W.at)return;const how=(CMOVE[W.at]||{})[k];
+     if(!how){SFX.try();draw(`<b style="color:#ffe9a6">That can’t happen.</b> ${CBAD[W.at+'>'+k]||''}`);return}
+     W.moving=true;E.move(W,k,()=>{W.moving=false;if(doneRoute(W)){W.onPick=null;actUI(`<span class="small">${how}. Back in the air, ready to go round again!</span>`);fWait(2400,go)}
+       else draw(how+'.'+(k==='air'&&W.visited.size<4?' Keep going: visit every station.':''))})};draw()};
+ by('route').pick=(W,o)=>{o=pickUp(o,'cst');if(o&&W.onPick)W.onPick(o.userData.cst)};
+ by('route').run=(W,b,done)=>{const path=['plant','animal','air','plant','decomp','air'];let i=0;const nx=()=>{if(!fac)return;if(i>=path.length){fWait(600,done);return}const from=W.at,k=path[i++];E.move(W,k,()=>{toast(CMOVE[from][k]);fWait(900,nx)})};nx()};
+ const rot=(W,n)=>{W.log.scale.set(1,Math.max(.05,1-n*.19),Math.max(.05,1-n*.19));const s=W.nb[n*2-2],s2=W.nb[n*2-1];[s,s2].forEach((x,j)=>{if(!x)return;x.visible=true;const a=W.log.position.clone();fMove(x,linePath(a.clone().add(new V3(rnd(-1.5,1.5),0,0)),a.clone().add(new V3(rnd(-2.5,2.5),-.7,rnd(.3,1.2))),.6),.9)});
+   W.sprout.scale.setScalar(n/5);facAdd('nut',2);tone(220+n*30,.12,'triangle',.08);if(n>=5)W.log.visible=false};
+ by('rot').tap=(W,n)=>rot(W,n);
+ by('rot').run=(W,b,done)=>{let n=0;const f=()=>{if(!fac)return;rot(W,++n);if(n<5)fWait(600,f);else{toast('The log is gone, and a new plant grows from the enriched soil');fWait(1800,done)}};f()};
+ const WH=[['Matter cycles round and round; energy flows through and leaves as heat',1],['Energy cycles round and round; matter is used up',0],['Both are used up and disappear',0]];
+ by('which').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Which statement is true?</p><div style="display:grid;gap:6px">${WH.map((w,i)=>`<button class="sec" data-w="${i}" style="text-align:left;padding:8px 10px">${w[0]}</button>`).join('')}</div><div class="small" id="hFb"></div></div>`);
+   $$('#fAct [data-w]').forEach(bt=>bt.onclick=()=>{if(!WH[+bt.dataset.w][1]){SFX.try();bt.disabled=true;$('#hFb').innerHTML='<b style="color:#ffe9a6">Think back.</b> Your carbon atom kept going round. And in the Energy Flow Tower, most energy escaped as heat at every level.';return}
+     SFX.good();actUI('<span class="small">Exactly! That’s why ecosystems need a constant supply of sunlight, but can reuse the same atoms forever.</span>');fWait(2400,go)})};
+ by('which').run=(W,b,done)=>{toast('Matter cycles; energy flows through');fWait(2400,done)};
+}
+
+/* ---------------- LAB 5: POPULATION LAB ---------------- */
+const PEV={none:{n:'Normal years'},drought:{n:'A long drought'},rain:{n:'Extra rain'},nofox:{n:'Remove all the foxes'},morefox:{n:'Add more foxes'}};
+function popSim(ev,n){let g=70,r=20,f=6;const out=[{g,r,f}];for(let s=0;s<n;s++){const rain=ev==='drought'?.35:ev==='rain'?1.5:1;
+  const gN=Math.min(100,Math.max(2,g+30*rain*(1-g/100)+8*rain-r*.9)),rN=Math.max(0,r+r*(.9*g/100-.35)-f*.9*(r/(r+10))),fN=ev==='nofox'?0:Math.max(0,f+f*(.5*(r/(r+12))-.28)+(ev==='morefox'&&s===0?6:0));
+  g=gN;r=rN;f=fN;out.push({g,r,f})}return out}
+FAC.po={
+  g:true,noEnergy:true,kick:'Population Lab',title:'The Population Lab',
+  analogy:'<b>Analogy:</b> a population is <i>like</i> a school club: if there’s more pizza at meetings, more people come; if the pizza runs out, people stop coming.',
+  eq:'More resources → populations can grow · Fewer resources → populations shrink',
+  overview:{p:[1,10,23],l:[1.5,4.5,-5]},
+  summary:'Populations depend on resources such as food, water and space. When resources become more or less available, or when predators change, populations of organisms change too, and those changes spread through the ecosystem.',
+  quiz:['p_po_res','p_po_fox','p_po_limit'],
+  outputs:[{k:'season',label:'Seasons simulated',icon:'popI2'}],
+  inputs(){return[{k:'none',label:'Meadow',icon:'leafI',n:1}]},
+  welcome(){return `<h3>A meadow in a model</h3><p>This meadow has grass, rabbits that eat the grass, and foxes that eat the rabbits. The graph tracks all three over 8 seasons. Change the conditions and see what happens.</p><p class="small">This is a simple computer model. Real ecosystems have many more species and more chance.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'base',btn:'Run 8 normal seasons',t:'Run a normal meadow',cam:{p:[1,10,23],l:[1.5,4.5,-5]},d:'First, collect baseline data: 8 seasons with normal weather.'},
+   {id:'change',uiOnly:1,t:'Change the resources',cam:{p:[1,10,23],l:[1.5,4.5,-5]},d:'Choose a change, predict what happens to the rabbits, then run it. Try at least 2 different changes.'},
+   {id:'explain',uiOnly:1,t:'Explain the pattern',cam:{p:[1,10,23],l:[1.5,4.5,-5]},d:'Use your results to explain how populations respond to resources.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x0f2030,0x38e1ff);
+    W.ground=new THREE.Mesh(new THREE.CylinderGeometry(10,10.4,.5,48),M3(0x4f9a3a));W.ground.position.set(-3,.25,-3);sc.add(W.ground);
+    W.grass=[];for(let i=0;i<40;i++){const g=makeGrass(5);const a=rnd(0,7),d=Math.sqrt(Math.random())*9;g.position.set(-3+Math.cos(a)*d,.4,-3+Math.sin(a)*d);sc.add(g);W.grass.push(g)}
+    W.rab=[];for(let i=0;i<24;i++){const r=makeRabbit();r.scale.setScalar(.55);const a=rnd(0,7),d=rnd(1,8.5);r.position.set(-3+Math.cos(a)*d,.5,-3+Math.sin(a)*d);r.rotation.y=rnd(0,7);r.visible=false;sc.add(r);W.rab.push(r)}
+    W.fox=[];for(let i=0;i<10;i++){const f=makeFox({fur:0xe8702a});f.scale.setScalar(.45);const a=rnd(0,7),d=rnd(2,8);f.position.set(-3+Math.cos(a)*d,.5,-3+Math.sin(a)*d);f.rotation.y=rnd(0,7);f.visible=false;sc.add(f);W.fox.push(f)}
+    W.scr=gScreen(sc,9,5.8,new V3(8,7,-9),-.35);
+    W.ring=gRing(sc);W.ringAt={base:[-3,.6,-3,10.5]};W.click={base:W.ground};return W},
+  reset(W){W.tw.length=0;W.hist=[{g:70,r:20,f:6}];W.ev='none';W.tried=new Set();W.base=null;W.pred=null;this.show(W,W.hist[0]);this.chart(W);fac&&(fac.io={})},
+  show(W,p){W.grass.forEach((g,i)=>{g.visible=i<p.g/100*W.grass.length});W.rab.forEach((r,i)=>r.visible=i<Math.round(p.r/2));W.fox.forEach((f,i)=>f.visible=i<Math.round(p.f/1.5));W.ground.material.color.setHex(p.g<35?0x9a8a4a:p.g<60?0x7a9a3a:0x4f9a3a)},
+  chart(W){W.scr.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='700 22px Fredoka, sans-serif';x.textAlign='left';x.fillText(PEV[W.ev].n,14,28);
+    const H=W.hist,X=i=>30+i*(w-60)/8,Y=v=>h-24-v/100*(h-70);x.strokeStyle='rgba(255,255,255,.15)';x.beginPath();x.moveTo(30,h-24);x.lineTo(w-30,h-24);x.stroke();
+    const line=(arr,k,c,sc2,dash)=>{if(!arr)return;x.strokeStyle=c;x.lineWidth=4;x.setLineDash(dash?[6,6]:[]);x.beginPath();arr.forEach((p,i)=>{const v=Math.min(100,p[k]*sc2);i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v))});x.stroke();x.setLineDash([])};
+    if(W.base&&W.ev!=='none')line(W.base,'r','rgba(255,255,255,.45)',2,1);
+    line(H,'g','#5fc24f',1);line(H,'r','#eae0d4',2);line(H,'f','#ff8a3d',5);
+    x.font='700 15px Nunito';[['Grass','#5fc24f'],['Rabbits','#eae0d4'],['Foxes','#ff8a3d']].forEach(([n,c],i)=>{x.fillStyle=c;x.fillText('■ '+n,w-130,26+i*20)});if(W.base&&W.ev!=='none'){x.fillStyle='rgba(255,255,255,.6)';x.fillText('- - rabbits, normal',w-160,86)}})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35;W.rab.forEach((r,i)=>{if(r.visible)r.position.y=.5+Math.abs(Math.sin(t*4+i))*.3})},
+  run(W,ev,done){W.ev=ev;const s=popSim(ev,8);W.hist=[s[0]];this.chart(W);let i=1;const step=()=>{if(!fac)return;W.hist.push(s[i]);this.show(W,s[i]);this.chart(W);facAdd('season',1);tone(380+i*20,.08,'triangle',.06);if(++i<=8)fWait(550,step);else{if(ev==='none')W.base=s;fWait(600,()=>done&&done(s))}};fWait(300,step)},
+  finish(W,b,m){facIO();const sum='<p>When food (grass) became scarcer, rabbits declined, and then so did foxes. With more food, or fewer predators, rabbits grew, until they ran short of grass. Populations depend on the resources around them.</p>';
+    if(m==='play'){gPlayed('po');return `<div class="fb good">You ran a real ecology experiment! +40 XP</div>${sum}`}
+    gWatched('po');return sum+'<p>Switch to <b>Play</b> to change the meadow yourself.</p>'}
+};
+{const S=FAC.po.steps,by=id=>S.find(s=>s.id===id),E=FAC.po;
+ by('base').run=(W,b,done)=>E.run(W,'none',()=>{$('#fExplain').insertAdjacentHTML('beforeend','<div class="fb good">In normal years the populations rise and fall a little but stay fairly steady.</div>');fWait(2000,done)});
+ const verdict=s=>{const a=s[0].r,z=Math.max(...s.slice(1).map(p=>p.r)),lo=Math.min(...s.slice(1).map(p=>p.r)),end=s[s.length-1].r;return z>a*1.6?'up':end<a*.6||lo<a*.5?'down':'same'};
+ by('change').ui=(W,b,go)=>{const evs=['drought','rain','nofox','morefox'];let ev=null;const pick=msg=>{
+     actUI(`<div style="width:100%"><p style="margin:0 0 6px">Choose a change (${W.tried.size} of 2 tried):</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${evs.map(k=>`<button class="sec" data-e="${k}" style="padding:8px">${W.tried.has(k)?'✓ ':''}${PEV[k].n}</button>`).join('')}</div><div class="small" style="margin-top:4px">${msg||''}</div></div>`);
+     $$('#fAct [data-e]').forEach(bt=>bt.onclick=()=>{ev=bt.dataset.e;SFX.collect();predict()})};
+   const predict=()=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>${PEV[ev].n}.</b> Predict: what will happen to the rabbits?</p><div style="display:grid;gap:6px"><button class="sec" data-p="up">They will increase (at least for a while)</button><button class="sec" data-p="down">They will decrease</button><button class="sec" data-p="same">They will stay about the same</button></div></div>`);
+     $$('#fAct [data-p]').forEach(bt=>bt.onclick=()=>{const p=bt.dataset.p;actUI(`<span class="small">Running 8 seasons of <b>${PEV[ev].n.toLowerCase()}</b>…</span>`);E.run(W,ev,s=>{W.tried.add(ev);const v=verdict(s);
+       const why={drought:'Less rain meant less grass, so rabbits starved, and then foxes had less to eat.',rain:'More rain grew more grass, so more rabbits survived and had young. Then the foxes increased too.',nofox:'With no predators, rabbits boomed, until they ate the grass faster than it grew. Then they crashed.',morefox:'More foxes ate more rabbits. With fewer rabbits, the grass grew back.'}[ev];
+       const msg=`${p===v?'<b style="color:#5df2a2">Your prediction matched!</b>':'<b style="color:#ffe9a6">The meadow surprised you.</b>'} ${why}`;
+       if(W.tried.size>=2){actUI(`<span class="small">${msg}</span>`);fWait(4200,go)}else pick(msg)})})};
+   pick()};
+ by('change').run=(W,b,done)=>{E.run(W,'drought',()=>{toast('Drought: less grass, so fewer rabbits, then fewer foxes');fWait(1200,()=>E.run(W,'nofox',()=>{toast('No foxes: rabbits boom, then crash when the grass runs out');fWait(1500,done)}))})};
+ const EX=[['Populations depend on resources like food; when resources change, populations change','1'],['Populations never change','0'],['Rabbits decide to have more babies when they feel like it','0']];
+ by('explain').ui=(W,b,go)=>{actUI(`<div style="width:100%;display:grid;gap:6px">${EX.map((e,i)=>`<button class="sec" data-x="${i}" style="text-align:left;padding:8px 10px">${e[0]}</button>`).join('')}<div class="small" id="xFb"></div></div>`);
+   $$('#fAct [data-x]').forEach(bt=>bt.onclick=()=>{if(EX[+bt.dataset.x][1]!=='1'){SFX.try();bt.disabled=true;$('#xFb').innerHTML='<b style="color:#ffe9a6">Look at your graphs again.</b>';return}SFX.good();actUI('<span class="small">That’s the big idea, backed by your own data.</span>');fWait(2000,go)})};
+ by('explain').run=(W,b,done)=>{toast('Populations depend on resources');fWait(2000,done)};
+}
+
+/* ---- intro pictures ---- */
+Object.assign(GART,{
+ pleaf:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#10281a"/><circle cx="40" cy="30" r="16" fill="#ffd23f" class="a-breathe"/><path d="M60 100C60 60 100 36 180 36c0 40-40 64-120 64z" fill="#4fc24f"/><path d="M60 100L160 46" stroke="#9fe07f" stroke-width="3"/>${[0,1,2].map(i=>`<circle class="gw-blink" style="animation-delay:${i*.4}s" cx="${190+i*12}" cy="${80-i*18}" r="5" fill="#eafcff"/>`).join('')}</svg>`,
+ penergy:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#1e2410"/><rect x="40" y="88" width="160" height="22" fill="#5df2a2"/><rect x="70" y="62" width="100" height="22" fill="#ffd23f" class="gw-blink"/><rect x="100" y="36" width="40" height="22" fill="#ff8a3d" class="gw-blink" style="animation-delay:.4s"/><circle cx="210" cy="24" r="12" fill="#ffd23f"/></svg>`,
+ pweb:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#10201a"/>${[[40,90,'#5fc24f'],[120,96,'#5fc24f'],[70,56,'#a8e05f'],[150,56,'#eae0d4'],[110,20,'#8a6a50'],[200,40,'#e8702a']].map(([x,y,c],i)=>`<circle class="gw-blink" style="animation-delay:${i*.3}s" cx="${x}" cy="${y}" r="10" fill="${c}"/>`).join('')}<path d="M40 90L70 56M120 96L150 56M70 56L110 20M150 56L110 20M150 56L200 40" stroke="#ffd23f" stroke-width="2"/></svg>`,
+ pcycle:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#18122a"/><g class="a-breathe"><circle cx="120" cy="60" r="40" fill="none" stroke="#9d8cff" stroke-width="6" stroke-dasharray="40 12"/></g><circle cx="120" cy="20" r="9" fill="#4a4f57" stroke="#fff" stroke-width="2"/></svg>`,
+ ppop:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#0f2030"/><path d="M20 90 Q60 40 100 70 T180 50 T230 60" stroke="#eae0d4" stroke-width="4" fill="none"/><path d="M20 100 Q70 80 110 90 T230 70" stroke="#ff8a3d" stroke-width="4" fill="none"/><path d="M20 40 Q80 60 120 30 T230 40" stroke="#5fc24f" stroke-width="4" fill="none"/></svg>`,
+ pfinal:`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#3f8a3a"/><rect x="112" y="60" width="16" height="50" fill="#7a5236"/><circle cx="120" cy="46" r="34" fill="#ffd23f" class="a-breathe"/></svg>`});
+
+useWorld(W4);
+GDEF[1]=labLevel({lab:'leaf',fac:'ps',title:'Welcome to the Sunlight Campus',art:'pleaf',
+  body:'<p>Almost every living thing on Earth runs on energy that started out as <b>sunlight</b>. Plants capture it and store it in sugar, by <b>photosynthesis</b>.</p><p>Collect 5 <b>sunlight crystals</b>, then power up the <b>Chloroplast Factory</b>.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag to look around · <kbd>E</kbd> use · <kbd>Esc</kbd> pause. On a tablet, use the joystick.</p>',
+  collect:{type:'sunx',n:5,spawn:7,t:'Collect 5 sunlight crystals',d:k=>`Drive into the glowing yellow crystals (${k}/5).`},
+  assess:['p_ps_pred','p_ps_expl'],badge:'p_ps',teaser:'Next: where does that sugar energy go? Up the food chain!'});
+GDEF[2]=labLevel({lab:'energy',fac:'ef',title:'Who eats whom?',art:'penergy',
+  body:'<p>Plants store the sun’s energy. Animals that eat plants get some of that energy, and animals that eat <i>those</i> animals get some too. But how much makes it all the way up?</p><p>Collect 4 <b>grass bundles</b>, then build a food chain in the <b>Energy Flow Tower</b>.</p>',
+  collect:{type:'grassb',n:4,spawn:6,t:'Collect 4 grass bundles',d:k=>`Grab the green grass bundles (${k}/4).`},
+  assess:['p_ef_pred','p_ef_expl'],badge:'p_ef',teaser:'Next: real ecosystems aren’t a single chain. They’re a web!'});
+GDEF[3]=labLevel({lab:'web',fac:'fw',title:'A tangled web',art:'pweb',
+  body:'<p>A mouse can be eaten by a snake, a fox, an owl or a hawk. Real ecosystems are full of linked food chains: a <b>food web</b>.</p><p>Collect 4 <b>animal clues</b>, then build the web at the <b>Food Web Lab</b>.</p>',
+  collect:{type:'clue',n:4,spawn:6,t:'Collect 4 animal clues',d:k=>`Grab the orange clue tokens (${k}/4).`},
+  assess:['p_fw_pred','p_fw_expl'],badge:'p_fw',teaser:'Next: when living things die, where does their matter go?'});
+GDEF[4]=labLevel({lab:'cycle',fac:'mc',title:'Nothing is wasted',art:'pcycle',
+  body:'<p>The carbon atoms in your body may once have been part of a dinosaur, a tree or the air over the ocean. Matter is never used up: it is <b>recycled</b>.</p><p>Collect 4 <b>carbon atoms</b>, then follow one around the <b>Matter Recycling Center</b>.</p>',
+  collect:{type:'carb',n:4,spawn:6,t:'Collect 4 carbon atoms',d:k=>`Grab the grey carbon atoms (${k}/4).`},
+  assess:['p_mc_pred','p_mc_expl'],badge:'p_mc',teaser:'Next: what happens to populations when resources change?'});
+GDEF[5]=labLevel({lab:'pop',fac:'po',title:'Boom and bust',art:'ppop',
+  body:'<p>A dry summer, a rainy spring, a new predator: ecosystems change all the time. How do populations respond?</p><p>Drive to the <b>Population Lab</b> and run experiments on a model meadow.</p>',
+  assess:['p_po_pred','p_po_expl'],badge:'p_po',teaser:'Next: the Ecosystem Challenge at the Great Tree!'});
+GDEF[6]=finalLevel({title:'The Ecosystem Challenge',art:'pfinal',tok:'gleaf',n:5,collectT:'Collect 5 golden leaves',collectD:'One for each lab',place:'Great Tree',
+  body:'<p>You’ve explored every lab on the campus. Now prove you’re a true ecologist!</p><p>Collect <b>5 golden leaves</b>, one for each lab, then drive to the <b>Great Tree</b> in the middle of the campus and take the final challenge.</p>',
+  qIntro:'Questions from every lab: photosynthesis, energy flow, food webs, the carbon cycle and populations. Take your time!',
+  qs:['p_fin_1','p_fin_2','p_fin_3','p_fin_4','p_fin_5','p_fin_6','p_fin_7','p_fin_8'],assess:['p_fin_pred','p_fin_expl'],badge:'p_champ'});
+useWorld(WORLDS[2]);
+
+Object.assign(Q,{
+p_ps_in:{g:4,q:'Which three things does a plant need for photosynthesis?',o:['Light, water and carbon dioxide','Oxygen, glucose and soil','Light, oxygen and glucose','Water, soil and oxygen'],a:0,e:['Correct!','Oxygen and glucose are what photosynthesis makes.','Oxygen and glucose are outputs, not inputs.','Oxygen is an output, and soil isn’t used to make sugar.']},
+p_ps_out:{g:4,q:'What does photosynthesis produce?',o:['Carbon dioxide and water','Glucose (sugar) and oxygen','Only heat','Soil'],a:1,e:['Those are the inputs.','Correct!','It stores energy in sugar.','Plants don’t make soil.']},
+p_ps_where:{g:4,q:'Where in a plant cell does photosynthesis happen?',o:['In the chloroplasts','In the cell wall','In the vacuole','In the roots only'],a:0,e:['Yes! Their green pigment captures light.','The cell wall gives support.','The vacuole stores water.','Roots are underground, away from light. Leaves do most of it.']},
+p_ps_pred:{g:4,k:'Prediction question',q:'A plant is kept in a dark cupboard for two weeks. Predict what happens.',o:['It can’t photosynthesize, so it uses up its stored sugar and gets weak','It grows faster','It makes more oxygen','Nothing changes'],a:0,e:['Correct! Your pondweed made no bubbles in the dark.','Without light it can’t make food.','In the dark it makes no oxygen.','Light is essential.']},
+p_ps_expl:{g:4,k:'Explanation question',q:'A seed grows into a huge tree. Where did most of the tree’s mass come from?',o:['Carbon dioxide from the air, built into sugar by photosynthesis','The soil','The sunlight itself','Only from water'],a:0,e:['Yes! Surprising but true: the carbon in wood comes from the air.','Experiments show the soil barely loses any mass.','Light provides energy, not matter.','Water adds some mass, but most comes from carbon dioxide.']},
+p_ef_prod:{g:4,q:'Which organism is a producer?',o:['Grass','Rabbit','Fox','Hawk'],a:0,e:['Correct! It makes its own food from sunlight.','Rabbits eat plants.','Foxes eat animals.','Hawks eat animals.']},
+p_ef_arrow:{g:4,q:'In a food chain, what do the arrows show?',o:['The direction energy flows, from food to eater','Which animal is bigger','Who is faster','Where animals live'],a:0,e:['Correct!','Arrows aren’t about size.','Arrows aren’t about speed.','Arrows show energy flow.']},
+p_ef_less:{g:4,q:'Why is there less energy at each level up a food chain?',o:['Most energy is used for living and lost as heat','Animals at the top are lazy','Energy turns into soil','There is more energy at the top'],a:0,e:['Correct! Only about 10% passes on.','It isn’t about laziness.','Energy isn’t turned into soil.','There is less, not more.']},
+p_ef_pred:{g:4,k:'Prediction question',q:'A meadow has 10,000 units of energy in its plants. Predict about how much reaches the snakes that eat the mice that eat the plants.',o:['About 100 units','About 10,000 units','About 5,000 units','About 1,000,000 units'],a:0,e:['Correct! 10,000 → 1,000 (mice) → 100 (snakes).','Energy is lost at every step.','Much less passes on: about a tenth.','There can’t be more than the plants had.']},
+p_ef_expl:{g:4,k:'Explanation question',q:'Why are there far fewer lions than zebras on the African savanna?',o:['Only a small part of the zebras’ energy passes to lions, so it can support only a few lions','Lions don’t like each other','Zebras are faster','There are more lions than zebras'],a:0,e:['Yes! That’s the energy pyramid.','Behavior isn’t the main reason.','Speed doesn’t explain the numbers.','There are far fewer lions.']},
+p_fw_web:{g:4,q:'What is a food web?',o:['Many connected food chains in an ecosystem','A spider’s web','A single food chain','A list of plants'],a:0,e:['Correct!','The name is a comparison.','A web links many chains.','It includes animals too.']},
+p_fw_comp:{g:4,q:'Foxes and owls both eat mice. What kind of interaction is this between foxes and owls?',o:['Competition','Mutualism','Predation','None'],a:0,e:['Correct! They compete for the same food.','Neither helps the other.','Foxes and owls don’t eat each other here.','They do interact, through the mice.']},
+p_fw_dec:{g:4,q:'What do decomposers like mushrooms and bacteria do?',o:['Break down dead things and return nutrients to the soil','Make food from sunlight','Hunt other animals','Nothing important'],a:0,e:['Correct!','That’s producers.','That’s predators.','They are essential.']},
+p_fw_pred:{g:4,k:'Prediction question',q:'Farmers remove most of the hawks from an area. Predict what happens to the mice at first.',o:['The mice increase','The mice decrease','The mice stay the same','The mice turn into hawks'],a:0,e:['Correct! Fewer predators means more mice survive.','Predators were keeping them down.','Removing predators changes things.','That can’t happen.']},
+p_fw_expl:{g:4,k:'Explanation question',q:'When frogs disappeared, the grass decreased too. Which explanation is best?',o:['With no frogs, grasshoppers increased and ate more grass','Frogs eat grass','Grass needs frogs to grow','It was a coincidence'],a:0,e:['Yes! A change in one population spread through the web.','Frogs eat insects, not grass.','The link is through the grasshoppers.','Your model showed a clear cause.']},
+p_mc_cyc:{g:4,q:'How does carbon get from the air into a plant?',o:['By photosynthesis','By eating','By decomposition','Through the roots from the soil'],a:0,e:['Correct!','Plants don’t eat.','Decomposition returns carbon to the air.','Plants get carbon from the air, not the soil.']},
+p_mc_dec:{g:4,q:'What would happen without decomposers?',o:['Dead things would pile up and nutrients wouldn’t return to the soil','Plants would grow faster','Nothing','There would be more oxygen'],a:0,e:['Correct!','Plants would run short of nutrients.','Decomposers are essential.','That isn’t the main effect.']},
+p_mc_energy:{g:4,q:'Which statement is true?',o:['Matter cycles; energy flows through and is lost as heat','Energy cycles; matter is used up','Both disappear','Neither moves'],a:0,e:['Correct!','It’s the other way around.','Neither disappears; energy leaves as heat.','Both move.']},
+p_mc_pred:{g:4,k:'Prediction question',q:'A leaf falls on the forest floor in autumn. Predict what happens to it over the next year.',o:['Decomposers break it down and its nutrients return to the soil','It stays exactly the same forever','It turns back into a branch','It floats away into space'],a:0,e:['Correct!','Decomposers will break it down.','It can’t reattach.','It stays on Earth.']},
+p_mc_expl:{g:4,k:'Explanation question',q:'A rabbit breathes out carbon dioxide, and later a plant uses it. Which explanation is best?',o:['Carbon atoms cycle between living things and the air, so the same atoms are reused','The plant made new carbon from sunlight','The rabbit made carbon out of nothing','Plants and animals never share matter'],a:0,e:['Yes!','Sunlight gives energy, not new atoms.','Atoms aren’t made from nothing.','They share matter all the time.']},
+p_po_res:{g:4,q:'What usually happens to a rabbit population when there is less food?',o:['It decreases','It increases','It stays the same','It doubles'],a:0,e:['Correct! Resources limit populations.','Less food can’t support more rabbits.','Food matters.','Less food means fewer rabbits.']},
+p_po_fox:{g:4,q:'In your model, what happened when all the foxes were removed?',o:['Rabbits boomed, ate too much grass, then crashed','Rabbits disappeared','Nothing changed','Grass grew taller and rabbits stayed the same'],a:0,e:['Correct!','The rabbits grew at first.','There was a big change.','Rabbits changed a lot.']},
+p_po_limit:{g:4,q:'Which is a resource that can limit a population?',o:['Food, water or space','The color of the sky','The day of the week','Music'],a:0,e:['Correct!','Sky color doesn’t limit populations.','Days don’t limit populations.','Music doesn’t limit populations.']},
+p_po_pred:{g:4,k:'Prediction question',q:'A forest fire destroys much of the plants in an area. Predict what happens to the deer living there.',o:['Their population decreases, or they move away, because there is less food and shelter','Their population increases','Nothing happens to them','They start eating rocks'],a:0,e:['Correct!','Less food can’t support more deer.','Losing food and shelter matters.','Deer can’t eat rocks.']},
+p_po_expl:{g:4,k:'Explanation question',q:'After a very rainy year, both rabbits and foxes increased. Which explanation is best?',o:['More rain grew more grass, which fed more rabbits, which fed more foxes','Rain makes foxes happy','Foxes eat grass','It was luck'],a:0,e:['Yes! A change in resources spread up the food chain.','It’s about food, not mood.','Foxes eat rabbits.','Your model showed a cause.']},
+p_fin_1:{g:4,q:'Photosynthesis: what gas do plants give off?',o:['Oxygen','Carbon dioxide','Nitrogen','Helium'],a:0,e:['Correct!','They take it in.','Not from photosynthesis.','No.']},
+p_fin_2:{g:4,q:'Photosynthesis: where does a plant’s energy come from?',o:['Sunlight','Soil','Water','Wind'],a:0,e:['Correct!','Soil gives minerals.','Water is an ingredient, not the energy source.','No.']},
+p_fin_3:{g:4,q:'Energy flow: a rabbit that eats grass is a…',o:['primary consumer','producer','decomposer','secondary consumer'],a:0,e:['Correct!','Grass is the producer.','Decomposers break down dead things.','Foxes are secondary consumers.']},
+p_fin_4:{g:4,q:'Energy flow: about how much energy passes from one level to the next?',o:['About 10%','About 90%','100%','None'],a:0,e:['Correct!','Most is lost as heat.','Some is always lost.','Some passes on.']},
+p_fin_5:{g:4,q:'Food webs: a bee and a flower both benefit from each other. This is…',o:['mutualism','predation','competition','decomposition'],a:0,e:['Correct!','Neither eats the other.','They don’t compete.','No.']},
+p_fin_6:{g:4,q:'Carbon cycle: which process returns carbon to the air?',o:['Respiration and decomposition','Photosynthesis','Eating','Drinking'],a:0,e:['Correct!','That takes carbon out of the air.','That moves carbon between living things.','No.']},
+p_fin_7:{g:4,q:'Populations: which change would most likely make a deer population grow?',o:['More plants to eat','A drought','More wolves','Less space'],a:0,e:['Correct!','Less food means fewer deer.','More predators means fewer deer.','Less space limits them.']},
+p_fin_8:{g:4,q:'Matter and energy: why does an ecosystem need sunlight every day?',o:['Energy flows through and is lost as heat, so it must keep being replaced','Matter is used up','Animals need a tan','It doesn’t'],a:0,e:['Correct!','Matter is recycled.','No.','It really does.']},
+p_fin_pred:{g:4,k:'Prediction question',q:'A pond’s algae (producers) die off. Predict what happens to the fish that eat insects that eat algae.',o:['The fish decrease, because less energy enters the food web','The fish increase','Nothing happens','The fish start making their own food'],a:0,e:['Correct!','Less energy can’t support more fish.','The whole web depends on producers.','Fish can’t photosynthesize.']},
+p_fin_expl:{g:4,k:'Explanation question',q:'Which explanation best shows how matter and energy move in an ecosystem?',o:['Producers capture energy from sunlight and build matter from carbon dioxide; both pass to consumers, energy is lost as heat, and decomposers recycle the matter','Animals make energy out of nothing','Matter flows in from the sun','Only plants need energy'],a:0,e:['Yes! That’s the whole story.','Energy comes from the sun.','The sun provides energy, not matter.','Every living thing needs energy.']}
+});
+BADGES.push({id:'p_ps',n:'Photosynthesis Pro',d:'World 4: complete Level 1',ic:'🌱'},{id:'p_ef',n:'Energy Tracker',d:'World 4: complete Level 2',ic:'⚡'},{id:'p_mod1',n:'Sun Power Expert',d:'World 4: finish the energy from the sun module',ic:'☀'},
+ {id:'p_fw',n:'Food Web Weaver',d:'World 4: complete Level 3',ic:'🕸'},{id:'p_mc',n:'Carbon Cycler',d:'World 4: complete Level 4',ic:'♻'},{id:'p_mod2',n:'Living Together Pro',d:'World 4: finish the living together module',ic:'L'},
+ {id:'p_po',n:'Population Scientist',d:'World 4: complete Level 5',ic:'📈'},{id:'p_champ',n:'Ecosystem Champion',d:'World 4: complete the Ecosystem Challenge',ic:'🏆'});
+worldButton(W4,'World 4: Sunlight &amp; Food Webs','#bW3');
 
 if($('#menu').classList.contains('on'))renderMenu();
 window.__gw={Q,get GW(){return GW},FAC,get LABS(){return LABS},get CW(){return CW},WORLDS,useWorld,gStart,get G(){return G},get L(){return L},get mode(){return mode},car,save:()=>save,keys,get fac(){return fac},enterFacility};
