@@ -66,6 +66,7 @@ footer{border-top:1px solid var(--line);color:var(--soft);font-size:14px;padding
     <noscript>
       <div class="card live"><div class="body"><h2>Cell Quest</h2><p>Drive a micro-rover through a living cell. Includes World 2: The Genetics &amp; Life Adventure.</p><a class="play" href="cell-quest/">Play</a></div></div>
       <div class="card live"><div class="body"><h2>Isle of Why</h2><p>Explore an island of science questions.</p><a class="play" href="science-adventure/">Play</a></div></div>
+      <div class="card live"><div class="body"><h2>Sky Lab</h2><p>Learn about weather and climate in 3D.</p><a class="play" href="weather-climate/">Play</a></div></div>
     </noscript>
   </div>
 </main>
@@ -118,6 +119,21 @@ const GAMES = [
     topics: ["Quiz adventure", "Cells", "Forces", "Earth", "Matter"],
     saveKey: "isleOfWhy",
     art: { from: "#0f6e8c", to: "#f6c36b", icon: "🏝️" }
+  },
+  {
+    id: "sky-lab",
+    title: "Sky Lab",
+    path: "weather-climate/",
+    subject: "science",
+    status: "live",
+    blurb: "Power the sun, build clouds over a mountain, push air masses into storms and spin a planet to learn what makes weather and climate.",
+    grades: "Grades 6-8",
+    topics: ["3D", "Water cycle", "Weather", "Climate"],
+    worlds: [
+      { name: "The Weather & Climate Adventure", about: "6 levels: evaporation, clouds and rain shadows, the water cycle, fronts, uneven heating and winds, ocean currents and climate.", isNew: true }
+    ],
+    saveKey: "skylab.v1",
+    art: { from: "#1e5fa8", to: "#7fd3ff", icon: "⛅" }
   },
   {
     id: "terra-quest",
