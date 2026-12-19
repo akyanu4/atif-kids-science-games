@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Heat Quest</title>
+<meta name="description" content="Heat Quest is a 3D science game for grades 6-8 about thermal energy: particles and temperature, heat flowing from hot to cold, conduction, convection and radiation, fair-test investigations, friction turning motion into thermal energy, and an engineering challenge to design a cooler that keeps ice frozen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24101a;--panel:rgba(34,14,24,.9);--ink:#fff5ee;--dim:#f0c6b4;--hot:#ff6a3d;--gold:#ffd23f;--cold:#55c8ff;--green:#5df2a2;--pink:#ff6fa8;--violet:#b69cff;--line:rgba(255,190,150,.22)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+body{background:radial-gradient(ellipse at 50% 0%,#5a2232 0,#2a1220 55%,#150810 100%)}
+body.sky{background:linear-gradient(#7fc4ff 0,#bfe3ff 45%,#ffe0b0 100%)}
+body.night{background:radial-gradient(ellipse at 50% 100%,#3b1e3a 0,#140c24 60%,#070512 100%)}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0}
+button{font:700 16px Fredoka,Nunito,sans-serif;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font:700 13px Fredoka,sans-serif;padding:3px 9px;border-radius:99px;background:rgba(20,8,14,.78);border:1px solid rgba(255,255,255,.25);color:#fff;will-change:transform}
+.lbl.big{font-size:16px;padding:4px 12px}
+.lbl.hot{background:rgba(160,40,10,.85)}
+.lbl.cold{background:rgba(10,70,130,.85)}
+.lbl.gold{background:var(--gold);color:#3b2600;border-color:#fff3b0}
+.lbl.tap{background:var(--gold);color:#3b2600;animation:pulse 1.1s infinite;font-size:15px}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(255,210,63,.35)}}
+.screen{position:fixed;inset:0;display:none;overflow:auto;padding:24px 16px 40px;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+.screen.on{display:block}
+#menu{background:linear-gradient(90deg,rgba(25,8,16,.9) 0,rgba(25,8,16,.6) 46%,rgba(25,8,16,0) 78%)}
+#menu.on{display:flex}
+.menuBox{max-width:460px;padding:0 0 0 clamp(6px,5vw,64px);margin:auto 0}
+.logo{font-size:clamp(40px,min(8.5vw,11vh),80px);font-weight:700;color:#fff;text-shadow:0 4px 0 #9b2c12,0 0 34px rgba(255,106,61,.65)}
+.logo span{color:var(--gold)}
+.sub{font:600 20px Fredoka,sans-serif;color:var(--hot);margin:8px 0 14px}
+.menuBox p{color:var(--dim);margin:0 0 20px;max-width:38ch}
+.mbtn{color:inherit;display:flex;width:100%;max-width:340px;margin:0 0 10px;text-align:left;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.16);font-size:19px;padding:12px 20px;align-items:center;justify-content:space-between;text-decoration:none;border-radius:14px}
+.mbtn:hover{background:rgba(255,106,61,.22);border-color:var(--hot)}
+.mbtn.big{background:var(--gold);color:#3b2600;border-color:#fff3b0;font-size:23px;box-shadow:0 6px 0 #b98a00}
+.mbtn.big:hover{background:#ffe066}
+.mbtn small{font:700 13px Nunito;opacity:.8}
+.wrap{max-width:1000px;margin:0 auto;background:var(--panel);border:2px solid var(--line);border-radius:24px;padding:22px clamp(14px,3vw,30px)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.top h2{font-size:clamp(28px,5vw,40px);flex:1}
+.back{background:rgba(255,255,255,.12)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);border-radius:18px;padding:14px;text-align:left;font:inherit;color:inherit;min-height:0}
+.card h3{font-size:21px;margin:4px 0 6px}
+.card p{margin:4px 0;color:var(--dim);font-size:15px}
+.lv .n{font:700 14px Fredoka;color:var(--hot)}
+.lv.play{border-color:var(--gold);cursor:pointer}
+.lv.play:hover{background:rgba(255,210,63,.12)}
+.lv.lock{opacity:.55;cursor:default}
+.tag{display:inline-block;font:700 13px Nunito;padding:2px 10px;border-radius:99px;background:rgba(255,255,255,.12);margin-top:8px}
+.stars{color:var(--gold);font-size:20px;letter-spacing:2px}
+.stars i{font-style:normal;color:rgba(255,255,255,.2)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:16px}
+.stat{background:rgba(255,255,255,.07);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font:700 34px Fredoka;color:var(--gold)}
+.badge{display:flex;gap:12px;align-items:center}
+.badge .ic{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.1);filter:grayscale(1);opacity:.5}
+.badge.got .ic{background:radial-gradient(circle at 35% 30%,#fff7c2,var(--gold) 55%,#c98a00);filter:none;opacity:1;box-shadow:0 0 16px rgba(255,210,63,.5)}
+.sect{font:600 22px Fredoka;margin:22px 0 10px;color:var(--hot)}
+.teach{display:flex;gap:10px;align-items:center;margin-top:16px;color:var(--dim);font-size:15px}
+.teach input{width:22px;height:22px}
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;display:none;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;pointer-events:none}
+#hud.on{display:flex}
+#hud>*{pointer-events:auto}
+.hb{white-space:nowrap;background:rgba(20,8,14,.78);border:1px solid rgba(255,255,255,.2);border-radius:12px;min-height:42px;padding:8px 12px;font-size:15px}
+#lvName{flex:0 1 auto;margin-right:auto;font:700 17px Fredoka;background:rgba(20,8,14,.72);border-radius:12px;padding:4px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+#lvName small{display:block;font:700 12px Nunito;color:var(--dim)}
+#xp{font:700 15px Fredoka;color:var(--gold);pointer-events:none;white-space:nowrap}
+/* dock */
+#dock{position:fixed;left:12px;bottom:12px;width:min(470px,calc(100% - 24px));max-height:min(62vh,640px);overflow:auto;display:none;background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:14px 16px 16px;box-shadow:0 10px 40px rgba(0,0,0,.45);touch-action:pan-y;-webkit-user-select:text;user-select:text}
+#dock.on{display:block}
+#dockTag{font:700 12px Nunito;letter-spacing:.08em;text-transform:uppercase;color:var(--hot);margin-bottom:4px}
+#sayTx{font-size:17px}
+#sayTx b{color:#fff}
+#ctl{margin-top:10px;display:grid;gap:10px}
+#ctl:empty{display:none}
+#btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#btns:empty{display:none}
+.go{background:var(--gold);color:#3b2600;box-shadow:0 4px 0 #b98a00}
+.go:hover{background:#ffe066}
+.alt{background:rgba(255,255,255,.12)}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:rgba(255,255,255,.09);border:2px solid rgba(255,255,255,.14);font:700 16px Nunito;padding:10px 14px}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt.right{background:rgba(93,242,162,.22);border-color:var(--green)}
+.opt.wrong{background:rgba(255,90,90,.16);border-color:#ff6b6b;text-decoration:line-through;opacity:.75}
+.opt.pick{background:rgba(85,200,255,.2);border-color:var(--cold)}
+.fb{border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.08);font-size:15.5px}
+.fb.good{background:rgba(93,242,162,.14);border:1px solid rgba(93,242,162,.5)}
+.fb.bad{background:rgba(255,107,107,.13);border:1px solid rgba(255,107,107,.45)}
+.fb.info{background:rgba(85,200,255,.12);border:1px solid rgba(85,200,255,.45)}
+.goal{font:700 15px Nunito;color:var(--gold)}
+.sl label{display:flex;justify-content:space-between;font:700 15px Nunito;margin-bottom:2px}
+.sl b{color:var(--gold)}
+input[type=range]{width:100%;height:34px;accent-color:var(--hot);touch-action:none}
+.chiprow{display:grid;gap:4px}
+.chiprow>span{font:700 14px Nunito;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.15);font:700 14.5px Nunito}
+.chip.on{background:var(--cold);color:#032233;border-color:#c9f0ff}
+select{font:700 15px Nunito;color:var(--ink);background:#3a1a28;border:2px solid rgba(255,255,255,.2);border-radius:12px;min-height:42px;padding:6px 10px;width:100%}
+table.data{width:100%;border-collapse:collapse;font-size:14px}
+table.data th,table.data td{border-bottom:1px solid rgba(255,255,255,.12);padding:5px 6px;text-align:left}
+table.data th{color:var(--dim);font-weight:800}
+.pass{color:var(--green);font-weight:800}.fail{color:#ff8f8f;font-weight:800}
+canvas.graph{width:100%;height:150px;background:rgba(0,0,0,.25);border-radius:12px;display:block}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:110px 1fr 60px;gap:8px;align-items:center;font:700 14px Nunito}
+.bar i{display:block;height:16px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar i u{display:block;height:100%;width:0;border-radius:8px}
+.cost{font:700 16px Fredoka}
+.cost.over{color:#ff8f8f}
+.key{display:flex;flex-wrap:wrap;gap:10px;font:700 13px Nunito;color:var(--dim)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big3 button{padding:8px 6px;font-size:15px}
+/* overlay */
+#over{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,4,8,.66);padding:16px;overflow:auto;touch-action:pan-y}
+#over.on{display:grid}
+.res{background:var(--panel);border:2px solid var(--gold);border-radius:24px;padding:24px;max-width:480px;width:100%;text-align:center}
+.res h2{font-size:34px;color:var(--gold);margin-bottom:6px}
+.res .stars{font-size:44px}
+.res .btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.cert{border:4px double var(--gold);border-radius:18px;padding:18px;margin-top:10px;background:rgba(255,210,63,.06)}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--gold);color:#3b2600;font:700 16px Fredoka;padding:10px 18px;border-radius:14px;display:none;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+#toast.on{display:block;animation:pop .35s}
+@keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:700 22px Fredoka;color:var(--dim)}
+@media (max-width:700px){
+ #dock{left:6px;right:6px;bottom:6px;width:auto;max-height:46vh;padding:12px 13px 14px;border-radius:18px}
+ #sayTx{font-size:16px}
+ .opt{font-size:15px;padding:8px 12px;min-height:40px}
+ #menu{align-items:flex-end;background:linear-gradient(0deg,rgba(25,8,16,.95) 0,rgba(25,8,16,.75) 60%,rgba(25,8,16,0) 100%)}
+ .menuBox{padding:0 4px 10px;margin:auto 0 0}
+ .logo{font-size:52px}
+ .bar{grid-template-columns:88px 1fr 52px}
+}
+@media (prefers-reduced-motion:reduce){.lbl.tap{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D view of the heat lab. Drag to look around."></canvas>
+<div id="labels"></div>
+<div id="loading">Heating up the lab…</div>
+
+<div id="hud">
+ <button class="hb" id="hMenu" aria-label="Back to the level map">☰ Levels</button>
+ <div id="lvName"></div>
+ <div class="hb" id="xp">⭐ 0 XP</div>
+ <button class="hb" id="hMute" aria-label="Sound on or off">🔊</button>
+</div>
+
+<div id="dock" role="region" aria-live="polite" aria-label="Lab instructions">
+ <div id="dockTag"></div>
+ <div id="sayTx"></div>
+ <div id="ctl"></div>
+ <div id="btns"></div>
+</div>
+
+<section class="screen" id="menu">
+ <div class="menuBox">
+  <div class="logo">HEAT <span>QUEST</span></div>
+  <div class="sub">The Thermal Energy Lab · Grades 6-8</div>
+  <p>Zoom in on jiggling particles, chase energy from hot to cold, test materials like a real scientist and engineer a cooler that beats the desert sun.</p>
+  <button class="mbtn big" id="mPlay">▶ Play <small id="mPlayInfo"></small></button>
+  <button class="mbtn" id="mLevels">🗺️ Levels <small id="mLvInfo"></small></button>
+  <button class="mbtn" id="mBadges">🏅 Badges &amp; progress</button>
+  <button class="mbtn" id="mHelp">❓ How to play</button>
+  <a class="mbtn" href="../">🎮 All games</a>
+ </div>
+</section>
+
+<section class="screen" id="levels">
+ <div class="wrap">
+  <div class="top"><button class="back" data-go="menu">← Menu</button><h2>Level map</h2></div>
+  <div class="grid" id="lvGrid"></div>
+  <label class="teach"><input type="checkbox" id="teach"> Teacher mode: unlock every level</label>
+ </div>
+</section>
+
+<section class="screen" id="badges">
+ <div class="wrap">
+  <div class="top"><button class="back" data-go="menu">← Menu</button><h2>Badges &amp; progress</h2></div>
+  <div class="stats" id="stats"></div>
+  <div class="grid" id="bGrid"></div>
+  <div class="sect">What you are learning</div>
+  <div class="grid" id="stdGrid"></div>
+ </div>
+</section>
+
+<section class="screen" id="help">
+ <div class="wrap">
+  <div class="top"><button class="back" data-go="menu">← Menu</button><h2>How to play</h2></div>
+  <div class="grid">
+   <div class="card"><h3>👆 Look around</h3><p>Drag the 3D lab to turn it. Pinch or use the mouse wheel to zoom.</p></div>
+   <div class="card"><h3>🧪 Do the experiment</h3><p>The lab panel tells you what to try. Move sliders, press buttons and tap glowing spots in the 3D scene.</p></div>
+   <div class="card"><h3>🔮 Predict first</h3><p>Before a test you make a prediction. There is no penalty for a wrong prediction. Scientists learn from surprises!</p></div>
+   <div class="card"><h3>⭐ Earn stars</h3><p>Each level ends with 3 check-in questions. Answer right on the first try to earn stars, XP and a badge.</p></div>
+   <div class="card"><h3>🧊 Engineer</h3><p>The last level is a design challenge. Build a cooler, test it, improve it and test again.</p></div>
+   <div class="card"><h3>💾 Saving</h3><p>Progress saves in this browser automatically. Use the same device and browser to keep going.</p></div>
+  </div>
+ </div>
+</section>
+
+<div id="over"></div>
+<div id="toast"></div>
+
+<script src="three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"><\/script>')</script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt1=v=>(Math.round(v*10)/10).toFixed(1);
+
+/* ---------------- save ---------------- */
+const SKEY='heatquest.v1';
+const fresh=()=>({v:1,xp:0,unlocked:1,stars:{},badges:[],best:null,teacher:false,muted:false,done:false});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&s.v===1)S=Object.assign(fresh(),s)}catch(e){}
+const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------------- sound (Web Audio, no files) ---------------- */
+let AC=null,master=null;
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let silentEl=null;
+function silentWav(){const n=4000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlockAudio(){
+ try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=S.muted?0:.5;const comp=AC.createDynamicsCompressor();master.connect(comp);comp.connect(AC.destination)}
+  if(AC.state!=='running')AC.resume();
+  const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0)}catch(e){AC=null}
+ if(IOS){try{if(!silentEl){silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01}if(silentEl.paused)silentEl.play().catch(()=>{})}catch(e){}}
+}
+['touchend','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(!AC||AC.state!=='running'||(IOS&&(!silentEl||silentEl.paused)))unlockAudio()},true));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(silentEl)silentEl.pause()}else if(AC&&AC.state!=='running'){try{AC.resume()}catch(e){}}});
+function tone(f,d,type,vol,slide,delay){if(!AC||S.muted)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(vol||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.03)}
+const SFX={
+ ok:()=>[523,659,784].forEach((f,i)=>tone(f,.2,'triangle',.16,1,i*.08)),
+ bad:()=>tone(300,.3,'sine',.14,.7),
+ click:()=>tone(620,.06,'triangle',.1),
+ whoosh:()=>tone(200,.5,'sawtooth',.04,4),
+ sizzle:()=>{for(let i=0;i<5;i++)tone(1200+Math.random()*1500,.05,'square',.025,1,i*.05)},
+ win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.35,'triangle',.16,1,i*.13)),
+ tick:()=>tone(1500,.03,'square',.03)
+};
+function setMute(m){S.muted=m;save();$('#hMute').textContent=m?'🔇':'🔊';if(master)master.gain.value=m?0:.5}
+
+/* ---------------- three.js setup ---------------- */
+if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
+const canvas=$('#c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+let PR=Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(PR);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,.05,300);
+const hemi=new THREE.HemisphereLight(0xfff0e6,0x3a1c28,.75);scene.add(hemi);
+const keyL=new THREE.DirectionalLight(0xffffff,1.15);keyL.position.set(4,9,6);scene.add(keyL);
+const rimL=new THREE.DirectionalLight(0xffb38a,.45);rimL.position.set(-6,4,-5);scene.add(rimL);
+let world=new THREE.Group();scene.add(world);
+/* soft studio reflections */
+let ENV=null;
+(function(){const pm=new THREE.PMREMGenerator(renderer);const env=new THREE.Scene();
+ const g=new THREE.SphereGeometry(10,24,16);const m=new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true});const col=[];const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const y=p.getY(i)/10;const c=new THREE.Color().setHSL(.04,.5,y>0?.35+y*.5:.12);col.push(c.r,c.g,c.b)}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));env.add(new THREE.Mesh(g,m));
+ const l=new THREE.Mesh(new THREE.PlaneGeometry(6,3),new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));l.position.set(0,7,4);l.lookAt(0,0,0);env.add(l);
+ ENV=pm.fromScene(env,.03).texture;scene.environment=ENV;pm.dispose()})();
+
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:0,envMapIntensity:.45},o||{}));
+const glassMat=()=>new THREE.MeshPhysicalMaterial({color:0xe6f7ff,transparent:true,opacity:.22,roughness:.05,metalness:0,side:THREE.DoubleSide,depthWrite:false});
+function add(mesh,x,y,z,parent){mesh.position.set(x||0,y||0,z||0);(parent||world).add(mesh);return mesh}
+const box=(w,h,d,mat,x,y,z,p)=>add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat),x,y,z,p);
+const cyl=(rt,rb,h,mat,x,y,z,p,open,seg)=>add(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||32,1,!!open),mat),x,y,z,p);
+const sph=(r,mat,x,y,z,p,seg)=>add(new THREE.Mesh(new THREE.SphereGeometry(r,seg||24,Math.round((seg||24)*.7)),mat),x,y,z,p);
+const group=(x,y,z,p)=>add(new THREE.Group(),x,y,z,p);
+
+const TSTOP=[[0,new THREE.Color(0x2f6bff)],[35,new THREE.Color(0xa8e4ff)],[65,new THREE.Color(0xffb030)],[100,new THREE.Color(0xff2a10)]];
+function tColor(T,out){T=clamp(T,0,100);for(let i=1;i<TSTOP.length;i++){const [b,cb]=TSTOP[i],[a,ca]=TSTOP[i-1];if(T<=b)return out.copy(ca).lerp(cb,(T-a)/(b-a))}return out.copy(TSTOP[3][1])}
+
+/* ---------------- camera orbit ---------------- */
+const orbit={t:new THREE.Vector3(0,.8,0),r:9,th:.35,ph:1.12,goal:null,minR:3,maxR:26};
+function view(tx,ty,tz,r,th,ph,instant){orbit.goal={t:new THREE.Vector3(tx,ty,tz),r,th,ph};if(instant){orbit.t.copy(orbit.goal.t);orbit.r=r;orbit.th=th;orbit.ph=ph;orbit.goal=null}}
+function updCam(dt){
+ if(orbit.goal){const k=1-Math.pow(.02,dt);const g=orbit.goal;orbit.t.lerp(g.t,k);orbit.r=lerp(orbit.r,g.r,k);orbit.th=lerp(orbit.th,g.th,k);orbit.ph=lerp(orbit.ph,g.ph,k);
+  if(Math.abs(orbit.r-g.r)<.01&&Math.abs(orbit.th-g.th)<.002)orbit.goal=null}
+ const asp=camera.aspect,r=orbit.r*(asp<.6?1.95:asp<.8?1.6:asp<1.2?1.22:1);
+ camera.position.set(orbit.t.x+r*Math.sin(orbit.ph)*Math.sin(orbit.th),orbit.t.y+r*Math.cos(orbit.ph),orbit.t.z+r*Math.sin(orbit.ph)*Math.cos(orbit.th));
+ camera.lookAt(orbit.t);
+}
+const ptrs=new Map();let downAt=null,pinch0=0,moved=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){downAt={x:e.clientX,y:e.clientY};moved=0}if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}});
+canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptrs.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>6){orbit.goal=null;orbit.th-=dx*.006;orbit.ph=clamp(orbit.ph-dy*.005,.25,1.5)}}
+ else if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0){orbit.goal=null;orbit.r=clamp(orbit.r*pinch0/d,orbit.minR,orbit.maxR)}pinch0=d;moved=99}});
+function pUp(e){if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size===0&&downAt&&moved<8)pick(e.clientX,e.clientY);if(ptrs.size<2)pinch0=0;if(ptrs.size===0)downAt=null}
+canvas.addEventListener('pointerup',pUp);canvas.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);downAt=null});
+canvas.addEventListener('wheel',e=>{e.preventDefault();orbit.goal=null;orbit.r=clamp(orbit.r*(e.deltaY>0?1.1:.9),orbit.minR,orbit.maxR)},{passive:false});
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let pickables=[];
+function pick(x,y){if(!pickables.length)return;ndc.set(x/innerWidth*2-1,-(y/innerHeight)*2+1);ray.setFromCamera(ndc,camera);
+ const hit=ray.intersectObjects(pickables,true)[0];if(!hit)return;let o=hit.object;while(o&&!o.userData.onPick)o=o.parent;if(o)o.userData.onPick()}
+function pickable(obj,fn){obj.userData.onPick=fn;pickables.push(obj)}
+
+/* ---------------- labels ---------------- */
+let labels=[];const _v=new THREE.Vector3();
+function label(obj,html,cls,dy){const d=el('div','lbl '+(cls||''),html);$('#labels').appendChild(d);const L={obj,d,dy:dy||0,on:true,set(h){if(h!==this.h){this.h=h;d.innerHTML=h}},cls(c){d.className='lbl '+c},show(v){this.on=v}};L.h=html;labels.push(L);return L}
+function shown(o){while(o){if(!o.visible)return false;if(o===scene)return true;o=o.parent}return false}
+function updLabels(){const w=innerWidth,h=innerHeight;for(const L of labels){if(!L.on||!shown(L.obj)){L.d.style.display='none';continue}
+ L.obj.getWorldPosition(_v);_v.y+=L.dy;_v.project(camera);if(_v.z>1||Math.abs(_v.x)>1.2||Math.abs(_v.y)>1.2){L.d.style.display='none';continue}
+ L.d.style.display='';L.d.style.transform=`translate(${(_v.x*.5+.5)*w}px,${(-_v.y*.5+.5)*h}px) translate(-50%,-100%)`}}
+
+/* ---------------- tick loop ---------------- */
+let tickers=[];
+function onTick(f){tickers.push(f);return()=>{const i=tickers.indexOf(f);if(i>=0)tickers.splice(i,1)}}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+ // keep the 3D action visible beside or above the lab panel
+ const dockOn=$('#dock').classList.contains('on');
+ if(dockOn&&w<=700)camera.setViewOffset(w,h,0,h*.2,w,h);else if(dockOn&&w>900)camera.setViewOffset(w,h,-Math.min(240,w*.15),0,w,h);else camera.clearViewOffset();
+ camera.updateProjectionMatrix()}
+addEventListener('resize',resize);
+let last=performance.now(),slowT=0,fpsAcc=0,fpsN=0;
+function loop(now){requestAnimationFrame(loop);let dt=(now-last)/1000;last=now;if(dt>.1)dt=.1;if(dt<=0)return;
+ for(const f of tickers.slice())f(dt,now/1000);
+ updCam(dt);renderer.render(scene,camera);updLabels();
+ // auto quality: lower pixel ratio on slow devices
+ fpsAcc+=dt;fpsN++;if(fpsAcc>2){const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;if(fps<26&&PR>1){PR=Math.max(1,PR-.5);renderer.setPixelRatio(PR);resize()}}
+}
+window.__hq={get DG(){return DG},get S(){return S},orbit,tickers,get world(){return world},scene,renderer,hemi,keyL,THREE};
+
+/* ---------------- world reset ---------------- */
+function clearWorld(){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())}});
+ world=new THREE.Group();scene.add(world);labels.forEach(l=>l.d.remove());labels=[];tickers=[];pickables=[];document.body.className=''}
+
+/* ---------------- reusable 3D parts ---------------- */
+function labRoom(o){
+ box(60,.2,60,M(0x24121c,{roughness:.95}),0,-1.75,0);
+ box(10,.24,5,M(0xf1e6d6,{roughness:.5}),0,-.12,0);
+ const leg=M(0x6a4a3a);[[-4.6,-2.1],[4.6,-2.1],[-4.6,2.1],[4.6,2.1]].forEach(([x,z])=>box(.25,1.5,.25,leg,x,-1,z));
+ if(o&&o.noWall)return;
+ box(60,20,.3,M(0x2e1622,{roughness:.95}),0,7,-10);
+ for(let i=-3;i<=3;i++)box(.06,20,.32,M(0x47243a),i*4,7,-9.9);
+}
+/* bouncing particles: speed grows with temperature (sped up so you can see it) */
+function particleBox(n,sx,sy,sz,parent,r){
+ const im=new THREE.InstancedMesh(new THREE.SphereGeometry(r||.065,10,8),M(0xffffff,{roughness:.3,metalness:.1}),n);parent.add(im);
+ const p=[],v=[],d=new THREE.Object3D(),col=new THREE.Color();
+ for(let i=0;i<n;i++){p.push(new THREE.Vector3((Math.random()-.5)*sx,(Math.random()-.5)*sy,(Math.random()-.5)*sz));v.push(new THREE.Vector3().randomDirection());im.setColorAt(i,col.set(0xffffff))}
+ const hx=sx/2,hy=sy/2,hz=sz/2;
+ const o={mesh:im,T:20,lastT:-999,scale:1,tick(dt){const sp=(.15+clamp(this.T,-20,120)/100*2.6)*this.scale;
+   for(let i=0;i<n;i++){const P=p[i],V=v[i];V.x+=(Math.random()-.5)*.3;V.y+=(Math.random()-.5)*.3;V.z+=(Math.random()-.5)*.3;V.normalize();P.addScaledVector(V,sp*dt);
+    if(P.x>hx){P.x=hx;V.x=-Math.abs(V.x)}else if(P.x<-hx){P.x=-hx;V.x=Math.abs(V.x)}
+    if(P.y>hy){P.y=hy;V.y=-Math.abs(V.y)}else if(P.y<-hy){P.y=-hy;V.y=Math.abs(V.y)}
+    if(P.z>hz){P.z=hz;V.z=-Math.abs(V.z)}else if(P.z<-hz){P.z=-hz;V.z=Math.abs(V.z)}
+    d.position.copy(P);d.updateMatrix();im.setMatrixAt(i,d.matrix)}
+   im.instanceMatrix.needsUpdate=true;
+   if(Math.abs(this.T-this.lastT)>.5){this.lastT=this.T;tColor(this.T,col);for(let i=0;i<n;i++)im.setColorAt(i,col);im.instanceColor.needsUpdate=true}}};
+ onTick(dt=>o.tick(dt));return o}
+/* a 3D thermometer with a live reading */
+function thermo(parent,x,y,z,h,opt){opt=opt||{};const g=group(x,y,z,parent);const lo=opt.lo!=null?opt.lo:-10,hi=opt.hi!=null?opt.hi:110;
+ cyl(.07,.07,h,glassMat(),0,h/2+.08,0,g,true,16);sph(.12,M(0xe02a1a,{emissive:0x550a00}),0,0,0,g,16);
+ const liq=cyl(.035,.035,1,M(0xff2a1a,{emissive:0x661000}),0,0,0,g,false,10);liq.geometry.translate(0,.5,0);
+ for(let i=0;i<=4;i++)box(.1,.012,.012,M(0xffffff),.07,.1+i*(h-.1)/4,0,g);
+ const L=label(g,'',opt.cls||'',h+.35);
+ const o={g,L,T:20,set(T){this.T=T;const f=clamp((T-lo)/(hi-lo),.02,1);liq.scale.y=f*(h-.04);liq.position.y=.08;L.set(`🌡️ ${Math.round(T)} °C`)}};o.set(opt.T!=null?opt.T:20);return o}
+/* rising dots (steam, sparks, bubbles) */
+function riser(parent,n,x,y,z,spread,height,color,size,speed){
+ const geo=new THREE.BufferGeometry(),pos=new Float32Array(n*3),life=new Float32Array(n);for(let i=0;i<n;i++){life[i]=Math.random();}
+ geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ const mat=new THREE.PointsMaterial({color,size:size||.08,transparent:true,opacity:.8,depthWrite:false,blending:THREE.AdditiveBlending});
+ const pts=new THREE.Points(geo,mat);pts.position.set(x,y,z);parent.add(pts);const seeds=[];for(let i=0;i<n;i++)seeds.push([(Math.random()-.5)*spread,(Math.random()-.5)*spread]);
+ const o={pts,rate:1,tick(dt){for(let i=0;i<n;i++){life[i]+=dt*(speed||.5);if(life[i]>1){life[i]=0;seeds[i][0]=(Math.random()-.5)*spread;seeds[i][1]=(Math.random()-.5)*spread}
+   const on=(i/n)<this.rate;pos[i*3]=seeds[i][0]+Math.sin(life[i]*6+i)*.05;pos[i*3+1]=on?life[i]*height:-999;pos[i*3+2]=seeds[i][1]}
+  geo.attributes.position.needsUpdate=true}};onTick(dt=>o.tick(dt));return o}
+/* glowing arrow showing thermal energy moving */
+function arrow(parent,len,color){const g=new THREE.Group();parent.add(g);const m=M(color||0xff7a2a,{emissive:color||0xff5a10,emissiveIntensity:.8,transparent:true,opacity:.95});
+ const s=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,len*.7,10),m);s.rotation.z=-Math.PI/2;s.position.x=len*.35;g.add(s);
+ const h=new THREE.Mesh(new THREE.ConeGeometry(.15,len*.3,14),m);h.rotation.z=-Math.PI/2;h.position.x=len*.85;g.add(h);g.userData.m=m;return g}
+
+/* ---------------- dock & flow helpers ---------------- */
+const ABORT={abort:true};let RUN=null;
+const dock=$('#dock'),sayTx=$('#sayTx'),ctl=$('#ctl'),btns=$('#btns');
+function showDock(v){dock.classList.toggle('on',v);resize()}
+let DG=0;
+function setDock(html,tag){DG++;sayTx.innerHTML=html;$('#dockTag').textContent=tag||'';ctl.innerHTML='';btns.innerHTML='';showDock(true);dock.scrollTop=0}
+function addBtn(txt,fn,cls){const b=el('button',cls||'go',txt);b.onclick=()=>{SFX.click();fn(b)};btns.appendChild(b);return b}
+function fb(html,cls,parent){const d=el('div','fb '+(cls||''),html);(parent||ctl).appendChild(d);setTimeout(()=>d.scrollIntoView({block:'nearest',behavior:'smooth'}),30);return d}
+function guard(exec){const run=RUN;return new Promise((res,rej)=>{if(!run||run.dead)return rej(ABORT);run.cancel.push(()=>rej(ABORT));exec(v=>{if(!run.dead)res(v)})})}
+const sleep=ms=>guard(r=>setTimeout(r,ms));
+function say(html,btn,tag){return guard(r=>{setDock(html,tag||'Lab notes');addBtn(btn||'Next ▸',()=>r())})}
+/* a task: setup builds the controls and calls done() when the goal is met */
+function task(html,setup,okHtml,tag){return guard(r=>{setDock(html,tag||'Your task');let fin=false;
+ const ctx={done(msg){if(fin)return;fin=true;SFX.ok();addXP(5);fb('✅ '+(msg||okHtml||'Nice work!'),'good');addBtn('Next ▸',()=>r())},get finished(){return fin}};setup(ctx)})}
+/* multiple choice; predict mode accepts any answer */
+function ask(q,opt){opt=opt||{};return guard(r=>{setDock(q.q,opt.tag||'Question');const box=el('div','opts');ctl.appendChild(box);let tries=0,over=false;
+ const order=opt.keep||opt.predict?q.o.map((_,i)=>i):shuffle(q.o.map((_,i)=>i));
+ order.forEach(i=>{const b=el('button','opt',q.o[i]);b.onclick=()=>{if(over)return;tries++;
+  if(opt.predict){over=true;b.classList.add('pick');SFX.click();fb('🔮 Prediction saved. Now let’s test it!','info');addBtn(opt.btn||'Run the test ▸',()=>r(i));return}
+  if(i===q.a){over=true;b.classList.add('right');SFX.ok();const first=tries===1;if(first&&opt.count)RUN.right++;addXP(first?10:3);
+   fb((first?'✅ Correct! ':'✅ Yes! ')+(q.why||''),'good');addBtn('Next ▸',()=>r(first))}
+  else{b.classList.add('wrong');b.disabled=true;SFX.bad();fb('❌ '+((q.w&&q.w[i])||'Not quite. Look back at what happened in the lab and try again.'),'bad')}};box.appendChild(b)})})}
+async function quiz(list){for(let i=0;i<list.length;i++)await ask(list[i],{count:true,tag:`Check-in ${i+1} of ${list.length}`})}
+function reveal(html,good){return guard(r=>{setDock(html,good===true?'Your prediction was right!':good===false?'A surprise! Scientists learn from these':'What happened');addBtn('Next ▸',()=>r())})}
+function slider(label,min,max,val,step,on,show){const w=el('div','sl');w.innerHTML=`<label><span>${label}</span><b></b></label><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label.replace(/<[^>]+>/g,'')}">`;
+ const i=w.querySelector('input'),b=w.querySelector('b');const f=()=>{b.textContent=show?show(+i.value):i.value;on(+i.value)};i.oninput=f;f();ctl.appendChild(w);return i}
+function chips(labelTxt,opts,val,on,parent){const w=el('div','chiprow');w.appendChild(el('span','',labelTxt));const c=el('div','chips');w.appendChild(c);
+ opts.forEach(([v,t])=>{const b=el('button','chip'+(v===val?' on':''),t);b.onclick=()=>{SFX.click();c.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.add('on');on(v)};c.appendChild(b)});(parent||ctl).appendChild(w);return w}
+/* line graph for live data */
+function graph(opt){const cv=el('canvas','graph');ctl.appendChild(cv);const data=opt.series.map(()=>[]);
+ const key=el('div','key',opt.series.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join(''));ctl.appendChild(key);
+ function draw(){const w=cv.clientWidth||300,h=cv.clientHeight||150,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);const L=38,B=h-22,T=8,R=w-8;
+  x.strokeStyle='rgba(255,255,255,.15)';x.fillStyle='rgba(255,230,210,.75)';x.font='11px Nunito';x.lineWidth=1;
+  for(let i=0;i<=4;i++){const v=opt.y0+(opt.y1-opt.y0)*i/4,y=B-(B-T)*i/4;x.beginPath();x.moveTo(L,y);x.lineTo(R,y);x.stroke();x.fillText(Math.round(v)+(opt.unit||''),2,y+4)}
+  x.fillText(opt.xl||'time →',L,h-6);
+  data.forEach((d,si)=>{x.strokeStyle=opt.series[si].c;x.lineWidth=3;x.beginPath();d.forEach(([t,v],i)=>{const px=L+(R-L)*t/opt.x1,py=B-(B-T)*clamp((v-opt.y0)/(opt.y1-opt.y0),0,1);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()})}
+ draw();return{push(t,vals){vals.forEach((v,i)=>data[i].push([t,v]));draw()},clear(){data.forEach(d=>d.length=0);draw()}}}
+
+/* ---------------- XP, toast ---------------- */
+function addXP(n){S.xp+=n;save();$('#xp').textContent=`⭐ ${S.xp} XP`}
+let toastT=0;function toast(t){const d=$('#toast');d.textContent=t;d.classList.remove('on');void d.offsetWidth;d.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>d.classList.remove('on'),2600)}
+
+/* =====================================================================
+   LEVELS
+   ===================================================================== */
+const LV=[];
+
+/* ---------- Level 1: Particles in motion (MS-PS3-4) ---------- */
+LV.push({id:1,title:'Particles in Motion',icon:'🔬',std:'MS-PS3-4',badge:'Particle Spotter',
+ about:'Heat and cool water and watch its particles speed up and slow down. Find out what temperature really measures.',
+ async play(){
+  labRoom();view(0,1.1,0,8.5,.3,1.12,true);
+  const X=-1.4;
+  const hp=box(1.7,.3,1.7,M(0x2f3038,{metalness:.5,roughness:.35}),X,.15,0);
+  box(.25,.12,.08,M(0xff4444,{emissive:0x441111}),X+.55,.18,.86);
+  const coilM=M(0x3a2a2a,{emissive:0x000000,roughness:.4,metalness:.4});const coil=add(new THREE.Mesh(new THREE.TorusGeometry(.5,.06,10,40),coilM),X,.32,0);coil.rotation.x=Math.PI/2;
+  const coil2=add(new THREE.Mesh(new THREE.TorusGeometry(.28,.05,10,30),coilM),X,.32,0);coil2.rotation.x=Math.PI/2;
+  cyl(.62,.62,1.6,glassMat(),X,.3+.8,0,world,true,40);cyl(.62,.62,.02,glassMat(),X,.31,0);
+  const wM=M(0x5ab0ff,{transparent:true,opacity:.62,roughness:.08});const water=cyl(.58,.58,1.05,wM,X,.3+.53,0,world,false,40);
+  const th=thermo(world,X+.28,.4,.22,1.9);th.g.rotation.z=-.12;
+  const steam=riser(world,40,X,1.45,0,.8,1.6,0xffffff,.12,.35);steam.rate=0;
+  const bubbles=riser(world,30,X,.4,0,.8,.9,0xdff6ff,.07,1.2);bubbles.rate=0;
+  // zoom window
+  const Z=group(1.5,1.45,0);
+  add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.1,2.1,2.1)),new THREE.LineBasicMaterial({color:0xffd23f})),0,0,0,Z);
+  box(2.1,2.1,2.1,new THREE.MeshBasicMaterial({color:0x2a5a80,transparent:true,opacity:.12,depthWrite:false}),0,0,0,Z);
+  const pb=particleBox(64,1.9,1.9,1.9,Z,.08);
+  const lens=add(new THREE.Mesh(new THREE.TorusGeometry(.18,.03,8,30),M(0xffd23f,{emissive:0x664400})),X+.6,.95,.35);lens.rotation.y=.6;
+  const lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X+.75,.95,.35),new THREE.Vector3(.45,1.45,0)]);world.add(new THREE.Line(lg,new THREE.LineDashedMaterial({color:0xffd23f,dashSize:.1,gapSize:.07})).computeLineDistances());
+  label(Z,'🔍 Zoomed in: water particles','gold',1.25);
+  const hpL=label(group(X+.5,.05,1.1),'Hot plate: off','',0);
+  let T=22,P=0;
+  onTick(dt=>{T+=(P/100*9-(T-22)*.045)*dt;T=clamp(T,0,100);th.set(T);pb.T=T;tColor(T,wM.color);wM.color.lerp(new THREE.Color(0x5ab0ff),.55);
+   if(P>0){coilM.emissive.setRGB(P/100*1.2,P/100*.25,0)}else if(P<0){coilM.emissive.setRGB(0,-P/100*.35,-P/100*1)}else coilM.emissive.setRGB(0,0,0);
+   steam.rate=T>55?(T-55)/45:0;bubbles.rate=T>92?1:0;
+   hpL.set(P>0?`🔥 Heating ${P}%`:P<0?`❄️ Cooling ${-P}%`:'Hot plate: off');hpL.cls(P>0?'hot':P<0?'cold':'')});
+
+  await say('<b>Welcome to the Heat Lab!</b> Everything around you is made of tiny particles that never stop moving. The gold box zooms in on the water so you can see them.<br><br>👆 Drag the scene to look around.');
+  const p1=await ask({q:'You are about to switch on the hot plate. <b>What do you predict will happen to the water particles?</b>',o:['They will move faster','They will move slower','They will grow bigger','They will stop moving']},{predict:true});
+  await task('Slide the control to <b>🔥 Heat</b> and warm the water to <b>80 °C</b>. Watch the particles in the gold box.',ctx=>{
+   slider('❄️ Cool ⟷ Heat 🔥',-100,100,0,5,v=>P=v,v=>v>0?`Heat ${v}%`:v<0?`Cool ${-v}%`:'Off');
+   const g=el('div','goal','Goal: 80 °C');ctl.appendChild(g);
+   onTick(()=>{if(!ctx.finished){g.textContent=`Water: ${Math.round(T)} °C · Goal: 80 °C`;if(T>=80)ctx.done('80 °C! The particles are racing around and turning red-hot in the zoom box.')}})});
+  await reveal(p1===0?'You predicted the particles would move faster, and they did! Adding thermal energy made the particles move faster on average.':'The particles actually <b>moved faster</b>. They didn’t grow or stop. Adding thermal energy made them move faster on average.',p1===0);
+  await task('Now cool it down. Slide to <b>❄️ Cool</b> (an ice pack under the beaker) until the water reaches <b>10 °C</b>.',ctx=>{
+   slider('❄️ Cool ⟷ Heat 🔥',-100,100,P,5,v=>P=v,v=>v>0?`Heat ${v}%`:v<0?`Cool ${-v}%`:'Off');
+   const g=el('div','goal','');ctl.appendChild(g);
+   onTick(()=>{if(!ctx.finished){g.textContent=`Water: ${Math.round(T)} °C · Goal: 10 °C`;if(T<=10)ctx.done('10 °C. The particles slowed down, but they are still moving!')}})});
+  P=0;
+  await say('<b>Big idea:</b> temperature measures the <b>average kinetic energy</b> (motion energy) of the particles in something.<br><br>🔥 Faster particles → higher temperature<br>❄️ Slower particles → lower temperature<br><br><small>In the zoom box the particles are drawn much bigger and slower than real ones so you can see them.</small>');
+  await quiz([
+   {q:'What does a thermometer actually measure?',o:['The average kinetic energy (motion) of the particles','The number of particles','The size of the particles','How heavy the water is'],a:0,why:'Temperature is a measure of how fast the particles move on average.'},
+   {q:'When you cooled the water, what happened to its particles?',o:['They slowed down on average','They shrank','They stopped completely','They disappeared'],a:0,why:'Taking away thermal energy slows the particles. They never stop completely, even in ice.'},
+   {q:'Cup A is 20 °C and cup B is 70 °C. Which is true?',o:['The particles in cup B move faster on average','The particles in cup A move faster on average','Both move at the same speed','Only the particles in cup B are moving'],a:0,why:'Higher temperature means faster particles on average. Particles in both cups are moving.'}
+  ]);
+ }});
+
+/* ---------- Level 2: Heat flows hot to cold (MS-PS3-4, MS-PS3-3) ---------- */
+LV.push({id:2,title:'Hot to Cold',icon:'🧱',std:'MS-PS3-4',badge:'Heat Flow Tracker',
+ about:'Touch a hot block to a cold block and track the energy. Then race butter down metal, wooden and plastic spoons.',
+ async play(){
+  labRoom();view(0,1,0,8,.2,1.15,true);
+  const G=group(0,0,0);
+  function block(w,T0){const g=group(0,0,0,G);const mat=M(0x999999,{transparent:true,opacity:.4,metalness:.4,roughness:.3,depthWrite:false});
+   const m=box(w,1.2,1.2,mat,0,.6,0,g);add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6})),0,.6,0,g);
+   const pb=particleBox(Math.round(34*w),w-.16,1.04,1.04,group(0,.6,0,g),.06);const th=thermo(g,0,1.22,0,1.1);
+   const o={g,w,mat,pb,th,T:T0,mass:w,set(T){this.T=T;tColor(T,mat.color);pb.T=T;th.set(T)}};o.set(T0);return o}
+  let A,B,gap=1,flowing=false;
+  const arr=[0,1,2].map(i=>{const a=arrow(G,.7);a.position.y=1.9;return a});
+  const flowL=label(arr[1],'Thermal energy →','hot',.35);
+  function setup(wB){if(A){G.remove(A.g);G.remove(B.g)}A=block(1.2,90);B=block(wB,10);gap=1;flowing=false;place()}
+  function place(){A.g.position.x=-gap/2-A.w/2;B.g.position.x=gap/2+B.w/2}
+  let t=0;
+  onTick((dt,now)=>{if(!A)return;const dT=A.T-B.T;
+   if(flowing&&gap<=0){const q=dT*1.1*dt;A.set(A.T-q/A.mass);B.set(B.T+q/B.mass)}
+   const s=clamp(dT/80,0,1);arr.forEach((a,i)=>{a.visible=flowing&&gap<=0&&s>.01;a.position.x=-.45+((now*.6+i/3)%1)*.6;a.userData.m.opacity=s;a.scale.setScalar(.5+s)});flowL.show(flowing&&gap<=0&&s>.01)});
+  function touch(){return guard(r=>{flowing=true;const off=onTick(dt=>{if(gap>0){gap=Math.max(0,gap-dt*1.2);place()}else if(Math.abs(A.T-B.T)<.6){off();r()}})})}
+  setup(1.2);
+  await say('<b>Block A</b> is hot metal at <b>90 °C</b>. <b>Block B</b> is the same metal, the same size, at <b>10 °C</b>. Look at the particles inside each block.');
+  const p1=await ask({q:'What will happen when the blocks touch?',o:['A cools down and B warms up until they are the same temperature','Cold moves from B into A','Both blocks get hotter','Nothing happens, because metal can’t move energy']},{predict:true});
+  await task('Press <b>Touch the blocks</b> and watch the thermometers.',ctx=>{
+   const gr=graph({series:[{n:'Block A',c:'#ff6a3d'},{n:'Block B',c:'#55c8ff'}],y0:0,y1:100,x1:8,unit:'°',xl:'time →'});
+   const b=addBtn('Touch the blocks ▸',async()=>{b.disabled=true;let tt=0;const off=onTick(dt=>{tt+=dt;if(gap<=0&&tt<8)gr.push(tt,[A.T,B.T])});SFX.sizzle();await touch();off();ctx.done(`Both blocks ended at <b>${Math.round(A.T)} °C</b>.`)})});
+  await reveal((p1===0?'Exactly right! ':'')+'Energy moved <b>from the hotter block to the colder block</b>: A’s fast particles bumped B’s slow ones and sped them up. This is <b>conduction</b>. It stops when both are the same temperature. Cold doesn’t move; energy does.',p1===0);
+  // trial 2
+  setup(2.4);
+  await say('New test! Block A is 90 °C again. Block B is still 10 °C, but now it is <b>twice as big</b>. It has twice the mass, so twice as many particles to speed up.');
+  const p2=await ask({q:'Where will both blocks end up?',o:['Exactly 50 °C','Below 50 °C (closer to 10 °C)','Above 50 °C (closer to 90 °C)']},{predict:true});
+  await task('Press <b>Touch the blocks</b> again.',ctx=>{
+   const gr=graph({series:[{n:'Block A',c:'#ff6a3d'},{n:'Big block B',c:'#55c8ff'}],y0:0,y1:100,x1:8,unit:'°'});
+   const b=addBtn('Touch the blocks ▸',async()=>{b.disabled=true;let tt=0;const off=onTick(dt=>{tt+=dt;if(gap<=0&&tt<8)gr.push(tt,[A.T,B.T])});SFX.sizzle();await touch();off();ctx.done(`They met at about <b>${Math.round(A.T)} °C</b>, below 50 °C.`)})});
+  await reveal('The big block has more particles, so the same energy spread among more particles raises its temperature less. That’s why they met <b>below 50 °C</b>. The <b>mass</b> of an object changes how much its temperature changes.',p2===1);
+  // spoon race
+  world.remove(G);view(0,1.3,0,6.2,.15,1.12);
+  const S2=group(0,0,0);
+  const mug=cyl(.72,.62,1.1,M(0xd94f4f,{roughness:.4}),0,.55,0,S2,false,40);
+  cyl(.66,.66,.04,M(0x5a2e1a,{roughness:.25}),0,1.09,0,S2,false,40);
+  const steam=riser(S2,30,0,1.1,0,.9,1.1,0xffffff,.1,.35);
+  label(mug,'☕ Hot cocoa 80 °C','hot',.85);
+  const kinds=[{n:'Metal',k:14,c:0xc8d0d8,met:.9,ang:.42},{n:'Wood',k:.25,c:0x9a6a3a,met:0,ang:0},{n:'Plastic',k:.4,c:0x6fd0ff,met:0,ang:-.42}];
+  const spoons=kinds.map(K=>{const g=group(0,.95,0,S2);g.rotation.z=K.ang;g.rotation.x=-.1;const segs=[],Ts=[];
+   for(let i=0;i<10;i++){const m=M(K.c,{metalness:K.met,roughness:K.met?.25:.6,emissive:0x000000});segs.push(box(.13,.24,.06,m,0,i*.24-.25,0,g));Ts.push(20)}
+   const but=box(.24,.14,.18,M(0xffe066,{roughness:.6}),0,9*.24-.25+.18,.03,g);label(segs[9],K.n,'',.45);return{K,g,segs,Ts,but,melt:0}});
+  let run=false;
+  onTick(dt=>{if(!run)return;const n=6,h=dt/n;spoons.forEach(s=>{for(let k=0;k<n;k++){const T=s.Ts,nT=T.slice();for(let i=0;i<T.length;i++){const l=i===0?80:T[i-1],r=i===T.length-1?T[i]:T[i+1];nT[i]=T[i]+s.K.k*(l-2*T[i]+r)*h-(T[i]-20)*.02*h}s.Ts=nT}
+   s.segs.forEach((m,i)=>{const e=clamp((s.Ts[i]-25)/55,0,1);m.material.emissive.setRGB(e*.8,e*.18,0)});
+   if(s.Ts[9]>34&&s.melt<1){s.melt=Math.min(1,s.melt+dt*.6);s.but.scale.set(1+s.melt*.3,1-s.melt*.9,1+s.melt*.3);s.but.position.y=9*.24-.25+.18-s.melt*.12}})});
+  await say('Last test: three spoons stand in hot cocoa. Each one has a dab of <b>butter</b> on the end of its handle.');
+  const p3=await ask({q:'Which spoon’s butter will melt first?',o:['Metal','Wood','Plastic','All at the same time']},{predict:true});
+  await task('Press <b>Start the race</b> and watch the heat creep up each handle.',ctx=>{
+   const b=addBtn('Start the race ▸',()=>{b.disabled=true;run=true;SFX.whoosh();const off=onTick(()=>{if(spoons[0].melt>=1){off();setTimeout(()=>ctx.done('The butter on the <b>metal</b> spoon melted first. The wood and plastic handles barely warmed up.'),900)}})})});
+  await reveal('Metal is a <b>conductor</b>: energy passes quickly from particle to particle. Wood and plastic are <b>insulators</b>: energy passes through them slowly. That’s why pot handles are often wood or plastic.',p3===0);
+  await quiz([
+   {q:'A metal spoon sits in hot soup. Why does the handle get hot?',o:['Energy passes from the soup’s fast particles to the spoon’s particles, then along the spoon','Cold leaves the spoon','The spoon makes its own heat','The spoon pulls in heat from the air around it'],a:0,why:'Energy moves by conduction, particle to particle, from hot to cold.'},
+   {q:'A 90 °C block touches a 10 °C block of the same metal and the same size. Where do they end up?',o:['Both near 50 °C','A at 10 °C and B at 90 °C','Both at 90 °C','Both at 10 °C'],a:0,why:'Energy flows from A to B until they reach the same temperature, halfway for equal blocks.'},
+   {q:'Which material is best for a pot handle so it won’t burn your hand?',o:['Wood or plastic (an insulator)','Copper','Aluminum','Iron'],a:0,why:'Insulators slow down energy transfer, so the handle stays cool.'}
+  ]);
+ }});
+
+/* ---------- Level 3: Three ways heat travels ---------- */
+LV.push({id:3,title:'Campfire Science',icon:'🔥',std:'MS-PS3-3',badge:'Campfire Scientist',
+ about:'Explore a campsite at sunset and sort six examples into conduction, convection and radiation.',
+ async play(){
+  document.body.className='night';view(-.2,.8,-.6,10,.35,1.05,true);
+  hemi.intensity=.3;scene.environment=null;keyL.intensity=.35;
+  add(new THREE.Mesh(new THREE.CircleGeometry(14,48),M(0x22331a,{roughness:1})),0,0,0).rotation.x=-Math.PI/2;
+  // fire ring
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const r=add(new THREE.Mesh(new THREE.DodecahedronGeometry(.26),M(0x8a8580,{roughness:.9})),Math.cos(a)*.95,.16,Math.sin(a)*.95);r.rotation.set(i,i*2,0)}
+  const logM=M(0x5a3a22,{roughness:.9});[0,1.1,2.2].forEach(a=>{const l=cyl(.11,.11,1.3,logM,0,.18,0);l.rotation.set(Math.PI/2,0,a)});
+  const flames=[];[[0,.45,0,.42,1.1,0xff7a1a],[.15,.35,.1,.28,.8,0xffb020],[-.15,.35,-.08,.3,.85,0xffd23f],[0,.35,0,.18,.55,0xfff3b0]].forEach(([x,y,z,r,h,c])=>{const f=add(new THREE.Mesh(new THREE.ConeGeometry(r,h,16),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false})),x,y+h/2-.1,z);flames.push(f)});
+  const fireL=new THREE.PointLight(0xff8a3d,2.2,9,1.6);fireL.position.set(0,1,0);world.add(fireL);
+  const sparks=riser(world,50,0,.8,0,.6,3.4,0xffb347,.09,.45);
+  onTick((dt,now)=>{flames.forEach((f,i)=>{f.scale.set(1+Math.sin(now*9+i)*.08,1+Math.sin(now*7+i*2)*.15,1+Math.cos(now*8+i)*.08)});fireL.intensity=2+Math.sin(now*13)*.3+Math.sin(now*7)*.2});
+  // pot on a grate
+  const grate=box(1.4,.04,.8,M(0x333333,{metalness:.8,roughness:.4}),1.7,.62,0);
+  cyl(.12,.12,.62,M(0x777777),1.1,.31,0);cyl(.12,.12,.62,M(0x777777),2.3,.31,0);
+  const fire2=group(1.7,.2,0);[0xff7a1a,0xffd23f].forEach((c,i)=>{const f=add(new THREE.Mesh(new THREE.ConeGeometry(.22-i*.08,.5-i*.15,12),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,depthWrite:false})),0,.15,0,fire2);flames.push(f)});
+  const pot=cyl(.5,.42,.75,M(0x3a3f48,{metalness:.7,roughness:.35,side:THREE.DoubleSide}),1.7,.64+.38,0,world,true,32);
+  cyl(.42,.42,.02,M(0x3a3f48,{metalness:.7}),1.7,.65,0);
+  // soup particles following a convection loop
+  const soup=new THREE.InstancedMesh(new THREE.SphereGeometry(.045,8,6),M(0xffffff),40);world.add(soup);const sd=new THREE.Object3D(),sc=new THREE.Color();const sph0=[...Array(40)].map((_,i)=>({u:i/40,a:Math.random()*Math.PI*2}));
+  onTick(dt=>{sph0.forEach((s,i)=>{s.u=(s.u+dt*.18)%1;const u=s.u;let r,y;if(u<.25){r=.05;y=lerp(.72,1.25,u/.25)}else if(u<.5){r=lerp(.05,.38,(u-.25)/.25);y=1.27}else if(u<.75){r=.38;y=lerp(1.25,.72,(u-.5)/.25)}else{r=lerp(.38,.05,(u-.75)/.25);y=.7}
+   sd.position.set(1.7+Math.cos(s.a)*r,y,Math.sin(s.a)*r);sd.updateMatrix();soup.setMatrixAt(i,sd.matrix);soup.setColorAt(i,tColor(u<.25||u>.85?85:u<.5?70:30,sc))});soup.instanceMatrix.needsUpdate=true;soup.instanceColor.needsUpdate=true});
+  // skewer with marshmallow
+  const sk=group(-.55,.55,.3);sk.rotation.z=.25;const skSegs=[];for(let i=0;i<8;i++){skSegs.push(cyl(.025,.025,.26,M(0xb8c0c8,{metalness:.9,roughness:.25,emissive:0x000000}),0,0,0,sk,false,8));skSegs[i].rotation.z=Math.PI/2;skSegs[i].position.x=-i*.26}
+  cyl(.12,.12,.24,M(0xffffff,{roughness:.8}),.15,0,0,sk).rotation.z=Math.PI/2;
+  box(.5,.12,.12,M(0x7a4a2a),-2.15,0,0,sk);
+  const stump=cyl(.3,.34,.5,logM,-2.6,.25,.3);
+  onTick((dt,now)=>skSegs.forEach((s,i)=>{const e=clamp(1-i/7,0,1)*(.75+Math.sin(now*3)*.1);s.material.emissive.setRGB(e*.9,e*.25,0)}));
+  // tent
+  const tent=add(new THREE.Mesh(new THREE.ConeGeometry(1.5,1.9,4),M(0x2d8bc9,{roughness:.8,emissive:0x000000})),1.5,.95,-2.8);tent.rotation.y=Math.PI/4;
+  onTick((dt,now)=>tent.material.emissive.setRGB(.25+Math.sin(now*9)*.03,.08,0));
+  // sun and rock
+  const sun=sph(1.1,new THREE.MeshBasicMaterial({color:0xffb347}),-9,3.2,-11);sph(1.6,new THREE.MeshBasicMaterial({color:0xff8a3d,transparent:true,opacity:.25,depthWrite:false}),-9,3.2,-11);
+  const rock=add(new THREE.Mesh(new THREE.DodecahedronGeometry(.6),M(0xb59a7a,{roughness:.85})),-2.9,.3,-1.9);rock.scale.y=.6;
+  const sunLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-9,3.2,-11),new THREE.Vector3(-2.9,.5,-1.9)]),new THREE.LineDashedMaterial({color:0xffd23f,dashSize:.25,gapSize:.2}));sunLine.computeLineDistances();world.add(sunLine);
+  // ground under the ring
+  const ground=add(new THREE.Mesh(new THREE.RingGeometry(.7,1.25,32),M(0x7a3a1a,{emissive:0x401000,roughness:1})),0,.012,0);ground.rotation.x=-Math.PI/2;
+  const sparkAnchor=group(-.3,2.4,.3);
+  const T=[
+   {o:skSegs[6],n:'Skewer handle',d:'The far end of the metal skewer gets hot, even though only the tip is in the fire.',a:0,why:'Energy travels along the metal from particle to particle: <b>conduction</b>.'},
+   {o:pot,n:'Soup pot',d:'Watch the soup: warm soup rises in the middle, spreads out, cools and sinks at the sides.',a:1,why:'Warm liquid rises and cool liquid sinks, carrying energy around in a loop: <b>convection</b>.',dy:.6},
+   {o:sparkAnchor,n:'Rising sparks',d:'Hot air above the fire rises fast, carrying sparks and smoke up into the sky.',a:1,why:'Hot, less dense air rises and carries energy with it: <b>convection</b>.'},
+   {o:tent,n:'Tent wall',d:'The side of the tent facing the fire warms up, even from a few steps away.',a:2,why:'The fire gives off infrared light that travels straight to the tent: <b>radiation</b>.',dy:1.2},
+   {o:rock,n:'Sunny rock',d:'Sunlight crosses about 150 million km of empty space and warms the rock.',a:2,why:'Only radiation can travel through empty space: <b>radiation</b>.',dy:.6},
+   {o:ground,n:'Hot stones',d:'The ground right under the fire-ring stones gets hot.',a:0,why:'The hot stones touch the ground and pass energy into it directly: <b>conduction</b>.',dy:.25}];
+  await say('<b>Energy moves in three ways.</b><br>🤝 <b>Conduction</b>: through touching, particle to particle.<br>🌀 <b>Convection</b>: warm liquid or gas moves and carries energy with it.<br>☀️ <b>Radiation</b>: energy travels as light (like infrared), even through empty space.');
+  await task('Tap each of the <b>6 glowing ❓ tags</b> at the campsite and decide how energy is moving there.',ctx=>{
+   const g=el('div','goal','Found 0 of 6');ctl.appendChild(g);let found=0,busy=false;
+   T.forEach(t=>{const L=label(t.o,'❓ '+t.n,'tap',t.dy||.35);L.d.style.pointerEvents='auto';L.d.style.cursor='pointer';
+    const open=async()=>{if(t.done||busy)return;busy=true;view(t.o.getWorldPosition(new THREE.Vector3()).x*.6,.8,0,8,orbit.th,orbit.ph);
+     const first=await ask({q:`<b>${t.n}:</b> ${t.d}<br><br>How is energy moving here?`,o:['🤝 Conduction','🌀 Convection','☀️ Radiation'],a:t.a,why:t.why},{keep:true,tag:'Campsite clue'});
+     t.done=true;found++;busy=false;L.set(['🤝','🌀','☀️'][t.a]+' '+t.n);L.cls('gold');
+     setDock('Tap each of the <b>6 glowing ❓ tags</b> at the campsite and decide how energy is moving there.','Your task');ctl.appendChild(g);g.textContent=`Found ${found} of 6`;
+     if(found===6)ctx.done('All six sorted! You spotted conduction, convection and radiation at work.')};
+    L.d.addEventListener('click',open);pickable(t.o,open)})},null);
+  await quiz([
+   {q:'You hold your hands near a campfire (not touching it) and feel warm on the side facing the fire. Which transfer is mainly at work?',o:['Radiation','Conduction','Convection'],a:0,why:'Infrared light from the fire travels to your hands: radiation.',w:{2:'Convection carries hot air upward, mostly above the fire. The warmth on the side facing the fire is something else.'}},
+   {q:'Why does warm soup rise in a pot?',o:['It is less dense than the cooler soup, so cooler soup sinks and pushes it up','The pot pushes it up','Heat is lighter than air','Its particles stop moving'],a:0,why:'Warm fluid spreads out, becomes less dense and rises. That’s convection.'},
+   {q:'Which one is an example of conduction?',o:['Touching a hot pan handle','Feeling sunlight on your face','Hot air rising from a heater','Warm water circling in a pot'],a:0,why:'Conduction happens when objects touch and energy passes particle to particle.'}
+  ]);
+ }});
+
+/* ---------- Level 4: Fair test lab (MS-PS3-4) ---------- */
+const CAP={water:{n:'Water',c:4.18,col:0x5ab0ff},sand:{n:'Sand',c:.83,col:0xe0c088},iron:{n:'Iron pellets',c:.45,col:0x6a6f78}};
+LV.push({id:4,title:'Fair Test Lab',icon:'⚗️',std:'MS-PS3-4',badge:'Fair Test Pro',
+ about:'Plan a fair test: how do mass and the type of matter change how much the temperature rises?',
+ async play(){
+  labRoom();view(0,1,0,8,0,1.12,true);
+  function cup(x,letter){const g=group(x,0,0);
+   box(1.3,.24,1.3,M(0x2f3038,{metalness:.5,roughness:.35}),0,.12,0,g);
+   const coilM=M(0x3a2a2a,{emissive:0x000000,metalness:.4});const c=add(new THREE.Mesh(new THREE.TorusGeometry(.4,.05,8,32),coilM),0,.25,0,g);c.rotation.x=Math.PI/2;
+   cyl(.5,.5,1.4,glassMat(),0,.24+.7,0,g,true,32);
+   const fillM=M(0x5ab0ff,{transparent:true,opacity:.75,roughness:.2});const fill=cyl(.46,.46,1,fillM,0,0,0,g,false,32);fill.geometry.translate(0,.5,0);fill.position.y=.26;
+   const th=thermo(g,.2,.35,.18,1.7,{hi:120});th.g.rotation.z=-.1;
+   const L=label(g,letter,'gold',2.5);const eL=label(g,'','',-.15);
+   const o={g,coilM,fill,fillM,th,L,eL,T:20,set(cfg){this.cfg=cfg;this.T=cfg.t0;th.set(cfg.t0);fillM.color.set(CAP[cfg.mat].col);fillM.opacity=cfg.mat==='water'?.7:1;fill.scale.y=cfg.mat==='water'?cfg.m/200:cfg.m/350;eL.set(`${CAP[cfg.mat].n} · ${cfg.m} g`)},heat(on){coilM.emissive.setRGB(on?1:0,on?.25:0,0)}};return o}
+  const A=cup(-1.1,'A'),Bc=cup(1.1,'B');
+  const base={m:100,t0:20,mat:'water',E:8400};const b={...base};A.set(base);Bc.set(b);
+  await say('<b>Research question:</b> Does the <b>mass</b> (amount) of water change how much its temperature rises when you add the same amount of energy?<br><br>Cup A is ready: <b>100 g of water, 20 °C, heated with 8,400 J</b> (joules are units of energy).');
+  let tries=0;
+  await task('Set up <b>cup B</b> so this is a <b>fair test</b>: change only the thing you are testing and keep everything else the same.',ctx=>{
+   const upd=()=>Bc.set(b);
+   chips('Mass of B',[[100,'100 g'],[200,'200 g']],b.m,v=>{b.m=v;upd()});
+   chips('Starting temperature',[[20,'20 °C'],[40,'40 °C']],b.t0,v=>{b.t0=v;upd()});
+   chips('Material',[['water','Water'],['sand','Sand']],b.mat,v=>{b.mat=v;upd()});
+   chips('Energy added',[[8400,'8,400 J'],[16800,'16,800 J']],b.E,v=>{b.E=v;upd()});
+   let msg=null;
+   addBtn('Check my test ▸',()=>{tries++;if(msg)msg.remove();const other=[];if(b.t0!==20)other.push('starting temperature');if(b.mat!=='water')other.push('material');if(b.E!==8400)other.push('energy added');
+    if(b.m===100){msg=fb('❌ Cup B is the same as cup A. To test <b>mass</b>, cup B needs a different mass.'+(other.length?` And you changed the ${other.join(' and ')}, which you aren’t testing.`:''),'bad');SFX.bad();return}
+    if(other.length){msg=fb(`❌ Not fair yet. You also changed the <b>${other.join(' and ')}</b>. If two things change, you can’t tell which one caused the result.`,'bad');SFX.bad();return}
+    btns.innerHTML='';ctx.done(`Fair test! Only the <b>mass</b> changes (the <b>independent variable</b>). Energy, starting temperature and material are <b>controlled variables</b>.${tries===1?' First try!':''}`)})});
+  async function runCups(cups,secs,gopt){return guard(async r=>{const gr=graph(gopt);let t=0;cups.forEach(c=>c.heat(true));SFX.whoosh();
+   const off=onTick(dt=>{t=Math.min(secs,t+dt);const f=t/secs;cups.forEach(c=>{c.T=c.cfg.t0+f*c.cfg.E/(c.cfg.m*CAP[c.cfg.mat].c);c.th.set(c.T);c.eL.set(`${CAP[c.cfg.mat].n} · ${c.cfg.m} g · ${Math.round(f*c.cfg.E).toLocaleString()} J`)});gr.push(t*c0(gopt,secs),cups.map(c=>c.T));
+    if(t>=secs){off();cups.forEach(c=>c.heat(false));r()}})})}
+  const c0=(g,s)=>g.x1/s;
+  await task('Press <b>Heat both cups</b>. Both heaters add exactly 8,400 J.',ctx=>{
+   const bt=addBtn('Heat both cups ▸',async()=>{bt.disabled=true;await runCups([A,Bc],6,{series:[{n:'A: 100 g',c:'#ff6a3d'},{n:'B: 200 g',c:'#55c8ff'}],y0:0,y1:60,x1:8400,unit:'°',xl:'energy added (J) →'});
+    const t=el('table','data',`<tr><th>Cup</th><th>Mass</th><th>Energy</th><th>Temperature rise</th></tr><tr><td>A</td><td>100 g</td><td>8,400 J</td><td><b>+${fmt1(A.T-20)} °C</b></td></tr><tr><td>B</td><td>200 g</td><td>8,400 J</td><td><b>+${fmt1(Bc.T-20)} °C</b></td></tr>`);ctl.appendChild(t);
+    ctx.done('Data collected!')})});
+  await ask({q:'What pattern do your results show?',o:['With the same energy, more mass gives a smaller temperature rise','More mass gives a bigger temperature rise','Mass makes no difference','Cup B got less energy than cup A'],a:0,why:'Cup B had twice the mass and warmed only half as much (+10 °C vs +20 °C). The same energy was shared among twice as many particles.'},{tag:'Analyze your data'});
+  // part B: type of matter
+  world.remove(A.g);world.remove(Bc.g);
+  const cups=[cup(-2.1,'Water'),cup(0,'Sand'),cup(2.1,'Iron')];['water','sand','iron'].forEach((m,i)=>cups[i].set({m:100,t0:20,mat:m,E:4000}));
+  view(0,1,0,9,0,1.1);
+  await say('<b>Second investigation:</b> Does the <b>type of matter</b> change how much the temperature rises? Now every cup has <b>100 g</b>, starts at <b>20 °C</b> and gets <b>4,000 J</b>. Only the material is different.');
+  const p=await ask({q:'Which one will warm up the most?',o:['Water','Sand','Iron pellets','All the same']},{predict:true});
+  await task('Press <b>Heat all three</b>.',ctx=>{
+   const bt=addBtn('Heat all three ▸',async()=>{bt.disabled=true;await runCups(cups,6,{series:[{n:'Water',c:'#55c8ff'},{n:'Sand',c:'#e0c088'},{n:'Iron',c:'#ff6a3d'}],y0:0,y1:120,x1:4000,unit:'°',xl:'energy added (J) →'});
+    const t=el('table','data','<tr><th>Material</th><th>Temperature rise</th></tr>'+cups.map(c=>`<tr><td>${CAP[c.cfg.mat].n}</td><td><b>+${fmt1(c.T-20)} °C</b></td></tr>`).join(''));ctl.appendChild(t);ctx.done('Huge differences, with the same mass and the same energy!')})});
+  await reveal('Iron warmed about <b>9 times more</b> than water! Different materials need different amounts of energy to warm up. Water needs a lot, which is why a lake stays cool on a hot day while the sand on the beach burns your feet.',p===2);
+  await quiz([
+   {q:'Jaz tests whether the amount of water changes how much it warms. What should stay the SAME?',o:['The energy added, the starting temperature and the type of liquid','Only the amount of water','Nothing needs to stay the same','Each cup should use a different heater'],a:0,why:'In a fair test you change one variable and control the rest.'},
+   {q:'The same energy went into 100 g of water and 100 g of iron. The iron got much hotter. Why?',o:['Iron needs less energy to warm each gram by 1 °C','The iron got more energy','Water has no particles','Iron is a liquid'],a:0,why:'Each material needs its own amount of energy per gram per degree. Iron needs much less than water.'},
+   {q:'Adding some energy warms 100 g of water by 20 °C. About how much would the same energy warm 400 g of water?',o:['5 °C','20 °C','40 °C','80 °C'],a:0,why:'Four times the mass means one quarter of the temperature rise: 20 ÷ 4 = 5 °C.'}
+  ]);
+ }});
+
+/* ---------- Level 5: Motion becomes thermal energy (MS-PS3-5) ---------- */
+LV.push({id:5,title:'Friction Lab',icon:'🛷',std:'MS-PS3-5',badge:'Energy Detective',
+ about:'Slide a block across ice, wood and carpet. Track where its kinetic energy goes when it stops.',
+ async play(){
+  labRoom({noWall:true});view(0,0,0,9.5,Math.PI-.45,1.0,true);orbit.maxR=30;
+  const SURF=[{k:'ice',n:'Ice',a:1,c:0xbfeaff,z:-1.25},{k:'wood',n:'Wood',a:2.5,c:0xb07a48,z:0},{k:'carpet',n:'Carpet',a:5,c:0x5e3a7a,z:1.25}];
+  const X0=-4.4,LEN=13,NS=52,sw=LEN/NS;
+  SURF.forEach(s=>{s.segs=[];s.h=new Float32Array(NS);for(let i=0;i<NS;i++){s.segs.push(box(sw*.98,.08,1.05,M(s.c,{roughness:s.k==='ice'?.08:.9,emissive:0x000000}),X0+sw*(i+.5),.04,s.z))}
+   const L=group(X0-.6,.3,s.z);label(L,s.n,'',0);s.lab=L});
+  const launcher=box(.5,.6,3.9,M(0x444a55,{metalness:.5}),X0-.35,.3,0);
+  const puck=group(0,0,0);box(.55,.3,.55,M(0xff5a3a,{roughness:.4}),0,.23,0,puck);const pT=label(puck,'','',.55);
+  let lane=SURF[1],speed=5,v=0,x=X0+.3,running=false,E0=0,Eth=0;const m=2;
+  puck.position.set(x,0,lane.z);
+  const KEfor=sp=>.5*m*sp*sp;
+  onTick(dt=>{if(running){const a=lane.a;const vn=Math.max(0,v-a*dt);const dx=(v+vn)/2*dt;const lost=KEfor(v)-KEfor(vn);v=vn;
+    const i=clamp(Math.floor((x-X0)/sw),0,NS-1);lane.h[i]+=lost;Eth+=lost;x+=dx;puck.position.x=x;if(v<=0)running=false}
+   SURF.forEach(s=>s.segs.forEach((g,i)=>{const e=clamp(s.h[i]/(1.4*sw),0,1);g.material.emissive.setRGB(e*1.4,e*.4,0)}));
+   const ke=KEfor(v);pT.set(running?`${fmt1(ke)} J motion`:'');});
+  const log=[];
+  await say('<b>Kinetic energy</b> is the energy of motion. A sliding block has kinetic energy, but it always slows down and stops. Where does its energy go? Let’s find out on three surfaces.');
+  await task('Launch the 2 kg block. Run <b>at least 3 tests</b>: use <b>2 different surfaces</b> and <b>both speeds</b>. Watch the energy bars and the glowing track.',ctx=>{
+   let sKey='wood';
+   chips('Surface',SURF.map(s=>[s.k,s.n]),sKey,v=>{sKey=v});
+   chips('Launch speed',[[2.5,'Slow (2.5 m/s)'],[5,'Fast (5 m/s)']],speed,v=>{speed=v});
+   const bars=el('div','bars',`<div class="bar"><span>Motion (kinetic)</span><i><u id="bK" style="background:#55c8ff"></u></i><b id="tK">0 J</b></div><div class="bar"><span>Thermal energy</span><i><u id="bT" style="background:#ff6a3d"></u></i><b id="tT">0 J</b></div><div class="bar"><span>Total</span><i><u id="bS" style="background:#ffd23f"></u></i><b id="tS">0 J</b></div>`);ctl.appendChild(bars);
+   const tbl=el('table','data','<tr><th>Surface</th><th>Speed</th><th>Slid</th><th>Thermal energy</th></tr>');ctl.appendChild(tbl);
+   const off=onTick(()=>{const ke=KEfor(v),mx=KEfor(5);$('#bK').style.width=ke/mx*100+'%';$('#bT').style.width=Eth/mx*100+'%';$('#bS').style.width=(ke+Eth)/mx*100+'%';$('#tK').textContent=fmt1(ke)+' J';$('#tT').textContent=fmt1(Eth)+' J';$('#tS').textContent=fmt1(ke+Eth)+' J'});
+   const go=addBtn('🚀 Launch',()=>{if(running)return;lane=SURF.find(s=>s.k===sKey);lane.h.fill(0);x=X0+.3;v=speed;E0=KEfor(speed);Eth=0;puck.position.set(x,0,lane.z);running=true;SFX.whoosh();go.disabled=true;
+    const st=onTick(()=>{if(!running){st();go.disabled=false;const d=x-(X0+.3);log.push({s:lane.k,sp:speed,d,E:Eth});
+     tbl.insertAdjacentHTML('beforeend',`<tr><td>${lane.n}</td><td>${speed} m/s</td><td>${fmt1(d)} m</td><td><b>${fmt1(Eth)} J</b></td></tr>`);
+     const surf=new Set(log.map(l=>l.s)),sp=new Set(log.map(l=>l.sp));if(!ctx.finished&&log.length>=3&&surf.size>=2&&sp.size>=2){go.remove();off();ctx.done('Look at your table: the block’s kinetic energy did not vanish. It all became <b>thermal energy</b> in the track and the block.')}}})})});
+  await ask({q:'Same surface, but the fast block went <b>twice as fast</b>. How much thermal energy did it make compared with the slow block?',o:['About 4 times as much','About 2 times as much','The same','Half as much'],a:0,why:'Kinetic energy depends on speed squared (½ × mass × speed²). Double the speed → 4× the energy: 25 J vs 6.25 J.'},{tag:'Analyze your data'});
+  await ask({q:'The block slid much farther on ice than on carpet at the same speed. How did the <b>total</b> thermal energy compare?',o:['About the same, just spread over a longer path','Much more on ice','Much more on carpet','Zero on ice'],a:0,why:'The block started with the same kinetic energy, so the same amount became thermal energy. On carpet it was squeezed into a short, hot patch.'},{tag:'Analyze your data'});
+  // rub hands style
+  world.remove(puck);pT.show(false);SURF.forEach(s=>{s.segs.forEach(g=>g.visible=false);s.lab.visible=false});launcher.visible=false;view(-1,.4,0,7,.1,1.1);
+  const rb=group(-1,0,0);const low=box(1.6,.3,.9,M(0xb07a48,{emissive:0x000000}),0,.15,0,rb);const top=box(.9,.3,.7,M(0xc98a58,{emissive:0x000000}),0,.45,0,rb);
+  const rth=thermo(rb,1.1,.05,0,1.1);let rT=20,rv=0,ph=0;
+  onTick(dt=>{rT=Math.max(20,rT-(rT-20)*.08*dt);rth.set(rT);ph+=rv*dt*18;top.position.x=Math.sin(ph)*.35;rv=Math.max(0,rv-dt*2.5);const e=clamp((rT-20)/30,0,1);low.material.emissive.setRGB(e*.6,e*.15,0);top.material.emissive.setRGB(e*.6,e*.15,0)});
+  await task('Your turn to make thermal energy. Tap <b>Rub!</b> quickly to slide the top block back and forth until the thermometer reads <b>40 °C</b>.',ctx=>{
+   const g=el('div','goal','');ctl.appendChild(g);
+   const b=addBtn('🖐️ Rub!',()=>{rv=Math.min(2,rv+.5);rT+=1.6;SFX.tick()});
+   const off=onTick(()=>{g.textContent=`Blocks: ${Math.round(rT)} °C · Goal: 40 °C`;if(rT>=40){off();b.remove();ctx.done('40 °C! Energy from your muscles became kinetic energy of the block, then friction turned it into thermal energy.')}})});
+  await say('<b>Build an argument</b> like a scientist: a <b>claim</b>, <b>evidence</b> from your tests, and <b>reasoning</b> that links them.');
+  await ask({q:'<b>Claim:</b> When the sliding block stopped…',o:['its kinetic energy was transferred to the track and block as thermal energy','its energy disappeared','friction created brand-new energy'],a:0,why:'That’s your claim.'},{tag:'Claim'});
+  await ask({q:'<b>Evidence:</b> Which observation supports your claim?',o:['The track glowed warm where the block slid, and the thermal energy gained equaled the kinetic energy lost','The block was red','Ice is slippery'],a:0,why:'The energy bars showed the total stayed the same.'},{tag:'Evidence'});
+  await ask({q:'<b>Reasoning:</b> Which science idea connects the evidence to the claim?',o:['When an object’s kinetic energy changes, energy is transferred to or from it, and the total amount of energy stays the same','Heavier objects always stop faster','Energy is used up when things stop'],a:0,why:'Energy is transferred, not created or destroyed.'},{tag:'Reasoning'});
+  await quiz([
+   {q:'A bike’s brakes slow it down. Where does most of the bike’s kinetic energy go?',o:['Thermal energy in the brakes and wheel rims','It is destroyed','Back into the rider’s legs','It turns into mass'],a:0,why:'Friction in the brakes transfers kinetic energy into thermal energy. Brakes can get very hot!'},
+   {q:'Which sliding block gives the most thermal energy to the floor when it stops?',o:['2 kg block at 6 m/s','2 kg block at 3 m/s','1 kg block at 3 m/s','They all give the same'],a:0,why:'½ × 2 × 6² = 36 J, compared with 9 J and 4.5 J.'},
+   {q:'You rub your hands together and they feel warm. Which is the best explanation?',o:['Kinetic energy of your moving hands is transferred into thermal energy by friction','Your hands pull heat from the air','Rubbing makes your blood colder','Skin creates new energy'],a:0,why:'Motion energy becomes thermal energy through friction.'}
+  ]);
+  orbit.maxR=26;
+ }});
+
+/* ---------- Level 6: Cooler design challenge (MS-PS3-3) ---------- */
+const MATS={none:{n:'— none —',cost:0,R:0},card:{n:'Cardboard',cost:1,R:1,c:0xc8a165},foam:{n:'Styrofoam',cost:4,R:5,c:0xf4f4f0},felt:{n:'Wool felt',cost:2,R:3,c:0x9a6fb0},bubble:{n:'Bubble wrap',cost:2,R:2.5,c:0xbfe6ff},air:{n:'Air gap',cost:.5,R:1.5,c:0x9fdcff},alu:{n:'Aluminum sheet',cost:2,R:.05,c:0xcfd6dc}};
+const COVERS={none:{n:'Nothing',cost:0,abs:.6},white:{n:'White paint',cost:1,abs:.25,c:0xffffff},foil:{n:'Shiny foil',cost:1,abs:.1,c:0xf2f6fa},black:{n:'Black paint',cost:1,abs:.95,c:0x1a1a1a}};
+const LIDS={open:{n:'No lid',cost:0,leak:30},loose:{n:'Loose lid',cost:1,leak:10},sealed:{n:'Sealed lid',cost:3,leak:1.2}};
+function coolerModel(d){const R=.3+d.layers.reduce((s,k)=>s+MATS[k].R,0);const walls=35*1.2/R,sun=60*COVERS[d.cover].abs/(1+.5*R),lid=LIDS[d.lid].leak;
+ const cost=d.layers.reduce((s,k)=>s+MATS[k].cost,0)+COVERS[d.cover].cost+LIDS[d.lid].cost;return{R,walls,sun,lid,total:walls+sun+lid,cost}}
+LV.push({id:6,title:'Cooler Challenge',icon:'🧊',std:'MS-PS3-3',badge:'Cooler Engineer',
+ about:'Engineering challenge: design, test and improve a cooler that keeps ice frozen for 3 hours in the hot sun.',
+ async play(){
+  document.body.className='sky';view(0,.9,0,7.5,.55,1.1,true);
+  add(new THREE.Mesh(new THREE.CircleGeometry(30,48),M(0xe8c48a,{roughness:1})),0,-.01,0).rotation.x=-Math.PI/2;
+  const sunM=sph(1.2,new THREE.MeshBasicMaterial({color:0xfff2a8}),-6,9,-8);sph(2,new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.25,depthWrite:false}),-6,9,-8);
+  keyL.position.set(-6,9,-8);
+  const tbl=box(4,.15,2.4,M(0x9a6a3a),0,.75,0);[[-1.8,-1],[1.8,-1],[-1.8,1],[1.8,1]].forEach(([x,z])=>box(.12,.75,.12,M(0x7a4a2a),x,.375,z));
+  const outT=thermo(world,1.6,.85,.7,1.1,{T:35});outT.L.cls('hot');
+  const C=group(0,.83,0);let parts=[];
+  const ice=box(.62,.62,.62,new THREE.MeshPhysicalMaterial({color:0xcfefff,transparent:true,opacity:.85,roughness:.05,transmission:0}),0,.36,0,C);
+  const puddle=cyl(.4,.4,.02,M(0x5ab0ff,{transparent:true,opacity:.7,roughness:.05}),0,.06,0,C);puddle.scale.set(.01,1,.01);
+  const status=label(C,'','gold',1.6);
+  const arrows=[];for(let i=0;i<6;i++){const a=arrow(world,.7);arrows.push(a)}
+  const rays=[];for(let i=0;i<4;i++){const r=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-6,9,-8),new THREE.Vector3((i%2-.5)*.8,1.9,(i>1?-.4:.4))]),new THREE.LineDashedMaterial({color:0xffb020,dashSize:.3,gapSize:.2,transparent:true}));r.computeLineDistances();world.add(r);rays.push(r)}
+  function build(d){parts.forEach(p=>{C.remove(p);p.geometry.dispose()});parts=[];
+   const IW=1.0,IH=.9,ID=.9;let t=.04,w=IW,h=IH,dd=ID;
+   const layerList=[{c:0xe6f2f2,th:.04,op:.9}].concat(d.layers.filter(k=>k!=='none').map(k=>({c:MATS[k].c,th:MATS[k].R>2?.1:.06,op:k==='air'?.25:1,met:k==='alu'})));
+   if(d.cover!=='none')layerList.push({c:COVERS[d.cover].c,th:.02,op:1,met:d.cover==='foil'});
+   let y0=0;layerList.forEach((L,li)=>{const m=M(L.c,{roughness:L.met?.2:.75,metalness:L.met?.9:0,transparent:L.op<1,opacity:L.op,side:THREE.DoubleSide});
+    const nw=w+L.th*2,nd=dd+L.th*2;const yb=-(li===0?0:0);
+    const back=box(nw,h,L.th,m,0,h/2,-dd/2-L.th/2,C);const left=box(L.th,h,nd,m,-w/2-L.th/2,h/2,0,C);const right=box(L.th,h,nd,m,w/2+L.th/2,h/2,0,C);const bottom=box(nw,L.th,nd,m,0,-L.th/2-y0,0,C);
+    parts.push(back,left,right,bottom);if(L.met){m.metalness=.55;m.roughness=.3;m.emissive.set(0x30343a)}y0+=L.th;w=nw;dd=nd});
+   C.position.y=.83+y0;
+   if(d.lid!=='open'){const lm=M(d.cover!=='none'?COVERS[d.cover].c:0x4aa0d8,{roughness:d.cover==='foil'?.3:.5,metalness:d.cover==='foil'?.55:0,emissive:d.cover==='foil'?0x30343a:0});const lid=box(w+.04,.08,dd+.04,lm,d.lid==='loose'?.14:0,h+.06,d.lid==='loose'?.1:0,C);if(d.lid==='loose')lid.rotation.z=.05;parts.push(lid);
+    if(d.lid==='sealed'){const gk=box(w,.03,dd,M(0x222222),0,h+.015,0,C);parts.push(gk)}}
+   arrows.forEach((a,i)=>{const side=i%3,ang=[Math.PI/2,0,Math.PI][side];const px=[0,-w/2-.9,w/2+.9][side],pz=[dd/2+.9,0,0][side];a.position.set(px+(i>2?.2:-.2)*(side?0:1),.83+y0+h*(i>2?.65:.3),pz+(i>2?.2:-.2)*(side?1:0));a.rotation.y=side===0?Math.PI/2:side===1?0:Math.PI;a.visible=false});
+   return h}
+  let design={layers:['card','none','none'],lid:'loose',cover:'none'};let H=build(design);
+  function setIce(f){const s=Math.cbrt(Math.max(f,.001));ice.scale.setScalar(s);ice.position.y=.31*s+.04;puddle.scale.set(.2+(1-f)*1.0,1,.2+(1-f)*1.0);ice.visible=f>.002}
+  setIce(1);
+  const trials=[];
+  await say('<b>Engineering challenge!</b> Your class needs to keep <b>1 kg of ice</b> for <b>3 hours</b> on a picnic table in the <b>35 °C sun</b>.<br><br>✅ <b>Criteria</b> (what counts as success): at least <b>50% of the ice</b> is still frozen after 3 hours.<br>🚧 <b>Constraints</b> (limits): spend <b>$10 or less</b> on materials.');
+  await say('Energy gets into a cooler three ways:<br>🤝 <b>conduction</b> through the walls,<br>☀️ <b>radiation</b> from the sun hitting the outside,<br>🌀 <b>convection</b>: warm air sneaking in around the lid.<br><br>Melting all the ice takes about <b>334 kJ</b> of energy. Your job is to slow the energy down.');
+  await task('<b>Design → test → improve.</b> Choose up to 3 wall layers, a lid and an outside cover. Test <b>at least 2 designs</b> and get one that meets the criteria and constraints.',ctx=>{
+   const lay=el('div','chiprow');lay.innerHTML='<span>Wall layers (inside → outside)</span>';const sels=el('div','big3');lay.appendChild(sels);ctl.appendChild(lay);
+   [0,1,2].forEach(i=>{const s=el('select');s.setAttribute('aria-label','Wall layer '+(i+1));Object.entries(MATS).forEach(([k,m])=>{const o=el('option','',m.n+(m.cost?` ($${m.cost})`:''));o.value=k;s.appendChild(o)});s.value=design.layers[i];s.onchange=()=>{design.layers[i]=s.value;refresh()};sels.appendChild(s)});
+   chips('Lid',Object.entries(LIDS).map(([k,l])=>[k,`${l.n}${l.cost?` ($${l.cost})`:''}`]),design.lid,v=>{design.lid=v;refresh()});
+   chips('Outside cover',Object.entries(COVERS).map(([k,c])=>[k,`${c.n}${c.cost?` ($${c.cost})`:''}`]),design.cover,v=>{design.cover=v;refresh()});
+   const cost=el('div','cost');ctl.appendChild(cost);
+   const tbl=el('table','data','<tr><th>#</th><th>Design</th><th>Cost</th><th>Ice left</th><th></th></tr>');ctl.appendChild(tbl);
+   let out=null,running=false;const gen=DG;
+   function refresh(){if(running)return;const md=coolerModel(design);cost.textContent=`Cost: $${md.cost.toFixed(2)} of $10.00`;cost.classList.toggle('over',md.cost>10);H=build(design);setIce(1);status.set('')}
+   refresh();
+   const tb=addBtn('☀️ Test for 3 hours',()=>{if(running)return;running=true;tb.disabled=true;if(out)out.remove();const md=coolerModel(design);const d=JSON.parse(JSON.stringify(design));SFX.whoosh();
+    sels.querySelectorAll('select').forEach(s=>s.disabled=true);
+    let hr=0;const inKJ={walls:0,sun:0,lid:0};let left=334;
+    const off=onTick(dt=>{const step=Math.min(dt*.45,3-hr);hr+=step;const sec=step*3600;
+     if(left>0){const q=md.total*sec/1000;inKJ.walls+=md.walls*sec/1000;inKJ.sun+=md.sun*sec/1000;inKJ.lid+=md.lid*sec/1000;left=Math.max(0,left-q)}
+     const f=left/334;setIce(f);const hh=Math.floor(hr),mm=Math.floor((hr-hh)*60);status.set(`⏱️ ${hh}:${String(mm).padStart(2,'0')} · 🧊 ${Math.round(f*100)}% ice left`);
+     arrows.forEach((a,i)=>{a.visible=true;const s=clamp(md.walls/40,.15,1.4);a.scale.setScalar(s);a.userData.m.opacity=.4+Math.min(.6,s)});rays.forEach(r=>{r.material.opacity=COVERS[d.cover].abs;r.material.dashOffset=(r.material.dashOffset||0)-dt*2;});
+     if(hr>=3){off();running=false;tb.disabled=false;sels.querySelectorAll('select').forEach(s=>s.disabled=false);arrows.forEach(a=>a.visible=false);
+      const pct=Math.round(f*100),okI=pct>=50,okC=md.cost<=10,pass=okI&&okC;trials.push({d,pct,cost:md.cost,pass});
+      if(okC&&(!S.best||pct>S.best.pct)){S.best={pct,cost:md.cost};save()}
+      if(DG!==gen)return;
+      const name=d.layers.filter(k=>k!=='none').map(k=>MATS[k].n).join(' + ')||'Bare tub';
+      tbl.insertAdjacentHTML('beforeend',`<tr><td>${trials.length}</td><td>${name}; ${LIDS[d.lid].n.toLowerCase()}; ${COVERS[d.cover].n.toLowerCase()}</td><td>$${md.cost.toFixed(2)}</td><td>${pct}%</td><td class="${pass?'pass':'fail'}">${pass?'PASS':'try again'}</td></tr>`);
+      const big=Object.entries(inKJ).sort((a,b)=>b[1]-a[1])[0][0];
+      const tips={walls:'Most energy came through the <b>walls</b>. Try better insulators (materials that trap air) or more layers.',sun:'Most energy came from <b>sunlight</b>. A light, shiny outside reflects more of it.',lid:'Most energy came in around the <b>lid</b>. Warm air is sneaking in by convection, so a better seal would help.'};
+      out=fb(`<b>${pass?'✅ Meets the criteria and constraints!':'❌ '+(okC?'Not enough ice left.':'Over budget!')}</b> ${pct}% ice left, $${md.cost.toFixed(2)}.<br>Energy that got in: walls ${Math.round(inKJ.walls)} kJ · sunlight ${Math.round(inKJ.sun)} kJ · lid ${Math.round(inKJ.lid)} kJ.<br>💡 ${tips[big]}`,pass?'good':'bad');
+      pass?SFX.ok():SFX.bad();
+      if(!ctx.finished&&trials.length>=2&&trials.some(t=>t.pass)){const best=Math.max(...trials.filter(t=>t.pass).map(t=>t.pct));ctx.done(`Engineering success! Your best passing design kept <b>${best}%</b> of the ice. Real engineers test, learn and improve just like you did.`);RUN.coolerBest=best}
+      else if(!ctx.finished&&trials.some(t=>t.pass))fb('Great design! Engineers always run more than one test, so change something and test once more.','info');
+     }})});});
+  await ask({q:'Why does Styrofoam make such a good cooler wall?',o:['It is full of tiny trapped air pockets, which slow conduction and stop convection','It is naturally cold','It gives off coldness','It is heavy'],a:0,why:'Trapped air is a poor conductor and can’t move around to carry energy.'},{tag:'Explain your design'});
+  await quiz([
+   {q:'A cooler keeps ice frozen by…',o:['slowing down the transfer of energy from the warm outside to the ice','adding cold to the ice','stopping all the particles from moving','making the ice heavier'],a:0,why:'Insulation slows energy transfer from warmer to cooler. It can’t stop it completely.'},
+   {q:'Why does a white or shiny foil cover help in the sun?',o:['It reflects much of the sunlight, so less energy is absorbed','It gives off cold radiation','Foil is a great insulator for conduction','It makes the cooler lighter'],a:0,why:'Light, shiny surfaces reflect radiation. Dark surfaces absorb it.'},
+   {q:'In engineering, a “constraint” is…',o:['a limit, such as cost, size or time','the goal you are trying to meet','the best material','a test result'],a:0,why:'Criteria say what success looks like. Constraints are the limits you must work within.'}
+  ]);
+ }});
+
+/* =====================================================================
+   FLOW: menus, levels, results
+   ===================================================================== */
+const STD={'MS-PS3-3':'Design, build and test a device that keeps thermal energy in or out (like a cooler).','MS-PS3-4':'Investigate how the energy added, the type of matter and its mass change the temperature (particle motion).','MS-PS3-5':'Argue from evidence that when an object’s kinetic energy changes, energy is transferred to or from it.'};
+const starStr=n=>'★'.repeat(n)+'<i>'+'★'.repeat(3-n)+'</i>';
+function screen(id){$$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(id)menuScene(id)}
+$$('[data-go]').forEach(b=>b.onclick=()=>{SFX.click();screen(b.dataset.go);if(b.dataset.go==='menu')fillMenu()});
+function unlockedN(){return S.teacher?LV.length:S.unlocked}
+function fillMenu(){const n=Math.min(unlockedN(),LV.length);const done=Object.keys(S.stars).length;
+ $('#mPlayInfo').textContent=done>=LV.length?'Replay':done?`Level ${Math.min(S.unlocked,LV.length)}`:'Start';
+ $('#mLvInfo').textContent=`${done} of ${LV.length} done`;$('#xp').textContent=`⭐ ${S.xp} XP`}
+function fillLevels(){const g=$('#lvGrid');g.innerHTML='';LV.forEach(L=>{const open=L.id<=unlockedN();const st=S.stars[L.id]||0;
+ const c=el('button','card lv '+(open?'play':'lock'),`<div class="n">LEVEL ${L.id} · ${L.std}</div><h3>${L.icon} ${L.title}</h3><p>${L.about}</p><div class="stars">${open?starStr(st):'🔒 Finish level '+(L.id-1)+' to unlock'}</div>`);
+ if(open)c.onclick=()=>{SFX.click();startLevel(L.id)};else c.disabled=true;g.appendChild(c)});$('#teach').checked=S.teacher}
+$('#teach').onchange=e=>{S.teacher=e.target.checked;save();fillLevels()};
+function fillBadges(){const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);
+ $('#stats').innerHTML=`<div class="stat"><b>${S.xp}</b>XP earned</div><div class="stat"><b>${tot}/18</b>stars</div><div class="stat"><b>${S.badges.length}/7</b>badges</div><div class="stat"><b>${S.best?S.best.pct+'%':'—'}</b>best cooler (ice left)</div>`;
+ const all=LV.map(L=>({n:L.badge,ic:L.icon,d:`Finish level ${L.id}: ${L.title}`})).concat([{n:'Heat Master',ic:'🏆',d:'Earn all 18 stars'}]);
+ $('#bGrid').innerHTML=all.map(b=>`<div class="card badge ${S.badges.includes(b.n)?'got':''}"><div class="ic">${b.ic}</div><div><h3>${b.n}</h3><p>${b.d}</p></div></div>`).join('');
+ $('#stdGrid').innerHTML=Object.entries(STD).map(([k,v])=>`<div class="card"><h3>${k}</h3><p>${v}</p><p>Levels: ${LV.filter(L=>L.std===k).map(L=>L.id).join(', ')}</p></div>`).join('')}
+$('#mPlay').onclick=()=>{SFX.click();const n=Object.keys(S.stars).length>=LV.length?1:Math.min(S.unlocked,LV.length);startLevel(n)};
+$('#mLevels').onclick=()=>{SFX.click();fillLevels();screen('levels')};
+$('#mBadges').onclick=()=>{SFX.click();fillBadges();screen('badges')};
+$('#mHelp').onclick=()=>{SFX.click();screen('help')};
+$('#hMenu').onclick=()=>{SFX.click();exitLevel();fillLevels();screen('levels')};
+$('#hMute').onclick=()=>{setMute(!S.muted)};
+
+function resetLights(){hemi.intensity=.75;scene.environment=ENV;keyL.intensity=1.15;keyL.position.set(4,9,6);orbit.minR=3;orbit.maxR=26}
+function exitLevel(){if(RUN){RUN.dead=true;RUN.cancel.forEach(f=>f());RUN=null}showDock(false);$('#hud').classList.remove('on');$('#over').classList.remove('on')}
+async function startLevel(n){exitLevel();screen(null);clearWorld();resetLights();const L=LV[n-1];
+ const run=RUN={n,dead:false,cancel:[],right:0};$('#hud').classList.add('on');$('#lvName').innerHTML=`${L.icon} ${L.title}<small>Level ${n} of ${LV.length} · ${L.std}</small>`;$('#xp').textContent=`⭐ ${S.xp} XP`;
+ try{await L.play();if(!run.dead)finish(L,run)}catch(e){if(e!==ABORT){console.error(e)}}}
+function finish(L,run){const st=clamp(run.right,1,3);const prev=S.stars[L.id]||0;S.stars[L.id]=Math.max(prev,st);S.unlocked=Math.max(S.unlocked,L.id+1);
+ let newB=[];if(!S.badges.includes(L.badge)){S.badges.push(L.badge);newB.push(L.badge)}
+ const tot=Object.values(S.stars).reduce((a,b)=>a+b,0);if(tot>=18&&!S.badges.includes('Heat Master')){S.badges.push('Heat Master');newB.push('Heat Master')}
+ addXP(50);save();SFX.win();showDock(false);
+ const last=L.id===LV.length;const o=$('#over');
+ o.innerHTML=`<div class="res"><h2>${last?'Challenge complete!':'Level complete!'}</h2><div class="stars">${starStr(st)}</div><p>${st===3?'Every check-in right on the first try!':`${run.right} of 3 check-ins right on the first try. Replay any time for more stars.`}</p>
+ ${newB.map(b=>`<p>🏅 New badge: <b>${b}</b></p>`).join('')}
+ ${last?`<div class="cert"><div class="f" style="font-size:24px;color:var(--gold)">🏆 Certified Heat Engineer</div><p>You explored particles and temperature, tracked energy from hot to cold, ran fair tests, showed that motion energy becomes thermal energy, and engineered a cooler${S.best?` that kept ${S.best.pct}% of its ice`:''}.</p></div>`:''}
+ <div class="btnrow">${last?'':'<button class="go" id="oNext">Next level ▸</button>'}<button class="alt" id="oRe">↻ Replay</button><button class="alt" id="oMap">🗺️ Level map</button></div></div>`;
+ o.classList.add('on');
+ const nx=$('#oNext');if(nx)nx.onclick=()=>{SFX.click();startLevel(L.id+1)};
+ $('#oRe').onclick=()=>{SFX.click();startLevel(L.id)};$('#oMap').onclick=()=>{SFX.click();exitLevel();fillLevels();screen('levels')}}
+
+/* ---------- menu background scene ---------- */
+let menuBuilt=false;
+function menuScene(){if(menuBuilt)return;exitLevel();clearWorld();resetLights();menuBuilt=true;view(-1.6,0,0,9,.4,1.25,true);
+ const g=group(0,0,0);const pb=particleBox(90,5,3.2,3,g,.12);let t=0;
+ const th=thermo(g,2.6,-1.7,0,3.2,{lo:0,hi:100});th.L.show(false);
+ const steam=riser(g,40,0,1.4,0,4,2.5,0xffb07a,.1,.25);
+ onTick((dt,now)=>{t+=dt;const T=50+Math.sin(t*.35)*48;pb.T=T;th.set(T);g.rotation.y=Math.sin(t*.12)*.4;steam.rate=clamp((T-50)/50,0,1)})}
+const _clear=clearWorld;
+clearWorld=function(){menuBuilt=false;_clear()};
+
+/* ---------- boot ---------- */
+$('#loading').remove();setMute(S.muted);resize();
+const q=new URLSearchParams(location.search);
+if(q.has('teacher')){S.teacher=true;save()}
+if(q.has('level')){const n=clamp(parseInt(q.get('level'))||1,1,LV.length);if(n<=unlockedN())startLevel(n);else{screen('menu');fillMenu()}}
+else{screen('menu');fillMenu()}
+requestAnimationFrame(loop);
+window.__hq.startLevel=startLevel;window.__hq.LV=LV;window.__hq.run=()=>RUN;
+})();
+</script>
+</body>
+</html>
