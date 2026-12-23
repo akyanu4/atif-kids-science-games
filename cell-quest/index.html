@@ -2288,7 +2288,7 @@ let GDEF={
    {t:'Answer the scanner’s 3 questions',d:()=>'Finish the questions at the end of the run.',ok:()=>!!L.flags.q_genes,target:()=>LAB('dna').door}],
   assess:['g_gn_pred','g_gn_expl'],badge:'g_genes',teaser:''}
 };
-const LAB_FAC=n=>n===3?'genes':null;
+const LAB_FAC=n=>n===4?'genes':null;
 /* ---- worlds: World 2 and later worlds share this engine. CW is the world being played. ---- */
 function useWorld(w){CW=w;GW=w.GW;LABS=w.LABS;GDEF=w.GDEF;GLV=w.GLV;GMODS=w.GMODS;G_BUILT=w.built}
 WORLDS[2]={id:2,sk:'g',short:'World 2',sub:'gwSub',GW,LABS,GDEF,GLV,GMODS,built:3,last:12,build:()=>buildCampus(),
@@ -2501,9 +2501,9 @@ FAC.dna={
   summary:'DNA is a double helix: two twisted strands joined by pairs of bases. The order of the bases stores genetic instructions.',
   quiz:['g_dna_do','g_dna_pair','g_dna_info'],
   outputs:[{k:'pairs',label:'Base pairs',icon:'pairI'}],
-  inputs(){return[{k:'base',label:'DNA bases',icon:'baseI',n:fac.mode==='discover'?'demo':L&&L.n===1?gInv('base'):'lab stock'}]},
+  inputs(){return[{k:'base',label:'DNA bases',icon:'baseI',n:fac.mode==='discover'?'demo':L&&L.n===2?gInv('base'):'lab stock'}]},
   welcome(){return `<h3>Welcome, young geneticist!</h3><p>This giant model shows <b>DNA</b>, the molecule that carries the instructions for every living thing. Real DNA is far too small to see, even with an ordinary light microscope.</p><p><b>Discovery:</b> watch each step explained.<br><b>Play:</b> run the machines and match the base pairs yourself.</p>`},
-  missing(){if(L&&L.n===1&&gInv('base')<6)return `You need at least 6 DNA bases from the campus to rebuild the ladder. You have ${gInv('base')}. Drive into the glowing A, T, G and C blocks outside.`;return null},
+  missing(){if(L&&L.n===2&&gInv('base')<6)return `You need at least 6 DNA bases from the campus to rebuild the ladder. You have ${gInv('base')}. Drive into the glowing A, T, G and C blocks outside.`;return null},
   batch(m){return{demo:m==='discover'}},
   steps:[
    {id:'helix',t:'Discover the double helix',btn:'Spin up the helix',cam:{p:[7,11,16],l:[0,8,0]},
@@ -2517,7 +2517,7 @@ FAC.dna={
     real:'Because the pairing rule never changes, each side is a pattern for the other. That’s how cells make accurate copies of DNA.'},
    {id:'code',t:'Read the instructions',btn:'Scan the sequence',cam:{p:[9,9,16],l:[5,7,-2]},
     d:'Every living thing uses the same 4 bases. What makes the instructions different is the <b>order</b> of the bases, the way the same 26 letters can spell any word.',
-    real:'A stretch of DNA that holds the instructions for one product, usually a protein, is called a <b>gene</b>. You’ll hunt for genes in Level 3.'}],
+    real:'A stretch of DNA that holds the instructions for one product, usually a protein, is called a <b>gene</b>. You’ll hunt for genes in Level 4.'}],
   build(sc){
     const W={click:{},tw:[],objs:[],grp:sc};gRoom(sc,0x0e1f38,0x38e1ff);
     const plat=new THREE.Mesh(new THREE.CylinderGeometry(5,5.6,1,40),gloss(0x2a3f60,{metalness:.4}));plat.position.y=.5;sc.add(plat);
@@ -2570,7 +2570,7 @@ FAC.dna={
       <div style="display:flex;gap:6px">${'ATGC'.split('').map(c=>`<button class="pri" data-b="${c}" style="flex:1;font-size:24px;background:${BASEHEX[c]};color:#10202a;box-shadow:0 4px 0 rgba(0,0,0,.35)">${c}</button>`).join('')}</div><div id="mFb" class="small" style="margin-top:6px">${'●'.repeat(j)}${'○'.repeat(DNA_GAP.length-j)}</div></div>`);
      W.ring.visible=true;W.ring.position.set(0,7.6+6-i*12/(DNA_SEQ.length-1),0);W.ring.scale.setScalar(.8);
      $$('#fAct [data-b]').forEach(bt=>bt.onclick=()=>{const c=bt.dataset.b;
-       if(c===r.pb){SFX.good();placeRung(W,i);W.mi++;if(L&&L.n===1)facAdd('pairs',1);if(W.mi<DNA_GAP.length)fWait(450,ask);else{W.ring.visible=false;actUI('<span class="small">All matched! Zipping up…</span>');fWait(900,go)}}
+       if(c===r.pb){SFX.good();placeRung(W,i);W.mi++;if(L&&L.n===2)facAdd('pairs',1);if(W.mi<DNA_GAP.length)fWait(450,ask);else{W.ring.visible=false;actUI('<span class="small">All matched! Zipping up…</span>');fWait(900,go)}}
        else{SFX.try();bt.disabled=true;bt.style.opacity=.35;$('#mFb').innerHTML=`<b style="color:#ffe9a6">${c} can’t pair with ${r.b}.</b> Remember: A pairs with T, and G pairs with C.`}})};
    ask()};
  function placeRung(W,i){const r=W.rungs[i];if(W.filled.has(i))return;W.filled.add(i);r.L2.visible=true;
@@ -2600,9 +2600,9 @@ FAC.chromo={
   summary:'A chromosome is a structure made of DNA wrapped tightly around proteins. Chromosomes come in pairs: one of each pair from each parent.',
   quiz:['g_ch_what','g_ch_pair','g_ch_why'],
   outputs:[{k:'chr',label:'Chromosomes',icon:'chrI'}],
-  inputs(){return[{k:'dna',label:'DNA',icon:'dnaI',n:fac.mode==='discover'?'demo':1},{k:'spool',label:'Protein spools',icon:'spoolI',n:fac.mode==='discover'?'demo':L&&L.n===2?gInv('spool'):'lab stock'}]},
+  inputs(){return[{k:'dna',label:'DNA',icon:'dnaI',n:fac.mode==='discover'?'demo':1},{k:'spool',label:'Protein spools',icon:'spoolI',n:fac.mode==='discover'?'demo':L&&L.n===3?gInv('spool'):'lab stock'}]},
   welcome(){return `<h3>The packing problem</h3><p>One cell’s DNA, stretched out, is about <b>2 meters</b> long. It has to fit inside a nucleus thousands of times smaller. Here you’ll see how cells pack it, then sort the packages into pairs.</p><p><b>Discovery:</b> watch.<br><b>Play:</b> run the packing machines yourself.</p>`},
-  missing(){if(L&&L.n===2&&gInv('spool')<4)return `You need 4 protein spools from the campus. You have ${gInv('spool')}. They are the purple spools floating outside.`;return null},
+  missing(){if(L&&L.n===3&&gInv('spool')<4)return `You need 4 protein spools from the campus. You have ${gInv('spool')}. They are the purple spools floating outside.`;return null},
   batch(m){return{demo:m==='discover'}},
   steps:[
    {id:'thread',t:'Pull out the DNA',btn:'Unreel the DNA',cam:{p:[0,10,26],l:[0,5,0]},
@@ -3793,6 +3793,144 @@ let W2REPORT=()=>'';
  const btn=document.createElement('button');btn.className='sec';btn.id='gwTeach';btn.textContent='Teacher dashboard';btn.style.cssText='margin:8px 0 0 8px';$('#gwPlay').after(btn);
  btn.onclick=()=>{show('gwt');$('#gwtH').textContent='Teacher dashboard · '+CW.short;renderTeacher()};$('#gwtBack').onclick=()=>show('gw');$('#gwtPrint').onclick=()=>window.print();
  $('#gwtCopy').onclick=()=>{const t=W2REPORT();const fb=()=>{openModal(`<h2>Progress report</h2><textarea readonly style="width:100%;height:240px;font:14px Nunito;background:#0b1a2a;color:#fff;border-radius:10px;padding:8px">${t.replace(/</g,'&lt;')}</textarea><div class="row"><button class="pri" data-close>Close</button></div>`,null);bindClose()};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Report copied'),fb)}}
+
+
+/* ================= World 2 · new Level 1: Mendel's Garden (Mendel, true-breeding, hybrids, F1/F2, later scientists) ================= */
+const MD_SCI=[
+ {y:'1866',w:'Gregor Mendel',d:'Traits are passed on by “factors” that come in pairs. One form can hide another.',c:'#a8e05f'},
+ {y:'1902',w:'Walter Sutton and Theodor Boveri',d:'Mendel’s factors travel on chromosomes, which come in pairs.',c:'#ff6fa8'},
+ {y:'1910',w:'Thomas Hunt Morgan',d:'Fruit-fly experiments prove genes sit at places along chromosomes.',c:'#ffd23f'},
+ {y:'1952',w:'Rosalind Franklin',d:'Her X-ray photo of DNA shows it is shaped like a twisted ladder.',c:'#38e1ff'},
+ {y:'1953',w:'James Watson and Francis Crick',d:'Using Franklin’s data, they build the double-helix model of DNA.',c:'#9d8cff'}];
+const MDX=[-9,-5,-1,3],MDW=8;
+FAC.mendel={
+  g:true,noEnergy:true,kick:'Mendel’s pea garden',title:'Mendel’s Garden',
+  analogy:'<b>Analogy:</b> Mendel’s “factors” are <i>like</i> a pair of cards each plant holds. A plant can hold a card without showing it, and pass it on later.',
+  eq:'True-breeding purple × true-breeding white → F1 all purple → F2 about 3 purple : 1 white',
+  overview:{p:[-2,12,20],l:[-2,2,-3]},
+  summary:'Gregor Mendel, a monk and scientist, bred pea plants in the 1850s and 1860s. He crossed true-breeding plants to make hybrids (the first generation, F1), then let the hybrids self-pollinate (the second generation, F2). A hidden form came back in about 1 of every 4 plants, so traits are passed on by pairs of factors, which we now call genes and alleles. Later scientists who studied cell parts combined their work with his and showed that factors are parts of chromosomes, one of each pair from each parent. Chromosomes are made of DNA.',
+  quiz:['g_md_true','g_md_hyb','g_md_sci'],
+  outputs:[{k:'pl',label:'Pea plants',icon:'flowI'}],
+  inputs(){return[{k:'p',label:'Parent plants',icon:'seedI',n:5}]},
+  welcome(){return `<h3>The father of genetics</h3><p>In the 1850s and 1860s, <b>Gregor Mendel</b>, a monk and scientist in a monastery garden in Brno (now in the Czech Republic), grew thousands of pea plants and counted their traits. No one knew about DNA or genes yet.</p><p>You’ll repeat his famous flower-color experiment, then meet the scientists who built on his work.</p>`},
+  missing(){return null},batch(m){return{demo:m==='discover'}},
+  steps:[
+   {id:'why',uiOnly:1,t:'Why pea plants?',cam:{p:[-2,12,20],l:[-2,2,-3]},d:'Mendel chose garden peas for his experiments. Think like a scientist: what makes them a good choice?'},
+   {id:'true',uiOnly:1,t:'Find the true-breeding plants',cam:{p:[1,11,13],l:[0.5,1.5,-7]},
+    d:'A <b>true-breeding</b> (purebred) plant always makes offspring just like itself when it pollinates itself. Self-pollinate each purple plant and look at its offspring.',
+    real:'Mendel spent two years growing his plants to be sure his parent plants were true-breeding.'},
+   {id:'cross',t:'Crossbreed purple × white',btn:'Cross-pollinate with a brush',cam:{p:[1.5,10,16],l:[1,2,-4]},
+    d:'Mendel removed a flower’s stamens so it couldn’t pollinate itself, then used a small brush to move pollen from a true-breeding purple plant to a true-breeding white one. The parents are the <b>P generation</b>.',
+    real:'The offspring of two different true-breeding parents are called <b>hybrids</b>. They are the <b>first generation</b>, called <b>F1</b>.'},
+   {id:'predict',uiOnly:1,t:'Predict the F2',cam:{p:[0,9,13],l:[0,2,-3]},d:'Every F1 hybrid is purple. Where did white go? Next, the F1 hybrids will self-pollinate to make the <b>second generation</b>, called <b>F2</b>.'},
+   {id:'f2',t:'Grow the second generation (F2)',btn:'Let the F1 self-pollinate',cam:{p:[0,13,22],l:[0,1,5]},
+    d:'Watch 40 F2 plants grow and count their colors in Mendel’s notebook.',
+    real:'Mendel’s real count for flower color: <b>705 purple and 224 white</b>, about 3 to 1. He found the same 3 : 1 pattern for seed shape, seed color, pod color, plant height and more.'},
+   {id:'later',uiOnly:1,t:'Meet the scientists who came next',cam:{p:[2,7,5],l:[1.5,6.5,-13]},
+    d:'For 34 years few people noticed Mendel’s work. Then scientists who studied the parts of cells combined their discoveries with his. Together they showed that Mendel’s factors are parts of <b>chromosomes</b>, and that you get one chromosome of each pair from each parent. Put their discoveries in order.'}],
+  build(sc){
+    const W={click:{},tw:[],grp:sc};gRoom(sc,0x16261a,0xa8e05f);
+    const lawn=new THREE.Mesh(new THREE.CircleGeometry(30,40),M3(0x1f4a2a,{envMapIntensity:.3}));lawn.rotation.x=-Math.PI/2;lawn.position.y=.03;sc.add(lawn);
+    const bed=(x,z,w,d)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,.4,d),M3(0x5a3a22));b.position.set(x,.2,z);sc.add(b);return b};
+    bed(-1.5,-7,20,6);W.f1Bed=bed(0,0,12,3.2);W.f2Bed=bed(0,7.5,26,7);
+    gSign(sc,'Gregor Mendel’s pea garden · Brno, 1856–1863','#a8e05f',new V3(-2,8.6,-10),.95);
+    W.par=MDX.map((x,i)=>{const f=makeFlower(PCOL.purple,.5);f.scale.setScalar(1.3);f.position.set(x,.4,-8.5);sc.add(f);const t=plate('ABCD'[i],'#ffd23f',.7);t.position.set(x,4.8,-8.5);sc.add(t);f.userData.t=t;return f});
+    W.wh=makeFlower(PCOL.white,.5);W.wh.scale.setScalar(1.3);W.wh.position.set(MDW,.4,-8.5);sc.add(W.wh);{const t=plate('W','#ffffff',.7);t.position.set(MDW,4.8,-8.5);sc.add(t)}
+    W.tbTags=[...MDX,MDW].map(x=>{const t=plate('','#5df2a2',.6);t.position.set(x,5.9,-8.5);t.scale.set(2.6,1.3,1);t.visible=false;sc.add(t);return t});
+    W.kids=[...MDX,MDW].map(x=>{const row=[];for(let k=0;k<8;k++){const f=makeFlower(PCOL.purple,.6);f.scale.setScalar(.42);f.position.set(x-1.35+(k%4)*.9,.4,-5.6+Math.floor(k/4)*.9);f.visible=false;sc.add(f);row.push(f)}return row});
+    W.f1=[];for(let k=0;k<8;k++){const f=makeFlower(PCOL.purple,.6);f.scale.setScalar(.7);f.position.set(-5.2+k*1.5,.4,0);f.visible=false;sc.add(f);W.f1.push(f)}
+    W.f1Sign=gSign(sc,'F1 hybrids','#ffd23f',new V3(0,3.6,1.6),.7);
+    W.f2=[];for(let k=0;k<40;k++){const f=makeFlower(PCOL.purple,.6);f.scale.setScalar(.01);f.position.set(-11.7+(k%10)*2.6,.4,5.2+Math.floor(k/10)*1.6);sc.add(f);W.f2.push(f)}
+    W.f2Sign=gSign(sc,'F2 generation','#ffd23f',new V3(0,4.4,11.6),.75);
+    W.brush=new THREE.Group();{const st=new THREE.Mesh(HX.cyl,M3(0xc08a4a));st.scale.set(.07,1.4,.07);st.position.y=.7;W.brush.add(st);S3(W.brush,M3(0xffe14a,{emissive:0xffd23f,emissiveIntensity:.5}),.14,.25,.14,0,0,0)}W.brush.visible=false;sc.add(W.brush);
+    W.book=gScreen(sc,7,4.4,new V3(14,4,-5),-.7);
+    W.plaques=MD_SCI.map((s,i)=>{const sc2=gScreen(sc,4.6,3,new V3(-8+i*5,6.5,-13),0);sc2.draw((x,w,h)=>{x.fillStyle='#0b1a2a';x.fillRect(0,0,w,h);x.fillStyle=s.c;x.font='700 54px Fredoka, sans-serif';x.fillText(s.y,20,62);x.fillStyle='#ffffff';x.font='700 30px Fredoka, sans-serif';
+      const y=wrapTxt(x,s.w,20,104,w-40,34);x.font='600 25px Nunito, sans-serif';x.fillStyle='#cfe8ff';wrapTxt(x,s.d,20,y+38,w-40,30)});sc2.m.visible=false;return sc2});
+    W.ring=gRing(sc);W.ringAt={cross:[MDW,.5,-8.5,2.6],f2:[0,.5,7.5,12]};W.click={cross:W.wh,f2:W.f2Bed};
+    return W},
+  note(W,lines){W.book.draw((x,w,h)=>{x.fillStyle='#f4ecd8';x.fillRect(0,0,w,h);x.fillStyle='#5a3a22';x.font='700 30px Fredoka, sans-serif';x.fillText('Mendel’s notebook',18,40);x.font='600 24px Nunito, sans-serif';lines.forEach((l,i)=>x.fillText(l,18,80+i*32))})},
+  reset(W){W.tw.length=0;W.tb=Math.random()<.5?[0,2]:[1,3];W.tested=new Set();W.pick2=new Set();W.pred=null;
+    W.kids.forEach(r=>r.forEach(f=>f.visible=false));W.f1.forEach(f=>f.visible=false);W.f1Sign.visible=false;W.f2Sign.visible=false;W.f2.forEach(f=>f.scale.setScalar(.01));W.tbTags.forEach(t=>t.visible=false);
+    W.plaques.forEach(p=>p.m.visible=false);W.brush.visible=false;this.note(W,['P generation: 4 purple (A–D), 1 white (W)','Which purple plants are true-breeding?']);fac&&(fac.io={})},
+  highlight(W,id){gHL(W,id)},
+  update(W,dt,t){gTweens(W,dt);if(W.ring.visible)W.ring.material.opacity=.55+Math.sin(t*5)*.35},
+  finish(W,b,m){facIO();if(m==='play'){gPlayed('mendel');return '<div class="fb good">You repeated Mendel’s famous experiment and traced how his ideas grew into modern genetics! +40 XP</div>'}
+    gWatched('mendel');return '<p>Switch to <b>Play</b> to test the plants, make predictions and order the discoveries yourself.</p>'}
+};
+function wrapTxt(x,t,x0,y0,mw,lh){const ws=t.split(' ');let line='',y=y0;ws.forEach(w=>{const tl=line?line+' '+w:w;if(x.measureText(tl).width>mw&&line){x.fillText(line,x0,y);line=w;y+=lh}else line=tl});if(line)x.fillText(line,x0,y);return y}
+{const S=FAC.mendel.steps,by=id=>S.find(s=>s.id===id),MF=FAC.mendel;
+ const WHY=[['They grow fast and make lots of seeds, so there are many offspring to count',1],['Each trait he studied had two clear forms, like purple or white flowers',1],['He could control which pollen reached which flower',1],['Pea plants never vary, so every plant looks the same',0]];
+ by('why').ui=(W,b,go)=>{const got=new Set();const draw=()=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Tap the <b>three</b> good reasons (${got.size}/3).</p><div style="display:grid;gap:5px">${WHY.map(([t,ok],i)=>`<button class="sec" data-w="${i}" ${got.has(i)?'disabled':''} style="text-align:left;padding:7px 10px">${got.has(i)?'✓ ':''}${t}</button>`).join('')}</div><div id="wFb" class="small" style="margin-top:6px"></div></div>`);
+   $$('#fAct [data-w]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.w;if(WHY[i][1]){got.add(i);SFX.good();draw();if(got.size>=3){$('#wFb').innerHTML='<b style="color:#c9ffe3">Exactly!</b> Peas were the perfect “lab” for a careful scientist who counted everything.';fWait(2400,go)}}
+     else{SFX.try();$('#wFb').innerHTML='<b style="color:#ffe9a6">Not quite.</b> Pea plants do vary: some have purple flowers and some white. That variation is what Mendel studied.'}})};draw()};
+ by('why').run=(W,b,done)=>{toast('Peas grow fast, have clear either/or traits, and pollination can be controlled');fWait(2600,done)};
+ const selfPol=(W,i)=>{const row=W.kids[i],isW=i===4,tb=isW||W.tb.includes(i);let cols;
+   if(tb)cols=Array(8).fill(isW?'white':'purple');else{do{cols=row.map(()=>Math.random()<.25?'white':'purple')}while(!cols.includes('white')||!cols.includes('purple'))}
+   row.forEach((f,k)=>fWait(k*120,()=>{const c=PCOL[cols[k]];f.userData.pm.color.setHex(c);f.userData.pm.emissive.setHex(c);f.visible=true;tone(500+k*40,.06,'triangle',.06)}));facAdd('pl',8);
+   return cols.filter(c=>c==='white').length};
+ by('true').ui=(W,b,go)=>{let phase=0;const res={};
+   const draw=()=>{if(phase===0){actUI(`<div style="width:100%"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${[0,1,2,3].map(i=>`<button class="sec" data-t="${i}" ${W.tested.has(i)?'disabled':''} style="padding:8px">${W.tested.has(i)?`${'ABCD'[i]}: ${res[i]?res[i]+' white':'all purple'}`:'Self-pollinate '+'ABCD'[i]}</button>`).join('')}</div><div id="tFb" class="small" style="margin-top:6px">Test all four purple plants (${W.tested.size}/4).</div></div>`);
+       $$('#fAct [data-t]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.t;W.tested.add(i);res[i]=selfPol(W,i);SFX.collect();if(W.tested.size>=4){fWait(1300,()=>{selfPol(W,4);MF.note(W,['Self-pollinated offspring (8 each):',...[0,1,2,3].map(j=>`${'ABCD'[j]}: ${res[j]?(8-res[j])+' purple, '+res[j]+' white':'8 purple'}`),'W: 8 white']);phase=1;fWait(1400,draw)})}else draw()})}
+     else{actUI(`<div style="width:100%"><p style="margin:0 0 6px">The white plant W only ever made white offspring. Now tap the purple plants that are <b>true-breeding</b>.</p><div style="display:flex;gap:6px">${[0,1,2,3].map(i=>`<button class="sec" data-k="${i}" style="flex:1;padding:8px;${W.pick2.has(i)?'background:#ffd23f;color:#3b2600':''}">${'ABCD'[i]}</button>`).join('')}</div><button class="pri" id="tChk" style="width:100%;margin-top:8px">Check</button><div id="tFb" class="small" style="margin-top:6px"></div></div>`);
+       $$('#fAct [data-k]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.k;W.pick2.has(i)?W.pick2.delete(i):W.pick2.add(i);tone(500+i*60,.08,'triangle',.08);draw()});
+       $('#tChk').onclick=()=>{const ok=W.tb.every(i=>W.pick2.has(i))&&W.pick2.size===2;
+         if(ok){SFX.good();W.tb.concat(4).forEach(i=>{W.tbTags[i].userData.set('True-breeding');W.tbTags[i].visible=true});$('#tChk').disabled=true;$('#tFb').innerHTML=`<b style="color:#c9ffe3">Correct!</b> ${W.tb.map(i=>'ABCD'[i]).join(' and ')} only made purple offspring. The other purple plants made some white offspring, so they were secretly carrying white.`;fWait(3400,go)}
+         else{SFX.try();$('#tFb').innerHTML='<b style="color:#ffe9a6">Look at the offspring again.</b> A true-breeding plant’s offspring all look like the parent: not a single white flower.'}}}};draw()};
+ by('true').run=(W,b,done)=>{[0,1,2,3,4].forEach(i=>fWait(i*900,()=>{selfPol(W,i);SFX.collect()}));fWait(5200,()=>{W.tb.concat(4).forEach(i=>{W.tbTags[i].userData.set('True-breeding');W.tbTags[i].visible=true});toast('True-breeding plants only make offspring like themselves')});fWait(7000,done)};
+ by('cross').run=(W,b,done)=>{const pp=W.par[W.tb[0]],from=pp.position.clone().add(new V3(0,3.6,0)),to=W.wh.position.clone().add(new V3(0,3.6,0));
+   W.brush.visible=true;W.brush.position.copy(from);SFX.step();fWait(500,()=>{SFX.collect();gTween(W,W.brush,from,to,1.6,()=>{SFX.good();W.brush.visible=false})});
+   fWait(2600,()=>{W.f1Sign.visible=true;W.f1.forEach((f,k)=>fWait(k*160,()=>{f.userData.pm.color.setHex(PCOL.purple);f.userData.pm.emissive.setHex(PCOL.purple);f.visible=true;tone(520+k*30,.08,'triangle',.07)}));facAdd('pl',8);
+     MF.note(W,['P: true-breeding purple × true-breeding white','F1: 8 hybrids, all purple','Where did white go?'])});
+   fWait(5000,done)};
+ const PRED=['All purple again','All white','Mostly purple, with some white','Half purple, half white'];
+ by('predict').ui=(W,b,go)=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px"><b>Predict:</b> what will the F2 plants look like?</p><div style="display:grid;gap:5px">${PRED.map((o,i)=>`<button class="sec" data-o="${i}" style="text-align:left;padding:7px 10px">${o}</button>`).join('')}</div></div>`);
+   $$('#fAct [data-o]').forEach(bt=>bt.onclick=()=>{W.pred=+bt.dataset.o;SFX.collect();actUI(`<span class="small">Prediction saved: <b>${PRED[W.pred]}</b>. Let’s grow the F2.</span>`);fWait(1600,go)})};
+ by('predict').run=(W,b,done)=>{W.pred=2;toast('Prediction: mostly purple, with some white');fWait(2000,done)};
+ by('f2').run=(W,b,done)=>{let pu=0,wh=0;W.f2Sign.visible=true;SFX.step();let cols;do{cols=W.f2.map(()=>Math.random()<.25?'white':'purple');wh=cols.filter(c=>c==='white').length}while(wh<7||wh>13);wh=0;
+   W.f2.forEach((f,k)=>fWait(k*90,()=>{const c=PCOL[cols[k]];f.userData.pm.color.setHex(c);f.userData.pm.emissive.setHex(c);cols[k]==='white'?wh++:pu++;
+     const t0=performance.now();const iv=setInterval(()=>{if(!fac||fac.W!==W){clearInterval(iv);return}const q=Math.min(1,(performance.now()-t0)/400);f.scale.setScalar(.01+q*.55);if(q>=1)clearInterval(iv)},30);
+     if(k%5===4)MF.note(W,['F1 hybrid × itself → F2','Purple: '+pu,'White: '+wh,'Ratio: '+(wh?(pu/wh).toFixed(1):'–')+' : 1']);tone(480+k*10,.05,'triangle',.05)}));facAdd('pl',40);
+   fWait(40*90+800,()=>{MF.note(W,['F1 hybrid × itself → F2','Purple: '+pu+'   White: '+wh,'Ratio: '+(pu/wh).toFixed(1)+' : 1','Mendel: 705 : 224 = 3.15 : 1']);
+     $('#fExplain').insertAdjacentHTML('beforeend',`<div class="fb good">${pu} purple and ${wh} white: about ${(pu/wh).toFixed(1)} to 1. ${W.pred===2?'Your prediction was right! ':''}White came back! The F1 hybrids carried a hidden white factor from their white parent. Mendel called purple <b>dominant</b> and white <b>recessive</b>. Today we call his factors <b>genes</b>, and their forms <b>alleles</b>.</div>`);SFX.win();fWait(4200,done)})};
+ const showPlaque=(W,i)=>{const p=W.plaques[i];p.m.visible=true;SFX.collect()};
+ by('later').ui=(W,b,go)=>{let j=0;const order=MD_SCI.map((s,i)=>i).sort(()=>Math.random()-.5);
+   const draw=()=>{actUI(`<div style="width:100%"><p style="margin:0 0 6px">Tap the discoveries from <b>oldest to newest</b> (${j}/5).</p><div style="display:grid;gap:5px">${order.map(i=>`<button class="sec" data-s="${i}" ${i<j?'disabled':''} style="text-align:left;padding:6px 10px;font-size:14px">${i<j?'✓ '+MD_SCI[i].y+' · ':''}<b>${MD_SCI[i].w}</b>: ${MD_SCI[i].d}</button>`).join('')}</div><div id="lFb" class="small" style="margin-top:6px"></div></div>`);
+     $$('#fAct [data-s]').forEach(bt=>bt.onclick=()=>{const i=+bt.dataset.s;if(i===j){showPlaque(W,i);j++;draw();
+         if(j>=MD_SCI.length){$('#lFb').innerHTML='<b style="color:#c9ffe3">Now it all fits together:</b> Mendel’s factors are <b>genes</b>. Genes sit on <b>chromosomes</b>, and chromosomes are made of <b>DNA</b>. Next, you’ll explore DNA in the lab!';fWait(4200,go)}}
+       else{SFX.try();$('#lFb').innerHTML=`<b style="color:#ffe9a6">Not yet.</b> ${j===0?'Start with the scientist whose work this garden is about.':'Which idea had to come right after: '+MD_SCI[j-1].w+'?'}`}})};draw()};
+ by('later').run=(W,b,done)=>{MD_SCI.forEach((s,i)=>fWait(i*1100,()=>{showPlaque(W,i);toast(s.y+': '+s.w)}));fWait(MD_SCI.length*1100+1500,done)};
+}
+
+/* ---- renumber World 2: Mendel becomes Level 1, everything else moves up one ---- */
+{const W2=WORLDS[2],GD=W2.GDEF;
+ for(let n=12;n>=1;n--)GD[n+1]=GD[n];
+ GART.gmendel=`<svg viewBox="0 0 240 120"><rect width="240" height="120" fill="#16261a"/>${[[40,'#8a2cff','P'],[100,'#f8f4ff','P'],[170,'#8a2cff','F1'],[215,'#f8f4ff','F2']].map(([x,c,l],i)=>`<g class="gw-blink" style="animation-delay:${i*.35}s"><line x1="${x}" y1="96" x2="${x}" y2="66" stroke="#3fa34d" stroke-width="4"/>${[0,72,144,216,288].map(a=>`<ellipse cx="${x}" cy="54" rx="6" ry="11" fill="${c}" transform="rotate(${a} ${x} 62)"/>`).join('')}<circle cx="${x}" cy="62" r="5" fill="#ffd23f"/><text x="${x}" y="114" fill="#ffd23f" font-size="13" text-anchor="middle" font-family="Fredoka, sans-serif">${l}</text></g>`).join('')}<text x="70" y="34" fill="#a8e05f" font-size="18" text-anchor="middle" font-family="Fredoka, sans-serif">×</text><text x="140" y="34" fill="#a8e05f" font-size="18" text-anchor="middle" font-family="Fredoka, sans-serif">→</text></svg>`;
+ GD[1]=labLevel({lab:'dna',fac:'mendel',title:'Welcome to the Genetic Library',art:'gmendel',playT:'Repeat Mendel’s experiment in Play mode',
+   body:`<p>You’ve arrived at a research campus where young scientists discover how living things pass on their characteristics. Our story starts 160 years ago, in a monastery garden.</p><p><b>Gregor Mendel</b>, the “father of genetics”, crossed thousands of pea plants and discovered the rules of heredity before anyone knew about DNA. Collect 4 <b>pea pods</b>, then visit <b>Mendel’s pea garden</b> inside the <b>DNA Research Laboratory</b>.</p><p class="small"><kbd>W A S D</kbd> or arrows drive · <kbd>Space</kbd> boost · drag to look around · <kbd>E</kbd> use · <kbd>Esc</kbd> pause. On a tablet, use the joystick.</p>`,
+   collect:{type:'pea',n:4,spawn:6,t:'Collect 4 pea pods',d:k=>`Grab the green pea pods around the campus (${k}/4).`},
+   assess:['g_md_pred','g_md_expl'],badge:'g_mendel',teaser:'Mendel’s “factors” turned out to be genes made of DNA. Next you’ll see what DNA looks like.'});
+ GD[1].intro.btn='Start exploring';
+ GD[2].intro.title='Discover the DNA World';GD[2].intro.body=GD[2].intro.body.replace('You’ve arrived at a research campus where young scientists discover how living things pass on their characteristics. Every lab here studies a different secret of life.','Mendel never knew what his “factors” were made of. Today we know: they are genes, and genes are made of <b>DNA</b>.').replace('Your first stop is the','Head to the main lab of the').replace(/<p class="small"><kbd>W A S D.*?<\/p>/,'');
+ GTOK.pea={c:0x7fd34d,l:'P',msg:'Pea pod collected! Mendel studied the seeds and pods of pea plants.'};
+ W2.GLV.unshift({t:'Mendel’s Garden',lab:'dna',g:['Find the true-breeding pea plants','Crossbreed them and grow the F1 and F2','Meet the scientists who built on Mendel’s work']});
+ W2.GMODS.forEach(m=>m.lv=m.lv.map(n=>n+1));W2.GMODS[0].lv.unshift(1);W2.GMODS[0].d='Mendel, DNA, chromosomes and genes';
+ W2.LABS.forEach(l=>{if(l.k!=='dna')l.lv++;l.rooms.forEach(r=>r.lv++)});
+ LAB('dna').rooms.unshift({fac:'mendel',lv:1,n:'Mendel’s pea garden'});
+ W2.last=13;W2.built=13;if(CW===W2)G_BUILT=13;
+ Object.keys(QLV).forEach(k=>QLV[k]++);QLV.md=1;
+ BADGES.forEach(b=>{if(/^g_/.test(b.id))b.d=b.d.replace(/World 2: complete Level (\d+)/,(m,n)=>'World 2: complete Level '+(+n+1))});
+ BADGES.push({id:'g_mendel',n:'Pea Plant Pioneer',d:'World 2: complete Level 1',ic:'🌱'});
+ // saved progress from before Mendel's Garden existed: shift it up one level
+ const sg=save.g;if(sg&&!sg.v13){const old=sg.stars||{},ns={};Object.keys(old).forEach(k=>ns[+k+1]=old[k]);sg.stars=ns;
+   if(sg.unlocked>1||Object.keys(old).length)sg.unlocked=Math.min(13,sg.unlocked+1);if(sg.cur&&sg.cur.n)sg.cur.n++;sg.v13=1;store()}
+}
+Object.assign(Q,{
+g_md_true:{g:1,q:'What does “true-breeding” mean?',o:['When it self-pollinates, the plant’s offspring always look like it','The plant is the tallest in the garden','The plant has both purple and white flowers','The plant can’t make seeds'],a:0,e:['Correct! A true-breeding (purebred) plant always passes on the same form of the trait.','Height has nothing to do with it.','Each pea plant had one flower color.','True-breeding plants make plenty of seeds.']},
+g_md_hyb:{g:1,q:'Mendel crossed true-breeding purple with true-breeding white. What were the F1 hybrids like?',o:['All purple','All white','Half purple, half white','Light purple, a blend'],a:0,e:['Yes! Purple is dominant, so it hid white in every hybrid.','White was hidden in the F1.','That was not what Mendel saw.','Mendel saw no blending: the flowers were fully purple.']},
+g_md_sci:{g:1,q:'How did later scientists connect to Mendel’s work?',o:['They found his “factors” (genes) on chromosomes, which are made of DNA','They proved Mendel was wrong','They only studied pea plants','They invented pea plants'],a:0,e:['Correct! Sutton, Boveri, Morgan, Franklin, Watson and Crick built on his ideas.','His rules still hold today.','Morgan used fruit flies; Franklin studied DNA itself.','Pea plants existed long before!']},
+g_md_pred:{g:1,k:'Prediction question',q:'Mendel crossed true-breeding tall plants with true-breeding short plants, and all the F1 were tall. Predict the F2.',o:['All tall','About 3 tall for every 1 short','About 1 tall for every 3 short','All short'],a:1,e:['The hidden short factor returns in the F2.','Correct! The same 3 : 1 pattern as flower color.','Tall is dominant, so most F2 plants are tall.','Most F2 plants are tall.']},
+g_md_expl:{g:1,k:'Explanation question',q:'Why did white flowers disappear in the F1 but come back in the F2?',o:['The F1 hybrids carried a hidden white factor; some F2 plants got a white factor from both sides','The white factor was destroyed, then made again','The F2 plants got too much sun','White flowers only grow every other year'],a:0,e:['Yes! White is recessive: it shows only when a plant gets two white factors.','Factors aren’t destroyed; they’re passed on.','Sunlight doesn’t change flower color genes.','Mendel saw white return because of how factors are inherited.']}
+});
 
 /* ================================================================
    WORLDS 3+: a generic hub builder. Each world gives a theme, a
